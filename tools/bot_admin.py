@@ -117,6 +117,21 @@ def cmd_send(args) -> None:
     print(f"[ok] Сообщение отправлено в чат {args.chat_id} (message_id {result.get('message_id')})")
 
 
+def cmd_post(args) -> None:
+    token = require_token(args.token)
+    if args.file:
+        text = Path(args.file).read_text(encoding="utf-8")
+    else:
+        text = args.text
+    payload = {
+        "chat_id": args.chat_id,
+        "text": text,
+        "parse_mode": "HTML",
+    }
+    result = call(token, "sendMessage", payload).get("result", {})
+    print(f"[ok] Пост опубликован в {args.chat_id} (message_id {result.get('message_id')})")
+
+
 def cmd_updates(args) -> None:
     token = require_token(args.token)
     result = call(token, "getUpdates", {"limit": 20}).get("result", [])
@@ -157,6 +172,12 @@ def main() -> int:
     ps.add_argument("url", help="HTTPS-адрес WebApp")
     ps.add_argument("text", nargs="?", default="Открывай интерактив 👇", help="текст сообщения")
     ps.set_defaults(func=cmd_send)
+
+    pp = sub.add_parser("post", help="опубликовать пост (канал/чат), HTML-текст")
+    pp.add_argument("chat_id", help="@юзернейм канала или id")
+    pp.add_argument("text", nargs="?", default="", help="HTML-текст поста")
+    pp.add_argument("--file", help="взять текст из файла (UTF-8)")
+    pp.set_defaults(func=cmd_post)
 
     pu = sub.add_parser("updates", help="показать chat_id из последних апдейтов")
     pu.set_defaults(func=cmd_updates)

@@ -37,8 +37,12 @@ Telegram API в интерактивах защищены проверками).
 python tools\bot_admin.py check                    :: проверить токен
 python tools\bot_admin.py updates                  :: узнать chat_id (напиши боту сначала)
 python tools\bot_admin.py setmenu https://...html  :: кнопка меню = WebApp
+python tools\bot_admin.py getmenu                  :: что сейчас на кнопке меню
 python tools\bot_admin.py send CHAT_ID https://...html "Текст"
+python tools\bot_admin.py post @RuchkaReshaet --file config\posts\файл.txt  :: анонс в канал
 ```
+
+Тексты анонсов лежат в `config/posts/` (HTML-формат, ссылка `<a href="...">текст</a>`).
 
 - `setmenu` вешает WebApp-кнопку на кнопку меню чата с ботом (у всех пользователей).
 - `send` отправляет сообщение с inline-кнопкой «🚀 Открыть» в конкретный чат.
