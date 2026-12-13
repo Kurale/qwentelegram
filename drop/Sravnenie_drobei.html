@@ -174,6 +174,7 @@
   .btn-replay{background:var(--yellow);font-size:17px;padding:13px}
   .btn-send{background:var(--mint);font-size:15px;padding:13px}
   .btn-send.sent{background:var(--lav);opacity:.85}
+  .btn-share{background:var(--lav);font-size:15px;padding:13px}
   .final-note{font-size:11.5px;font-weight:700;opacity:.65}
 
   #toast{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;z-index:50;transform:translate(-50%,-90px);background:var(--white);border:3px solid #000;border-radius:12px;box-shadow:4px 4px 0 #000;padding:8px 14px;font-size:13px;font-weight:800;white-space:nowrap;transition:transform .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;max-width:92%}
@@ -288,6 +289,7 @@
         <button class="btn btn-fix" id="fixBtn" hidden>РАБОТА НАД ОШИБКАМИ 🛠️</button>
         <button class="btn btn-replay" id="replayBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
         <button class="btn btn-send" id="sendBtn">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+        <button class="btn btn-share" id="shareBtn">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ 📢</button>
         <div class="final-note">Новая игра перемешает задачи и ответы — прокачай результат!</div>
       </div>
     </div>
@@ -670,7 +672,7 @@ const answersEl = $('answers'), qcard = $('qcard'), qMeta = $('qMeta'), qText = 
       scrim = $('scrim'), sheet = $('sheet'), sheetHead = $('sheetHead'), sheetTitle = $('sheetTitle'),
       sheetPts = $('sheetPts'), sheetCorrectRow = $('sheetCorrectRow'), sheetCorrectVal = $('sheetCorrectVal'),
       sheetLabel = $('sheetLabel'), sheetExplain = $('sheetExplain'), nextBtn = $('nextBtn'),
-      startBtn = $('startBtn'), replayBtn = $('replayBtn'), sendBtn = $('sendBtn'), fixBtn = $('fixBtn'),
+      startBtn = $('startBtn'), replayBtn = $('replayBtn'), sendBtn = $('sendBtn'), fixBtn = $('fixBtn'), shareBtn = $('shareBtn'),
       finalTitle = $('finalTitle'), finalQuip = $('finalQuip'), finalScore = $('finalScore'), finalMax = $('finalMax'),
       statAcc = $('statAcc'), statCombo = $('statCombo'), statCorrect = $('statCorrect'), statCorrectLabel = $('statCorrectLabel'),
       fixBanner = $('fixBanner'), trophyWrap = $('trophyWrap'), toastEl = $('toast');
@@ -999,6 +1001,24 @@ function sendResult(){
     toast('Не получилось отправить 😔 Запусти квиз из бота');
   }
 }
+function shareResult(){
+  const url = 'https://t.me/RuchkaReshaet_bot?startapp=play';
+  const text = `Набрал ${score} из ${MAX_SCORE} очков в «${TOPIC}» (${GRADE} класс) 🧩 Побьёшь мой рекорд?`;
+  const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) +
+                   '&text=' + encodeURIComponent(text);
+  try{
+    if(tg && tg.openTelegramLink){
+      tg.openTelegramLink(shareUrl);
+    }else if(navigator.share){
+      navigator.share({title: TOPIC, text: text, url: url});
+    }else{
+      navigator.clipboard.writeText(text + ' ' + url);
+      toast('Ссылка скопирована 📋');
+    }
+  }catch(e){
+    toast('Не получилось поделиться 😔');
+  }
+}
 
 /* ===================== СОБЫТИЯ ===================== */
 document.addEventListener('click', e=>{
@@ -1014,6 +1034,7 @@ replayBtn.addEventListener('click', ()=>initGame(false));
 fixBtn.addEventListener('click', startFix);
 exitFixBtn.addEventListener('click', exitFix);
 sendBtn.addEventListener('click', sendResult);
+shareBtn.addEventListener('click', shareResult);
 hintBtn.addEventListener('click', ()=>{
   const open = hintBox.hidden;
   hintBox.hidden = !open;
