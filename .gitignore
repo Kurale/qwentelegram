@@ -1,0 +1,14 @@
+# Секреты — никогда не публиковать
+config/bot_token.txt
+
+# Локальные настройки Claude Code
+.claude/
+
+# Сборка (генерируется в CI и локально)
+site/
+
+# Системное
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store

@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Администрирование Telegram-бота через Bot API.
+
+Команды:
+  python tools/bot_admin.py check              — проверить токен (getMe)
+  python tools/bot_admin.py setmenu URL [текст] — кнопка меню «Открыть» (WebApp)
+  python tools/bot_admin.py send CHAT_ID URL [текст] — сообщение с WebApp-кнопкой
+  python tools/bot_admin.py updates            — последние апдейты (найти chat_id)
+
+Токен берётся из config/bot_token.txt, переменной BOT_TOKEN или --token.
+"""
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+# Консоль Windows может быть не в UTF-8 — форсируем, чтобы не ловить кракозябры
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
+ROOT = Path(__file__).resolve().parent.parent
+TOKEN_FILE = ROOT / "config" / "bot_token.txt"
+API = "https://api.telegram.org"
+
+
+def get_token(cli_token: str | None) -> str | None:
+    if cli_token:
+        return cli_token.strip()
+    env = os.environ.get("BOT_TOKEN")
+    if env:
+        return env.strip()
+    if TOKEN_FILE.exists():
+        return TOKEN_FILE.read_text(encoding="utf-8").strip()
+    return None
+
+
+def call(token: str, method: str, payload: dict | None = None) -> dict:
+    url = f"{API}/bot{token}/{method}"
+    data = json.dumps(payload or {}).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=data, headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        print(f"[!] Ошибка API ({method}): HTTP {e.code}")
+        try:
+            desc = json.loads(body).get("description", body)
+        except json.JSONDecodeError:
+            desc = body
+        print(f"    {desc}")
+        sys.exit(1)
+    except urllib.error.URLError as e:
+        print(f"[!] Сеть недоступна: {e.reason}")
+        sys.exit(1)
+
+
+def require_token(cli_token: str | None) -> str:
+    token = get_token(cli_token)
+    if not token:
+        print("[!] Токен не найден.")
+        print(f"    Положи его в файл {TOKEN_FILE}")
+        print("    или задай переменную BOT_TOKEN, или передай --token.")
+        sys.exit(1)
+    return token
+
+
+def cmd_check(args) -> None:
+    token = require_token(args.token)
+    result = call(token, "getMe").get("result", {})
+    print(f"[ok] Бот: @{result.get('username')} ({result.get('first_name')})")
+    print(f"     id: {result.get('id')}, can_join_groups: {result.get('can_join_groups')}")
+
+
+def cmd_setmenu(args) -> None:
+    token = require_token(args.token)
+    payload = {
+        "menu_button": {
+            "type": "web_app",
+            "text": args.text,
+            "web_app": {"url": args.url},
+        }
+    }
+    call(token, "setChatMenuButton", payload)
+    print(f"[ok] Кнопка меню «{args.text}» -> {args.url}")
+    print("     Теперь в чате с ботом у кнопки меню открывается WebApp.")
+
+
+def cmd_send(args) -> None:
+    token = require_token(args.token)
+    payload = {
+        "chat_id": args.chat_id,
+        "text": args.text,
+        "reply_markup": {
+            "inline_keyboard": [
+                [{"text": "🚀 Открыть", "web_app": {"url": args.url}}]
+            ]
+        },
+    }
+    result = call(token, "sendMessage", payload).get("result", {})
+    print(f"[ok] Сообщение отправлено в чат {args.chat_id} (message_id {result.get('message_id')})")
+
+
+def cmd_updates(args) -> None:
+    token = require_token(args.token)
+    result = call(token, "getUpdates", {"limit": 20}).get("result", [])
+    if not result:
+        print("[ ] Апдейтов нет. Напиши боту что-нибудь в Telegram и повтори.")
+        return
+    chats = {}
+    for upd in result:
+        msg = upd.get("message") or upd.get("edited_message") or {}
+        chat = msg.get("chat") or upd.get("channel_post", {}).get("chat")
+        if chat:
+            chats[chat["id"]] = chat.get("title") or chat.get("username") or chat.get("first_name")
+    if not chats:
+        print("[ ] В апдейтах нет сообщений из чатов.")
+        return
+    print("[ok] Найденные chat_id:")
+    for cid, name in chats.items():
+        print(f"     {cid} — {name}")
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Администрирование Telegram-бота")
+    p.add_argument("--token", help="бот-токен (иначе config/bot_token.txt или BOT_TOKEN)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("check", help="проверить токен").set_defaults(func=cmd_check)
+
+    pm = sub.add_parser("setmenu", help="установить кнопку меню WebApp")
+    pm.add_argument("url", help="HTTPS-адрес WebApp")
+    pm.add_argument("text", nargs="?", default="🧩 Открыть", help="подпись кнопки")
+    pm.set_defaults(func=cmd_setmenu)
+
+    ps = sub.add_parser("send", help="отправить сообщение с WebApp-кнопкой")
+    ps.add_argument("chat_id", help="id чата (см. updates)")
+    ps.add_argument("url", help="HTTPS-адрес WebApp")
+    ps.add_argument("text", nargs="?", default="Открывай интерактив 👇", help="текст сообщения")
+    ps.set_defaults(func=cmd_send)
+
+    pu = sub.add_parser("updates", help="показать chat_id из последних апдейтов")
+    pu.set_defaults(func=cmd_updates)
+
+    args = p.parse_args()
+    args.func(args)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
