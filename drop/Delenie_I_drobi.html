@@ -216,6 +216,7 @@
   .btn-replay{background:var(--yellow);font-size:18px;padding:14px}
   .btn-send{background:var(--mint);font-size:15px;padding:13px}
   .btn-send.sent{background:var(--lav);opacity:.85}
+  .btn-share{background:var(--lav);font-size:15px;padding:13px}
   .final-note{font-size:11.5px;font-weight:700;opacity:.65}
 
   /* ---------- ТОСТ / КОНФЕТТИ ---------- */
@@ -356,6 +357,7 @@
       <div class="final-btns">
         <button class="btn btn-replay" id="replayBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
         <button class="btn btn-send" id="sendBtn">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+        <button class="btn btn-share" id="shareBtn">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ 📢</button>
         <div class="final-note">Новая игра перемешает задачи и ответы — прокачай результат!</div>
       </div>
     </div>
@@ -802,7 +804,7 @@ const answersEl = $('answers'), qcard = $('qcard'), qMeta = $('qMeta'), qText = 
       scrim = $('scrim'), sheet = $('sheet'), sheetHead = $('sheetHead'), sheetTitle = $('sheetTitle'),
       sheetPts = $('sheetPts'), sheetCorrectRow = $('sheetCorrectRow'), sheetCorrectVal = $('sheetCorrectVal'),
       sheetExplain = $('sheetExplain'), nextBtn = $('nextBtn'),
-      startBtn = $('startBtn'), replayBtn = $('replayBtn'), sendBtn = $('sendBtn'),
+      startBtn = $('startBtn'), replayBtn = $('replayBtn'), sendBtn = $('sendBtn'), shareBtn = $('shareBtn'),
       finalTitle = $('finalTitle'), finalQuip = $('finalQuip'), finalScore = $('finalScore'), finalMax = $('finalMax'),
       statAcc = $('statAcc'), statCombo = $('statCombo'), statCorrect = $('statCorrect'),
       trophyWrap = $('trophyWrap'), toastEl = $('toast');
@@ -1019,6 +1021,24 @@ function sendResult(){
     toast('Не получилось отправить 😔 Запусти квиз из бота');
   }
 }
+function shareResult(){
+  const url = 'https://t.me/RuchkaReshaet_bot';
+  const text = `Набрал ${score} из ${MAX_SCORE} очков в «${TOPIC}» (${GRADE} класс) 🧩 Побьёшь мой рекорд?`;
+  const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) +
+                   '&text=' + encodeURIComponent(text);
+  try{
+    if(tg && tg.openTelegramLink){
+      tg.openTelegramLink(shareUrl);
+    }else if(navigator.share){
+      navigator.share({title: TOPIC, text: text, url: url});
+    }else{
+      navigator.clipboard.writeText(text + ' ' + url);
+      toast('Ссылка скопирована 📋');
+    }
+  }catch(e){
+    toast('Не получилось поделиться 😔');
+  }
+}
 
 /* ===================== СОБЫТИЯ ===================== */
 document.addEventListener('click', e=>{
@@ -1032,6 +1052,7 @@ startBtn.addEventListener('click', ()=>{ sfx.unlock(); initGame(true); });
 nextBtn.addEventListener('click', next);
 replayBtn.addEventListener('click', ()=>initGame(false));
 sendBtn.addEventListener('click', sendResult);
+shareBtn.addEventListener('click', shareResult);
 document.addEventListener('keydown', e=>{
   if(state === 'game' && !locked && !sheetOpen && ['1','2','3','4'].indexOf(e.key) !== -1){
     const b = answersEl.children[+e.key - 1];

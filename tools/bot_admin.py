@@ -24,6 +24,9 @@ for _s in (sys.stdout, sys.stderr):
 
 ROOT = Path(__file__).resolve().parent.parent
 TOKEN_FILE = ROOT / "config" / "bot_token.txt"
+RESULTS_DIR = ROOT / "results"
+RESULTS_FILE = RESULTS_DIR / "results.jsonl"
+OFFSET_FILE = RESULTS_DIR / "offset.txt"
 API = "https://api.telegram.org"
 
 
@@ -132,6 +135,81 @@ def cmd_post(args) -> None:
     print(f"[ok] Пост опубликован в {args.chat_id} (message_id {result.get('message_id')})")
 
 
+def _load_offset() -> int:
+    if OFFSET_FILE.exists():
+        try:
+            return int(OFFSET_FILE.read_text().strip() or 0)
+        except ValueError:
+            return 0
+    return 0
+
+
+def _save_offset(offset: int) -> None:
+    OFFSET_FILE.write_text(str(offset))
+
+
+def cmd_collect(args) -> None:
+    """Забирает результаты квизов (web_app_data) из апдейтов бота в results.jsonl."""
+    token = require_token(args.token)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    offset = _load_offset()
+
+    total = got = skipped = 0
+    while True:
+        payload = {"offset": offset, "limit": 100, "timeout": args.wait}
+        updates = call(token, "getUpdates", payload).get("result", [])
+        if not updates:
+            break
+        for upd in updates:
+            offset = max(offset, upd["update_id"] + 1)
+            total += 1
+            msg = upd.get("message") or {}
+            wad = msg.get("web_app_data")
+            if not wad:
+                skipped += 1
+                continue
+            row = {
+                "ts": msg.get("date"),
+                "user_id": msg.get("from", {}).get("id"),
+                "name": msg.get("from", {}).get("first_name"),
+                "username": msg.get("from", {}).get("username"),
+            }
+            try:
+                row.update(json.loads(wad.get("data", "")))
+            except (ValueError, TypeError):
+                row["raw"] = wad.get("data", "")
+            with RESULTS_FILE.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            got += 1
+        if len(updates) < 100:
+            break
+
+    _save_offset(offset)
+    print(f"[ok] Забрано апдейтов: {total}, из них результатов квиза: {got}"
+          + (f", прочих сообщений пропущено: {skipped}" if skipped else ""))
+    if got:
+        print(f"     Сохранено: {RESULTS_FILE}")
+
+
+def cmd_results(args) -> None:
+    if not RESULTS_FILE.exists():
+        print("[ ] Результатов пока нет. Запусти: python tools/bot_admin.py collect")
+        return
+    rows = [json.loads(l) for l in RESULTS_FILE.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows.sort(key=lambda r: r.get("ts") or 0)
+    if args.last:
+        rows = rows[-args.last:]
+    for r in rows:
+        who = r.get("username") or r.get("name") or r.get("user_id")
+        print(f"  {who}: {r.get('score', '?')}/{r.get('maxScore', '?')}"
+              f" — {r.get('topic', '?')} ({r.get('grade', '?')} кл.)")
+    if not rows:
+        print("[ ] Файл пуст.")
+        return
+    best = max((r.get("score", 0) for r in rows), default=0)
+    print(f"[ok] Всего записей: {len(rows)}, лучший счёт: {best}")
+
+
 def cmd_updates(args) -> None:
     token = require_token(args.token)
     result = call(token, "getUpdates", {"limit": 20}).get("result", [])
@@ -178,6 +256,14 @@ def main() -> int:
     pp.add_argument("text", nargs="?", default="", help="HTML-текст поста")
     pp.add_argument("--file", help="взять текст из файла (UTF-8)")
     pp.set_defaults(func=cmd_post)
+
+    pc = sub.add_parser("collect", help="забрать результаты квизов от бота в results/results.jsonl")
+    pc.add_argument("--wait", type=int, default=2, help="время long-polling в сек (0 — только очередь)")
+    pc.set_defaults(func=cmd_collect)
+
+    pr = sub.add_parser("results", help="показать сохранённые результаты квизов")
+    pr.add_argument("--last", type=int, help="показать только последние N")
+    pr.set_defaults(func=cmd_results)
 
     pu = sub.add_parser("updates", help="показать chat_id из последних апдейтов")
     pu.set_defaults(func=cmd_updates)
