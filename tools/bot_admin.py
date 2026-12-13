@@ -92,6 +92,16 @@ def cmd_setmenu(args) -> None:
     print("     Теперь в чате с ботом у кнопки меню открывается WebApp.")
 
 
+def cmd_getmenu(args) -> None:
+    token = require_token(args.token)
+    result = call(token, "getChatMenuButton").get("result", {})
+    kind = result.get("type")
+    if kind == "web_app":
+        print(f"[ok] Меню-кнопка: «{result.get('text')}» -> {result['web_app']['url']}")
+    else:
+        print(f"[ok] Меню-кнопка: тип {kind}")
+
+
 def cmd_send(args) -> None:
     token = require_token(args.token)
     payload = {
@@ -138,6 +148,9 @@ def main() -> int:
     pm.add_argument("url", help="HTTPS-адрес WebApp")
     pm.add_argument("text", nargs="?", default="🧩 Открыть", help="подпись кнопки")
     pm.set_defaults(func=cmd_setmenu)
+
+    pg = sub.add_parser("getmenu", help="показать текущую кнопку меню")
+    pg.set_defaults(func=cmd_getmenu)
 
     ps = sub.add_parser("send", help="отправить сообщение с WebApp-кнопкой")
     ps.add_argument("chat_id", help="id чата (см. updates)")
