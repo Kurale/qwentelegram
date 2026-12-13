@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Сборка сайта: drop/ -> site/.
 
-Копирует все HTML-интерактивы из drop/ в site/ и генерирует
-index.html — автооглавление со ссылками на каждый интерактив.
+Копирует все HTML-интерактивы из drop/ в site/ и генерирует index.html —
+каталог-хаб: группировка по классам, карточки по темам, тап -> квиз.
+Страница работает и внутри Telegram (Mini App), и в обычном браузере.
 Запускается локально (deploy.bat) и в GitHub Actions перед деплоем.
 """
 import html
@@ -26,60 +27,120 @@ FAVICON = (
     "%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A9%3C/text%3E%3C/svg%3E"
 )
 
-INDEX_TEMPLATE = """<!DOCTYPE html>
+CATALOG_TEMPLATE = """<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#DDD6FE">
 <link rel="icon" href="{favicon}">
-<title>Интерактивы · оглавление</title>
+<title>Интерактивы · Математика</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root{{--cream:#FFFDF7;--lav:#DDD6FE;--yellow:#FEF08A;}}
-  *{{box-sizing:border-box;margin:0;padding:0}}
+  :root{{--cream:#FFFDF7;--ink:#000000;--white:#FFFFFF;
+    --yellow:#FEF08A;--mint:#A7F3D0;--lav:#DDD6FE;
+    --red:#FF6B6B;--cyan:#4ECDC4;--orange:#FB923C;}}
+  *{{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}}
+  html,body{{height:100%}}
   body{{
     font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
-    background:var(--lav);color:#000;min-height:100vh;
-    display:flex;justify-content:center;padding:24px 14px;
+    color:var(--ink);background:#DDD6FE;
+    background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px);
+    background-size:28px 28px;
+    display:flex;justify-content:center;
+    -webkit-user-select:none;user-select:none;
   }}
-  .wrap{{width:100%;max-width:480px}}
-  h1{{font-size:clamp(26px,8vw,34px);font-weight:900;letter-spacing:-.5px;margin-bottom:16px}}
-  h1 .mark{{background:var(--yellow);border:3px solid #000;border-radius:12px;padding:0 10px;
-    box-shadow:4px 4px 0 #000;display:inline-block;transform:rotate(-2deg)}}
+  #app{{
+    position:relative;width:100%;max-width:480px;min-height:100vh;min-height:100dvh;
+    background:var(--cream);
+    background-image:radial-gradient(rgba(0,0,0,.09) 1.5px,transparent 1.6px);
+    background-size:22px 22px;
+    padding:calc(14px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+  }}
+  @media (min-width:520px){{ #app{{border-left:3px solid #000;border-right:3px solid #000}} }}
+  h1{{font-size:clamp(28px,8vw,36px);font-weight:900;letter-spacing:-.5px;line-height:1.05;margin-bottom:6px}}
+  h1 .mark{{display:inline-block;background:var(--yellow);border:3px solid #000;border-radius:12px;
+    padding:0 10px;box-shadow:4px 4px 0 #000;transform:rotate(-2deg)}}
+  .sub{{font-size:13px;font-weight:800;opacity:.6;margin-bottom:18px}}
+  .grade-head{{
+    display:inline-flex;align-items:center;gap:6px;
+    border:3px solid #000;border-radius:12px;background:var(--lav);
+    padding:4px 12px;font-weight:900;font-size:14px;box-shadow:3px 3px 0 #000;
+    margin-bottom:12px;
+  }}
+  .grade-sec{{margin-bottom:24px;animation:fadeUp .4s both}}
   .card{{
     display:flex;align-items:center;gap:12px;text-decoration:none;color:#000;
-    background:var(--cream);border:3px solid #000;border-radius:16px;
-    box-shadow:5px 5px 0 #000;padding:14px 16px;margin-bottom:14px;font-weight:900;
+    background:var(--white);border:3px solid #000;border-radius:16px;
+    box-shadow:5px 5px 0 #000;padding:13px 14px;margin-bottom:12px;
     transition:all .08s ease;
   }}
   .card:active{{transform:translate(4px,4px);box-shadow:1px 1px 0 #000}}
-  .card .ico{{font-size:24px}}
-  .card .name{{font-size:16px;line-height:1.25}}
-  .card .file{{display:block;font-size:11px;font-weight:700;opacity:.55;margin-top:2px}}
-  .empty{{font-weight:800;opacity:.6}}
-  .hint{{margin-top:18px;font-size:12px;font-weight:700;opacity:.5;line-height:1.5}}
+  .card .ico{{
+    flex:0 0 44px;height:44px;display:flex;align-items:center;justify-content:center;
+    font-size:24px;background:var(--yellow);border:3px solid #000;border-radius:12px;
+  }}
+  .card:nth-child(3n) .ico{{background:var(--mint)}}
+  .card:nth-child(3n+1) .ico{{background:var(--lav)}}
+  .card .name{{font-size:15px;font-weight:900;line-height:1.25}}
+  .card .topic{{
+    display:inline-block;margin-top:4px;font-size:11px;font-weight:800;
+    border:2px solid #000;border-radius:8px;background:var(--cream);
+    padding:1px 7px;opacity:.85;
+  }}
+  .card .arr{{margin-left:auto;font-size:20px;font-weight:900;opacity:.35}}
+  .empty{{
+    background:var(--white);border:3px dashed #000;border-radius:16px;
+    padding:16px;font-weight:800;opacity:.65;text-align:center;
+  }}
+  .hint{{margin-top:8px;font-size:11.5px;font-weight:700;opacity:.5;line-height:1.5;text-align:center}}
+  @keyframes fadeUp{{from{{opacity:0;transform:translateY(10px)}}to{{opacity:1;transform:none}}}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="app">
   <h1><span class="mark">Интерактивы</span></h1>
-  {cards}
-  <p class="hint">Всего интерактивов: {count}. Новые файлы кладутся в папку drop/ и попадают сюда после деплоя.</p>
+  <div class="sub">Математика · выбирай тему и играй 🧩</div>
+  {sections}
+  <p class="hint">Всего интерактивов: {count}. Новые появляются здесь автоматически.</p>
 </div>
+<script>
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {{
+    tg.ready(); tg.expand();
+    tg.setHeaderColor && tg.setHeaderColor('#DDD6FE');
+    tg.setBackgroundColor && tg.setBackgroundColor('#DDD6FE');
+    tg.disableVerticalSwipes && tg.disableVerticalSwipes();
+  }}
+  // Активная карточка — при возврате назад подсветим, откуда ушли
+  document.querySelectorAll('.card').forEach(a => {{
+    a.addEventListener('click', () => {{
+      try{{ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); }}catch(e){{}}
+    }});
+  }});
+</script>
 </body>
 </html>
 """
 
+GRADE_TEMPLATE = """<div class="grade-sec" style="animation-delay:{delay}ms">
+  <div class="grade-head">🎓 {grade} КЛАСС</div>
+  {cards}
+</div>"""
+
 CARD_TEMPLATE = (
     '<a class="card" href="{href}">'
     '<span class="ico">{icon}</span>'
-    '<span class="name">{title}<span class="file">{filename}</span></span>'
+    '<span class="name">{title}<br><span class="topic">{topic}</span></span>'
+    '<span class="arr">➔</span>'
     '</a>'
 )
 
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+TOPIC_RE = re.compile(r"const\s+TOPIC\s*=\s*'([^']+)'")
+GRADE_RE = re.compile(r"GRADE\s*=\s*(\d+)")
 
-# Иконка подбирается по ключевым словам в названии файла
+# Иконка подбирается по ключевым словам в теме/имени файла
 ICONS = [
     ("дроб", "🍕"), ("делен", "➗"), ("умнож", "✖️"),
     ("слож", "➕"), ("вычит", "➖"), ("квадр", "📐"),
@@ -98,8 +159,21 @@ def extract_title(text: str, filename: str) -> str:
     return filename
 
 
-def pick_icon(filename: str) -> str:
-    low = filename.lower()
+def extract_topic(text: str, title: str, stem: str) -> str:
+    m = TOPIC_RE.search(text)
+    if m and m.group(1).strip():
+        return m.group(1).strip()
+    # «Сравнение дробей · 5 класс» -> «Сравнение дробей»
+    return title.split("·")[0].strip() or stem
+
+
+def extract_grade(text: str) -> int | None:
+    m = GRADE_RE.search(text)
+    return int(m.group(1)) if m else None
+
+
+def pick_icon(topic: str, stem: str) -> str:
+    low = (topic + " " + stem).lower()
     for key, icon in ICONS:
         if key in low:
             return icon
@@ -113,7 +187,7 @@ def main() -> int:
 
     SITE.mkdir(exist_ok=True)
 
-    # Чистим старую сборку (кроме служебных файлов)
+    # Чистим старую сборку
     for item in SITE.iterdir():
         if item.is_dir():
             shutil.rmtree(item)
@@ -121,41 +195,52 @@ def main() -> int:
             item.unlink()
 
     pages = []
-    for src in sorted(DROP.glob("*.html")):
+    for src in sorted(DROP.glob("*.htm")) + sorted(DROP.glob("*.html")):
         dest = SITE / src.name
         shutil.copy2(src, dest)
         text = src.read_text(encoding="utf-8", errors="replace")
+        title = extract_title(text, src.stem)
+        topic = extract_topic(text, title, src.stem)
         pages.append({
             "filename": src.name,
-            "title": extract_title(text, src.stem),
-            "icon": pick_icon(src.stem),
+            "title": title,
+            "topic": topic,
+            "grade": extract_grade(text),
+            "icon": pick_icon(topic, src.stem),
         })
-        print(f"  + {src.name}")
-
-    for src in sorted(DROP.glob("*.htm")):
-        dest = SITE / src.name
-        shutil.copy2(src, dest)
-        pages.append({"filename": src.name, "title": src.stem, "icon": DEFAULT_ICON})
-        print(f"  + {src.name}")
+        print(f"  + {src.name} (тема: {topic}, класс: {pages[-1]['grade']})")
 
     if pages:
-        cards = "\n  ".join(
-            CARD_TEMPLATE.format(
-                href=html.escape(p["filename"]),
-                icon=p["icon"],
-                title=html.escape(p["title"]),
-                filename=html.escape(p["filename"]),
+        by_grade: dict[int | str, list[dict]] = {}
+        for p in pages:
+            by_grade.setdefault(p["grade"] if p["grade"] else "?", []).append(p)
+        sections = []
+        for i, (grade, items) in enumerate(
+            sorted(by_grade.items(), key=lambda kv: (isinstance(kv[0], str), kv[0]))
+        ):
+            cards = "\n    ".join(
+                CARD_TEMPLATE.format(
+                    href=html.escape(p["filename"]),
+                    icon=p["icon"],
+                    title=html.escape(p["title"]),
+                    topic=html.escape(p["topic"]),
+                )
+                for p in sorted(items, key=lambda p: p["topic"].lower())
             )
-            for p in pages
-        )
+            sections.append(
+                GRADE_TEMPLATE.format(grade=grade, cards=cards, delay=i * 60)
+            )
+        sections_html = "\n  ".join(sections)
     else:
-        cards = '<p class="empty">Пока пусто — положи HTML-файл в папку drop/</p>'
+        sections_html = (
+            '<div class="empty">Пока пусто — положи HTML-файл в папку drop/</div>'
+        )
 
-    index = INDEX_TEMPLATE.format(
-        favicon=FAVICON, cards=cards, count=len(pages)
+    catalog = CATALOG_TEMPLATE.format(
+        favicon=FAVICON, sections=sections_html, count=len(pages)
     )
-    (SITE / "index.html").write_text(index, encoding="utf-8")
-    print(f"  + index.html (оглавление, {len(pages)} шт.)")
+    (SITE / "index.html").write_text(catalog, encoding="utf-8")
+    print(f"  + index.html (каталог, {len(pages)} шт.)")
     print(f"[ok] Сайт собран: {SITE} ({len(pages)} интерактивов)")
     return 0
 

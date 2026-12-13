@@ -2,8 +2,6 @@
 
 Какая дробь больше: 3/4 или 5/8? Тренажёр с разбором ошибок и режимом «исправь сам» 💪
 
-▶️ <a href="https://t.me/RuchkaReshaet_bot/sravnenie">Играть в один тап</a> — квиз откроется сразу
+▶️ <a href="https://t.me/RuchkaReshaet_bot?startapp">Играть</a> — откроется каталог, выбирай тему
 
 🌐 Или <a href="https://kurale.github.io/qwentelegram/Sravnenie_drobei.html">в браузере</a>
-
-🧩 Прошлый интерактив «Деление и дроби» — <a href="https://t.me/RuchkaReshaet_bot?startapp=play">тут</a>
