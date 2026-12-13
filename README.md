@@ -40,9 +40,22 @@ python tools\bot_admin.py setmenu https://...html  :: кнопка меню = We
 python tools\bot_admin.py getmenu                  :: что сейчас на кнопке меню
 python tools\bot_admin.py send CHAT_ID https://...html "Текст"
 python tools\bot_admin.py post @RuchkaReshaet --file config\posts\файл.txt  :: анонс в канал
+python tools\bot_admin.py collect                  :: забрать результаты квизов
+python tools\bot_admin.py results                  :: показать таблицу результатов
 ```
 
 Тексты анонсов лежат в `config/posts/` (HTML-формат, ссылка `<a href="...">текст</a>`).
+
+## Результаты квизов
+
+Кнопка «ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ» шлёт `{score, maxScore, topic, grade}` через
+`tg.sendData` → боту приходит `message.web_app_data`. Команда `collect` осушает
+очередь апдейтов и дописывает результаты в `results/results.jsonl`
+(персональные данные — в .gitignore, в публичный репозиторий не попадают).
+`results` печатает таблицу: игрок, счёт, тема + лучший результат.
+
+Кнопка «ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ» открывает встроенное меню Telegram-шеринга
+со ссылкой на бота и текстом с очками; вне Telegram — `navigator.share` / буфер обмена.
 
 - `setmenu` вешает WebApp-кнопку на кнопку меню чата с ботом (у всех пользователей).
 - `send` отправляет сообщение с inline-кнопкой «🚀 Открыть» в конкретный чат.
