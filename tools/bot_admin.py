@@ -210,6 +210,22 @@ def cmd_results(args) -> None:
     print(f"[ok] Всего записей: {len(rows)}, лучший счёт: {best}")
 
 
+def cmd_edit(args) -> None:
+    token = require_token(args.token)
+    if args.file:
+        text = Path(args.file).read_text(encoding="utf-8")
+    else:
+        text = args.text
+    payload = {
+        "chat_id": args.chat_id,
+        "message_id": args.message_id,
+        "text": text,
+        "parse_mode": "HTML",
+    }
+    call(token, "editMessageText", payload)
+    print(f"[ok] Пост {args.message_id} в {args.chat_id} отредактирован")
+
+
 def cmd_updates(args) -> None:
     token = require_token(args.token)
     result = call(token, "getUpdates", {"limit": 20}).get("result", [])
@@ -264,6 +280,13 @@ def main() -> int:
     pr = sub.add_parser("results", help="показать сохранённые результаты квизов")
     pr.add_argument("--last", type=int, help="показать только последние N")
     pr.set_defaults(func=cmd_results)
+
+    pe = sub.add_parser("edit", help="отредактировать пост (канал/чат)")
+    pe.add_argument("chat_id", help="@юзернейм канала или id")
+    pe.add_argument("message_id", type=int, help="id сообщения")
+    pe.add_argument("text", nargs="?", default="", help="новый HTML-текст")
+    pe.add_argument("--file", help="взять текст из файла (UTF-8)")
+    pe.set_defaults(func=cmd_edit)
 
     pu = sub.add_parser("updates", help="показать chat_id из последних апдейтов")
     pu.set_defaults(func=cmd_updates)

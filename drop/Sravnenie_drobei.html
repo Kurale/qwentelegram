@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF7">
+<title>Сравнение дробей · 5 класс</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --cream:#FFFDF7; --ink:#000000; --white:#FFFFFF;
+    --yellow:#FEF08A; --mint:#A7F3D0; --lav:#DDD6FE;
+    --red:#FF6B6B; --cyan:#4ECDC4; --orange:#FB923C; --green:#4ADE80; --bad:#F87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:#A7F3D0;
+    background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px);
+    background-size:28px 28px;
+    display:flex;justify-content:center;
+    overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  #app{
+    position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;
+    background:var(--cream);
+    background-image:radial-gradient(rgba(0,0,0,.09) 1.5px,transparent 1.6px);
+    background-size:22px 22px;
+    overflow:hidden;
+  }
+  @media (min-width:520px){ #app{border-left:3px solid #000;border-right:3px solid #000} }
+  [hidden]{display:none!important}
+  svg{display:block}
+  svg text{font-family:inherit;font-weight:900;fill:#000}
+
+  .btn{
+    font-family:inherit;color:#000;background:var(--white);
+    border:3px solid #000;border-radius:14px;
+    box-shadow:5px 5px 0 #000;
+    font-weight:900;cursor:pointer;touch-action:manipulation;
+    transition:all .08s ease;
+  }
+  .btn:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .btn:focus-visible{outline:3px dashed #000;outline-offset:3px}
+  .btn:disabled{opacity:.55;pointer-events:none}
+
+  .scrolly{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--orange) var(--cream)}
+  .scrolly::-webkit-scrollbar{width:10px}
+  .scrolly::-webkit-scrollbar-track{background:var(--cream);border-left:3px solid #000}
+  .scrolly::-webkit-scrollbar-thumb{background:var(--orange);border:2px solid #000;border-radius:8px}
+  .scrolly::-webkit-scrollbar-thumb:hover{background:var(--red)}
+
+  .screen{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+    opacity:0;visibility:hidden;transform:translateX(46px);
+    transition:opacity .28s ease,transform .28s ease,visibility .28s;
+    z-index:1;
+  }
+  .screen.active{opacity:1;visibility:visible;transform:none;z-index:2}
+
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;
+    border:3px solid #000;border-radius:10px;background:var(--white);
+    padding:4px 10px;font-weight:900;font-size:12px;box-shadow:3px 3px 0 #000;
+    white-space:nowrap;
+  }
+  .chip.lav{background:var(--lav)} .chip.mint{background:var(--mint)}
+  .chip.yellow{background:var(--yellow)} .chip.orange{background:var(--orange)}
+  .chip.bad{background:var(--bad)}
+
+  /* ---------- СТАРТ ---------- */
+  .splash-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .splash-scroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:2px 4px 6px}
+  .splash-title{font-size:clamp(28px,8.6vw,38px);font-weight:900;line-height:1.04;letter-spacing:-.5px;animation:fadeUp .5s .05s both}
+  .splash-title .mark{display:inline-block;background:var(--yellow);border:3px solid #000;border-radius:12px;padding:0 10px;box-shadow:4px 4px 0 #000;transform:rotate(-2deg)}
+  .hero-card{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:10px;animation:fadeUp .5s .15s both}
+  .hero-card svg{width:100%;height:auto;animation:floaty 5s ease-in-out infinite}
+  .challenge{background:var(--mint);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:12px 14px;font-size:14.5px;font-weight:800;line-height:1.4;animation:fadeUp .5s .25s both}
+  .splash-chips{display:flex;gap:8px;flex-wrap:wrap;animation:fadeUp .5s .32s both}
+  .btn-start{margin-top:auto;background:var(--yellow);font-size:22px;padding:17px 12px;border-radius:16px;animation:pulse 1.5s ease-in-out infinite;letter-spacing:.5px}
+  .btn-start:active{animation:none;transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .splash-hint{text-align:center;font-size:12px;font-weight:700;opacity:.75;padding-top:8px}
+  .deco{position:absolute;z-index:0;pointer-events:none}
+  .deco-sq{width:34px;height:34px;background:var(--orange);border:3px solid #000;border-radius:8px;top:86px;right:-12px;transform:rotate(18deg);animation:floaty 6s ease-in-out infinite}
+  .deco-cr{width:26px;height:26px;background:var(--lav);border:3px solid #000;border-radius:50%;bottom:120px;left:-10px;animation:floaty 7s .8s ease-in-out infinite}
+
+  /* ---------- ИГРА ---------- */
+  .hud{display:flex;flex-direction:column;gap:8px}
+  .hud-row{display:flex;align-items:center;gap:8px}
+  .sound-btn,.exit-btn{width:42px;height:42px;flex:0 0 42px;font-size:19px;display:flex;align-items:center;justify-content:center;border-radius:12px;padding:0}
+  .exit-btn{font-size:16px;background:var(--white)}
+  .hud-title{flex:1;text-align:center;font-size:12px;font-weight:900;letter-spacing:1px;min-width:0}
+  .score-chip{background:var(--yellow);font-size:15px;padding:7px 12px;border-radius:12px;box-shadow:4px 4px 0 #000;position:relative}
+  .score-chip.bump{animation:bump .35s ease}
+  .segs{flex:1;display:flex;gap:4px;min-width:0}
+  .seg{flex:1;height:14px;border:3px solid #000;border-radius:7px;background:var(--white);transition:background .2s}
+  .seg.ok{background:var(--green)} .seg.bad{background:var(--bad)}
+  .seg.cur{background:var(--yellow);animation:segPulse 1s ease-in-out infinite}
+  .combo-badge{background:var(--orange);border:3px solid #000;border-radius:10px;box-shadow:3px 3px 0 #000;font-size:11px;font-weight:900;padding:3px 8px;white-space:nowrap;animation:comboPulse .7s ease-in-out infinite}
+  .fix-chip{background:var(--mint);font-size:11px;padding:3px 8px}
+  .qwrap{flex:1;min-height:0;padding:10px 4px 6px}
+  .qcard{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:14px}
+  .qcard.enter{animation:slideIn .38s cubic-bezier(.2,.9,.3,1.15)}
+  .qmeta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .qmeta .chip{font-size:10.5px;padding:3px 8px;box-shadow:2px 2px 0 #000}
+  .prev-wrong .frac{font-size:12px}
+  .qtext{font-size:19px;font-weight:800;line-height:1.35}
+  .hint-btn{width:100%;margin-top:10px;background:var(--lav);font-size:13px;padding:9px;border-radius:12px;box-shadow:4px 4px 0 #000}
+  .hint-box{margin-top:8px;background:var(--lav);border:3px dashed #000;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;line-height:1.4;animation:fadeUp .25s both}
+  .qsvg{margin-top:10px}
+  .qsvg svg{width:100%;height:auto}
+  .qextra{margin-top:10px}
+  .chain{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;font-size:26px;font-weight:900;background:var(--cream);border:3px dashed #000;border-radius:12px;padding:10px 8px}
+  .qmark{display:inline-block;background:var(--orange);border:3px solid #000;border-radius:8px;padding:0 9px;box-shadow:3px 3px 0 #000;animation:qblink 1.2s ease-in-out infinite}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:900;margin:0 2px}
+  .frac>span{padding:2px 7px}
+  .frac>span:last-child{border-top:3px solid #000}
+
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 2px 4px}
+  .answers.single{grid-template-columns:1fr}
+  .ans{min-height:62px;font-size:22px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;transition:transform .08s ease,box-shadow .08s ease,background .15s ease,opacity .2s ease}
+  .answers.single .ans{min-height:50px;font-size:15.5px;justify-content:flex-start;padding:8px 12px}
+  .answers.single .ans::before{content:attr(data-letter);flex:0 0 auto;font-size:12px;background:var(--lav);border:2px solid #000;border-radius:7px;padding:2px 7px;box-shadow:2px 2px 0 #000}
+  .big-sign{font-size:32px;line-height:1}
+  .ans:disabled{opacity:1}
+  .ans.dim{opacity:.4}
+  .ans.correct{background:var(--green);animation:popIn .35s ease}
+  .ans.wrong{background:var(--bad);animation:shake .45s ease}
+  .answers.locked .ans{pointer-events:none}
+
+  .float-pts{position:absolute;top:52px;right:16px;z-index:15;pointer-events:none;background:var(--green);border:3px solid #000;border-radius:10px;box-shadow:3px 3px 0 #000;font-size:15px;font-weight:900;padding:3px 10px;animation:rise .8s ease forwards}
+  #app.jolt{animation:jolt .3s ease}
+
+  /* ---------- ШТОРКА ---------- */
+  #scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+  #scrim.open{opacity:1;pointer-events:auto}
+  #sheet{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:6px 6px 0 #000;z-index:31;max-height:72%;display:flex;flex-direction:column;overflow:hidden;transform:translateY(calc(100% + 60px));transition:transform .34s cubic-bezier(.2,.9,.25,1.12)}
+  #sheet.open{transform:none}
+  .sheet-head{padding:10px 14px;border-bottom:3px solid #000;font-size:20px;font-weight:900;letter-spacing:.3px}
+  .sheet-head.good{background:var(--green)} .sheet-head.bad{background:var(--bad)}
+  .sheet-body{padding:12px 14px;min-height:0;display:flex;flex-direction:column;gap:9px}
+  .sheet-pts{align-self:flex-start;font-size:13px}
+  .sheet-correct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800}
+  .sheet-correct .val{background:var(--mint);border:3px solid #000;border-radius:10px;padding:3px 10px;font-size:17px;box-shadow:3px 3px 0 #000;display:inline-flex;align-items:center}
+  .sheet-label{font-size:10.5px;letter-spacing:1.5px;font-weight:900;opacity:.65}
+  .sheet-explain{font-size:15px;font-weight:700;line-height:1.5}
+  .sheet-foot{padding:0 14px 14px}
+  .btn-next{width:100%;background:var(--yellow);font-size:18px;padding:13px}
+
+  /* ---------- ФИНАЛ ---------- */
+  .final-scroll{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 4px;text-align:center}
+  .trophy{width:min(180px,50vw)}
+  .trophy svg{width:100%;height:auto}
+  .trophy.pop{animation:trophyIn .6s cubic-bezier(.2,1.2,.3,1)}
+  .ribbon{background:var(--yellow);border:3px solid #000;border-radius:14px;box-shadow:5px 5px 0 #000;padding:9px 18px;font-size:19px;font-weight:900;transform:rotate(-2deg)}
+  .final-quip{font-size:14px;font-weight:700;line-height:1.4;max-width:340px}
+  .final-score{display:flex;align-items:baseline;gap:8px;font-weight:900}
+  .final-score .big{font-size:54px;line-height:1}
+  .final-score .of{font-size:16px;opacity:.7}
+  .final-score-label{font-size:11px;letter-spacing:2px;font-weight:900;opacity:.6;margin-top:-6px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%}
+  .stat{border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:10px 6px}
+  .stat .v{font-size:20px;font-weight:900}
+  .stat .l{font-size:9.5px;font-weight:900;letter-spacing:.8px;opacity:.7;margin-top:2px}
+  .stat.s1{background:var(--lav)} .stat.s2{background:var(--mint)} .stat.s3{background:var(--white)}
+  .fix-banner{width:100%;background:var(--mint);border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:10px 12px;font-size:13.5px;font-weight:900}
+  .final-btns{display:flex;flex-direction:column;gap:11px;width:100%;margin-top:auto;padding-top:8px}
+  .btn-fix{background:var(--orange);font-size:16px;padding:14px;animation:pulse 1.6s ease-in-out infinite}
+  .btn-fix:active{animation:none;transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .btn-replay{background:var(--yellow);font-size:17px;padding:13px}
+  .btn-send{background:var(--mint);font-size:15px;padding:13px}
+  .btn-send.sent{background:var(--lav);opacity:.85}
+  .final-note{font-size:11.5px;font-weight:700;opacity:.65}
+
+  #toast{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;z-index:50;transform:translate(-50%,-90px);background:var(--white);border:3px solid #000;border-radius:12px;box-shadow:4px 4px 0 #000;padding:8px 14px;font-size:13px;font-weight:800;white-space:nowrap;transition:transform .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;max-width:92%}
+  #toast.show{transform:translate(-50%,0)}
+  #confetti{position:absolute;inset:0;width:100%;height:100%;z-index:25;pointer-events:none}
+
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes slideIn{from{opacity:0;transform:translateX(70px) rotate(1.2deg)}to{opacity:1;transform:none}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(6px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+  @keyframes popIn{0%{transform:scale(.9)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
+  @keyframes bump{0%{transform:scale(1)}45%{transform:scale(1.22) rotate(-2deg)}100%{transform:scale(1)}}
+  @keyframes comboPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  @keyframes segPulse{0%,100%{background:var(--yellow)}50%{background:var(--orange)}}
+  @keyframes rise{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+  @keyframes jolt{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}60%{transform:translate(3px,-2px)}}
+  @keyframes qblink{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.12) rotate(-3deg)}}
+  @keyframes trophyIn{0%{transform:scale(0) rotate(-10deg)}70%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="confetti"></canvas>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ================= СТАРТ ================= -->
+  <section class="screen active" id="screen-splash">
+    <div class="deco deco-sq"></div>
+    <div class="deco deco-cr"></div>
+    <div class="splash-top">
+      <span class="chip lav">5 КЛАСС · МАТЕМАТИКА</span>
+      <button class="btn sound-btn" id="soundBtnSplash" aria-label="Переключить звук">🔊</button>
+    </div>
+    <div class="splash-scroll scrolly">
+      <h1 class="splash-title">СРАВНЕНИЕ<br><span class="mark">ДРОБЕЙ</span></h1>
+      <div class="hero-card"><div id="heroSvg"></div></div>
+      <div class="challenge">Реши <b>8 задач</b> о том, какая дробь больше. Ошибся? Не беда — режим <b>«Работа над ошибками»</b> поможет всё исправить и забрать звание <b>Повелителя чисел!</b> 👑</div>
+      <div class="splash-chips">
+        <span class="chip yellow">🧠 8 задач</span>
+        <span class="chip orange">🔥 комбо ×3</span>
+        <span class="chip mint">🛠️ разбор ошибок</span>
+        <span class="chip">⭐ до 2100</span>
+      </div>
+      <button class="btn btn-start" id="startBtn">ПОЕХАЛИ! 🚀</button>
+      <div class="splash-hint">Звук включён — жми 🔊 в шапке, если нужна тишина</div>
+    </div>
+  </section>
+
+  <!-- ================= ИГРА ================= -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="hud-row">
+        <button class="btn sound-btn" id="soundBtnGame" aria-label="Переключить звук">🔊</button>
+        <div class="hud-title" id="hudTitle">⚖️ СРАВНЕНИЕ ДРОБЕЙ</div>
+        <button class="btn exit-btn" id="exitFixBtn" aria-label="Выйти из разбора ошибок" hidden>✕</button>
+        <div class="chip score-chip" id="hudScore">⭐ 0</div>
+      </div>
+      <div class="hud-row">
+        <div class="segs" id="segs"></div>
+        <span class="combo-badge" id="comboBadge" hidden>ОГОНЬ! x2 🔥</span>
+        <span class="chip fix-chip" id="fixChip" hidden>✅ 0/0</span>
+        <span class="chip" id="qCount">1/8</span>
+      </div>
+    </div>
+    <div class="qwrap scrolly">
+      <div class="qcard" id="qcard">
+        <div class="qmeta" id="qMeta"></div>
+        <div class="qtext" id="qText"></div>
+        <button class="btn hint-btn" id="hintBtn" aria-expanded="false" hidden>💡 ПОДСКАЗКА</button>
+        <div class="hint-box" id="hintBox" hidden></div>
+        <div class="qextra" id="qExtra" hidden></div>
+        <div class="qsvg" id="qSvg" hidden></div>
+      </div>
+    </div>
+    <div class="answers" id="answers"></div>
+  </section>
+
+  <!-- ================= ФИНАЛ ================= -->
+  <section class="screen" id="screen-final">
+    <div class="final-scroll scrolly">
+      <div class="trophy" id="trophyWrap">
+        <svg viewBox="0 0 200 170" aria-hidden="true">
+          <path d="M100 8 v14 M60 14 l8 12 M140 14 l-8 12" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>
+          <path d="M26 34 v12 M20 40 h12" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+          <path d="M174 30 v12 M168 36 h12" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="30" cy="92" r="4.5" fill="#4ADE80" stroke="#000" stroke-width="2.5"/>
+          <circle cx="172" cy="88" r="4.5" fill="#FF6B6B" stroke="#000" stroke-width="2.5"/>
+          <path d="M65 39 h80 v26 a40 40 0 0 1 -80 0 Z" fill="#000"/>
+          <path d="M60 40 C42 40 42 68 64 64" fill="none" stroke="#000" stroke-width="3"/>
+          <path d="M140 40 C158 40 158 68 136 64" fill="none" stroke="#000" stroke-width="3"/>
+          <rect x="92" y="96" width="16" height="18" fill="#FB923C" stroke="#000" stroke-width="3"/>
+          <rect x="72" y="112" width="56" height="16" rx="4" fill="#4ECDC4" stroke="#000" stroke-width="3"/>
+          <rect x="64" y="128" width="72" height="13" rx="4" fill="#DDD6FE" stroke="#000" stroke-width="3"/>
+          <path d="M60 34 H140 V60 A40 40 0 0 1 60 60 Z" fill="#FEF08A" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="100,44 103.2,52.6 112.4,53 105.2,58.7 107.6,67.5 100,62.5 92.4,67.5 94.8,58.7 87.6,53 96.8,52.6" fill="#FF6B6B" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+          <text x="100" y="160" font-size="12" text-anchor="middle">5 КЛАСС · ДРОБИ</text>
+        </svg>
+      </div>
+      <div class="ribbon" id="finalTitle">Повелитель чисел 👑</div>
+      <div class="final-quip" id="finalQuip"></div>
+      <div class="final-score"><span class="big" id="finalScore">0</span><span class="of" id="finalMax">/ 2100</span></div>
+      <div class="final-score-label">ОЧКОВ ЗА ИГРУ</div>
+      <div class="stats">
+        <div class="stat s1"><div class="v" id="statAcc">0%</div><div class="l">ТОЧНОСТЬ</div></div>
+        <div class="stat s2"><div class="v" id="statCombo">x1</div><div class="l">МАКС. КОМБО</div></div>
+        <div class="stat s3"><div class="v" id="statCorrect">0/8</div><div class="l" id="statCorrectLabel">ВЕРНЫХ</div></div>
+      </div>
+      <div class="fix-banner" id="fixBanner" hidden></div>
+      <div class="final-btns">
+        <button class="btn btn-fix" id="fixBtn" hidden>РАБОТА НАД ОШИБКАМИ 🛠️</button>
+        <button class="btn btn-replay" id="replayBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
+        <button class="btn btn-send" id="sendBtn">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+        <div class="final-note">Новая игра перемешает задачи и ответы — прокачай результат!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ШТОРКА ================= -->
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head good" id="sheetHead"><span id="sheetTitle">ВЕРНО! 🎯</span></div>
+    <div class="sheet-body scrolly">
+      <span class="chip sheet-pts yellow" id="sheetPts">+100 ⭐</span>
+      <div class="sheet-correct" id="sheetCorrectRow" hidden>Верный ответ: <span class="val" id="sheetCorrectVal"></span></div>
+      <div class="sheet-label" id="sheetLabel">🚀 РАЗБОР ПОЛЁТОВ</div>
+      <div class="sheet-explain" id="sheetExplain" aria-live="polite"></div>
+    </div>
+    <div class="sheet-foot"><button class="btn btn-next" id="nextBtn">ДАЛЬШЕ ➔</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===================== TELEGRAM ===================== */
+const tg = window.Telegram && window.Telegram.WebApp;
+try{
+  tg && tg.ready();
+  tg && tg.expand();
+  tg && tg.setHeaderColor && tg.setHeaderColor('#FFFDF7');
+  tg && tg.setBackgroundColor && tg.setBackgroundColor('#FFFDF7');
+  tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes();
+}catch(e){}
+const haptic = {
+  tap(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); }catch(e){} },
+  ok(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); }catch(e){} },
+  err(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); }catch(e){} }
+};
+
+/* ===================== ЗВУК ===================== */
+class SoundFX{
+  constructor(){ this.enabled = true; this.ctx = null; this.master = null; }
+  unlock(){
+    if(!this.ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = .22;
+      this.master.connect(this.ctx.destination);
+    }
+    if(this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  tone(f, o){
+    if(!this.enabled || !this.ctx) return;
+    o = o || {};
+    const t = o.t || 0, d = o.d || .15, type = o.type || 'sine', v = o.v || .4, slide = o.slide || null;
+    const ctx = this.ctx, osc = ctx.createOscillator(), g = ctx.createGain(), now = ctx.currentTime + t;
+    osc.type = type;
+    osc.frequency.setValueAtTime(f, now);
+    if(slide) osc.frequency.exponentialRampToValueAtTime(slide, now + d);
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(v, now + .012);
+    g.gain.exponentialRampToValueAtTime(.001, now + d);
+    osc.connect(g); g.connect(this.master);
+    osc.start(now); osc.stop(now + d + .05);
+  }
+  pop(){ this.unlock(); this.tone(560, {d:.08, type:'triangle', v:.32, slide:920}); }
+  correct(){ this.unlock(); [523.25,659.25,783.99,1046.5].forEach((f,i)=>this.tone(f,{t:i*.07,d:.22,type:'triangle',v:.38})); }
+  combo(){ [1046.5,1318.5,1568].forEach((f,i)=>this.tone(f,{t:.3+i*.06,d:.14,type:'sine',v:.22})); }
+  wrong(){ this.unlock(); this.tone(220,{d:.4,type:'sawtooth',v:.22,slide:70}); this.tone(165,{t:.02,d:.45,type:'triangle',v:.34,slide:55}); }
+  fix(){ this.unlock(); [659.25,880,1108.7,1318.5].forEach((f,i)=>this.tone(f,{t:i*.06,d:.2,type:'triangle',v:.34})); }
+  fanfare(){
+    this.unlock();
+    [[523.25,0],[659.25,.12],[783.99,.24],[1046.5,.36],[783.99,.54],[1046.5,.66]]
+      .forEach(p=>this.tone(p[0],{t:p[1],d:.22,type:'triangle',v:.36}));
+    [523.25,659.25,783.99,1046.5].forEach(f=>this.tone(f,{t:.84,d:.75,type:'triangle',v:.2}));
+  }
+  toggle(){ this.enabled = !this.enabled; if(this.enabled){ this.unlock(); this.pop(); } return this.enabled; }
+}
+const sfx = new SoundFX();
+try{ sfx.enabled = localStorage.getItem('frac_cmp_sound') !== '0'; }catch(e){}
+
+/* ===================== КОНФЕТТИ ===================== */
+class Confetti{
+  constructor(canvas, host){
+    this.cv = canvas; this.ctx = canvas.getContext('2d'); this.host = host;
+    this.parts = []; this.raf = 0; this.on = false; this.last = 0; this.t0 = 0; this.w = 0; this.h = 0;
+    this._tick = this.tick.bind(this);
+    window.addEventListener('resize', ()=>{ if(this.on) this.resize(); });
+  }
+  resize(){
+    const r = this.host.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.w = r.width; this.h = r.height;
+    this.cv.width = Math.round(r.width * dpr);
+    this.cv.height = Math.round(r.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  start(){
+    this.stop(); this.resize();
+    const colors = ['#FF6B6B','#4ECDC4','#FB923C','#4ADE80','#FEF08A','#DDD6FE'];
+    const R = (a,b)=>a + Math.random()*(b-a);
+    this.parts = [];
+    for(let i=0;i<70;i++){
+      this.parts.push({x:R(0,this.w), y:R(-this.h*.6,-20), vx:R(-40,40), vy:R(90,220),
+        rot:R(0,6.3), vr:R(-5,5), s:R(8,15), c:colors[i%6], shape:i%2, ph:R(0,6.3)});
+    }
+    for(let i=0;i<60;i++){
+      const left = i%2===0;
+      this.parts.push({x:left?10:this.w-10, y:this.h+10, vx:(left?1:-1)*R(60,330), vy:R(-760,-460),
+        rot:R(0,6.3), vr:R(-7,7), s:R(8,16), c:colors[(i+3)%6], shape:i%2, ph:R(0,6.3)});
+    }
+    this.on = true; this.last = performance.now(); this.t0 = this.last;
+    this.raf = requestAnimationFrame(this._tick);
+  }
+  tick(now){
+    if(!this.on) return;
+    const dt = Math.min(.033, (now - this.last)/1000); this.last = now;
+    const g = 780, ctx = this.ctx;
+    ctx.clearRect(0, 0, this.w, this.h);
+    let alive = 0;
+    for(const p of this.parts){
+      p.vy += g*dt;
+      p.x += p.vx*dt + Math.sin(now/300 + p.ph)*24*dt;
+      p.y += p.vy*dt; p.rot += p.vr*dt; p.vx *= .995;
+      if(p.y > this.h + 40 || p.x < -60 || p.x > this.w + 60) continue;
+      alive++;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      if(p.shape === 0){ ctx.rect(-p.s/2, -p.s/2, p.s, p.s); }
+      else{ ctx.moveTo(0, -p.s/1.6); ctx.lineTo(p.s/1.6, p.s/2); ctx.lineTo(-p.s/1.6, p.s/2); ctx.closePath(); }
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    if(alive === 0 || now - this.t0 > 9000){ this.stop(); return; }
+    this.raf = requestAnimationFrame(this._tick);
+  }
+  stop(){
+    this.on = false;
+    if(this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.ctx.clearRect(0, 0, this.w, this.h);
+  }
+}
+
+/* ===================== SVG-ГЕНЕРАТОРЫ ===================== */
+let __uid = 0;
+const svgOpen = (w,h)=>'<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true">';
+function svgFrac(cx, y, a, b, s){
+  const w = Math.max(14, s*.9);
+  return '<text x="'+cx+'" y="'+y+'" font-size="'+s+'" text-anchor="middle">'+a+'</text>'+
+    '<line x1="'+(cx-w)+'" y1="'+(y+5)+'" x2="'+(cx+w)+'" y2="'+(y+5)+'" stroke="#000" stroke-width="3"/>'+
+    '<text x="'+cx+'" y="'+(y+5+s)+'" font-size="'+s+'" text-anchor="middle">'+b+'</text>';
+}
+function bar(x, y, w, h, parts, shaded, color){
+  const id = 'cp'+(++__uid), cw = w/parts;
+  let cells = '', lines = '';
+  for(let i=0;i<shaded;i++) cells += '<rect x="'+(x+i*cw)+'" y="'+y+'" width="'+cw+'" height="'+h+'" fill="'+color+'"/>';
+  for(let i=1;i<parts;i++) lines += '<line x1="'+(x+i*cw)+'" y1="'+y+'" x2="'+(x+i*cw)+'" y2="'+(y+h)+'" stroke="#000" stroke-width="2.5"/>';
+  return '<rect x="'+(x+4)+'" y="'+(y+4)+'" width="'+w+'" height="'+h+'" rx="8" fill="#000"/>'+
+    '<clipPath id="'+id+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8"/></clipPath>'+
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="#FFF"/>'+
+    '<g clip-path="url(#'+id+')">'+cells+lines+'</g>'+
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="none" stroke="#000" stroke-width="3"/>';
+}
+function pizza(cx, cy, r, cuts, shaded, color){
+  const pt = i=>{ const a = -Math.PI/2 + i*2*Math.PI/cuts; return [cx + r*Math.cos(a), cy + r*Math.sin(a)]; };
+  let sectors = '', cutLines = '', pep = '';
+  const large = (360/cuts) > 180 ? 1 : 0;
+  for(let i=0;i<shaded;i++){
+    const p1 = pt(i), p2 = pt(i+1);
+    sectors += '<path d="M'+cx+' '+cy+' L'+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+' A'+r+' '+r+' 0 '+large+' 1 '+p2[0].toFixed(1)+' '+p2[1].toFixed(1)+' Z" fill="'+color+'" stroke="#000" stroke-width="3" stroke-linejoin="round"/>';
+    const a = -Math.PI/2 + (i+.5)*2*Math.PI/cuts;
+    pep += '<circle cx="'+(cx+r*.62*Math.cos(a)).toFixed(1)+'" cy="'+(cy+r*.62*Math.sin(a)).toFixed(1)+'" r="4" fill="#FB923C" stroke="#000" stroke-width="2"/>';
+  }
+  for(let i=0;i<cuts;i++){
+    const p = pt(i);
+    cutLines += '<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="#000" stroke-width="2.5"/>';
+  }
+  return '<circle cx="'+(cx+4)+'" cy="'+(cy+4)+'" r="'+r+'" fill="#000"/>'+
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#FFF" stroke="#000" stroke-width="3"/>'+
+    sectors + cutLines + pep +
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#000" stroke-width="3"/>';
+}
+function barsView(rows, caption, vbH){
+  let s = svgOpen(340, vbH);
+  rows.forEach(r=>{
+    const w = r.w || 240;
+    s += bar(70, r.y, w, 36, r.parts, r.shaded, r.color);
+    if(r.extra){
+      const cw = w/r.parts, ex = 70+w;
+      s += '<rect x="'+(ex+4)+'" y="'+(r.y+4)+'" width="'+cw+'" height="36" rx="6" fill="#000"/>'+
+           '<rect x="'+ex+'" y="'+r.y+'" width="'+cw+'" height="36" rx="6" fill="'+r.color+'" stroke="#000" stroke-width="3"/>';
+    }
+    s += svgFrac(38, r.y+16, r.a, r.b, 15);
+  });
+  if(caption) s += '<text x="170" y="'+(vbH-8)+'" font-size="12.5" text-anchor="middle">'+caption+'</text>';
+  return s+'</svg>';
+}
+function numLineSVG(parts, flags, highlight, qmarkAt, caption){
+  const x0 = 30, x1 = 310, y = 95, span = x1-x0;
+  let s = svgOpen(340, 150);
+  if(highlight) s += '<line x1="'+(x0+highlight[0]*span/parts)+'" y1="'+y+'" x2="'+(x0+highlight[1]*span/parts)+'" y2="'+y+'" stroke="'+highlight[2]+'" stroke-width="10" stroke-linecap="round"/>';
+  s += '<line x1="'+x0+'" y1="'+y+'" x2="'+(x1-8)+'" y2="'+y+'" stroke="#000" stroke-width="3"/>'+
+       '<polygon points="'+(x1-10)+','+(y-7)+' '+(x1+2)+','+y+' '+(x1-10)+','+(y+7)+'" fill="#000"/>';
+  for(let i=0;i<=parts;i++){
+    const x = x0+i*span/parts;
+    s += '<line x1="'+x+'" y1="'+(y-7)+'" x2="'+x+'" y2="'+(y+7)+'" stroke="#000" stroke-width="3"/>';
+  }
+  s += '<text x="'+x0+'" y="'+(y+28)+'" font-size="16" text-anchor="middle">0</text>'+
+       '<text x="'+x1+'" y="'+(y+28)+'" font-size="16" text-anchor="middle">1</text>';
+  flags.forEach(f=>{
+    const x = x0+f.at*span/parts;
+    s += '<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="50" stroke="#000" stroke-width="3"/>'+
+         '<polygon points="'+x+',50 '+(x+24)+',57 '+x+',64" fill="'+f.color+'" stroke="#000" stroke-width="3" stroke-linejoin="round"/>'+
+         svgFrac(x, 26, f.a, f.b, 15);
+  });
+  if(qmarkAt != null){
+    const x = x0+qmarkAt*span/parts;
+    s += '<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="72" stroke="#000" stroke-width="2.5" stroke-dasharray="5 4"/>'+
+         '<rect x="'+(x-14)+'" y="44" width="28" height="28" rx="6" fill="#FB923C" stroke="#000" stroke-width="3"/>'+
+         '<text x="'+x+'" y="65" font-size="18" text-anchor="middle">?</text>';
+  }
+  if(caption) s += '<text x="170" y="143" font-size="12.5" text-anchor="middle">'+caption+'</text>';
+  return s+'</svg>';
+}
+
+const SVG_Q1 = barsView([
+  {y:22, parts:8, shaded:3, color:'#FF6B6B', a:3, b:8},
+  {y:86, parts:8, shaded:5, color:'#4ECDC4', a:5, b:8}
+], 'Дольки одинаковые — каких больше?', 150);
+
+const SVG_Q2 = svgOpen(340,172) +
+  pizza(44,62,38,3,2,'#FF6B6B') + pizza(128,62,38,5,2,'#FB923C') +
+  pizza(212,62,38,7,2,'#4ECDC4') + pizza(296,62,38,9,2,'#DDD6FE') +
+  svgFrac(44,124,2,3,15) + svgFrac(128,124,2,5,15) + svgFrac(212,124,2,7,15) + svgFrac(296,124,2,9,15) +
+  '<text x="170" y="164" font-size="12.5" text-anchor="middle">Везде по 2 куска — но куски разные!</text></svg>';
+
+const SVG_Q3 = svgOpen(340,192) +
+  pizza(85,62,50,10,3,'#FF6B6B') + pizza(255,62,50,8,3,'#4ECDC4') +
+  '<text x="85" y="134" font-size="14" text-anchor="middle">МАША</text>' +
+  '<text x="255" y="134" font-size="14" text-anchor="middle">ПЕТЯ</text>' +
+  svgFrac(85,152,3,10,15) + svgFrac(255,152,3,8,15) +
+  '<text x="170" y="188" font-size="12.5" text-anchor="middle">Пиццы совершенно одинаковые!</text></svg>';
+
+const SVG_Q4 = barsView([
+  {y:22, parts:8, shaded:5, color:'#FB923C', a:5, b:8},
+  {y:86, parts:6, shaded:5, color:'#4ECDC4', a:5, b:6}
+], 'Полоски одинаковые. Где закраски больше?', 150);
+
+const SVG_Q5 = numLineSVG(8, [{at:4, a:1, b:2, color:'#FF6B6B'}], [4,8,'#A7F3D0'], null, 'Правее половины — дроби больше 1/2');
+
+const SVG_Q6 = barsView([
+  {y:22, parts:9, shaded:4, color:'#DDD6FE', a:4, b:9},
+  {y:86, parts:7, shaded:4, color:'#A7F3D0', a:4, b:7}
+], 'По 4 куска. Где куски крупнее?', 150);
+
+const SVG_Q7 = barsView([
+  {y:16, w:200, parts:6, shaded:5, color:'#FF6B6B', a:5, b:6},
+  {y:72, w:200, parts:6, shaded:6, color:'#FEF08A', a:6, b:6},
+  {y:128, w:200, parts:6, shaded:6, color:'#4ADE80', a:7, b:6, extra:true}
+], 'Сравни каждую дробь с целой полоской', 188);
+
+const SVG_Q8 = numLineSVG(7, [
+  {at:2, a:2, b:7, color:'#4ECDC4'},
+  {at:4, a:4, b:7, color:'#DDD6FE'}
+], [2,4,'#FEF08A'], 3, 'Кто стоит ровно посередине?');
+
+const HERO = svgOpen(340,190) +
+  '<path d="M25 18 v16 M17 26 h16" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>' +
+  '<polygon points="315,12 318,20 326,20 320,25 322,33 315,28 308,33 310,25 304,20 312,20" fill="#FF6B6B" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>' +
+  '<rect x="120" y="6" width="100" height="22" rx="8" fill="#FEF08A" stroke="#000" stroke-width="3"/>' +
+  '<text x="170" y="22" font-size="12" text-anchor="middle">куски решают!</text>' +
+  pizza(85,88,56,3,2,'#FF6B6B') + pizza(255,88,56,9,2,'#4ECDC4') +
+  '<text x="170" y="102" font-size="44" text-anchor="middle">&gt;</text>' +
+  svgFrac(85,160,2,3,16) + svgFrac(255,160,2,9,16) +
+  '</svg>';
+
+/* ===================== ДАННЫЕ ===================== */
+const F = (a,b)=>'<span class="frac"><span>'+a+'</span><span>'+b+'</span></span>';
+const TOPIC = 'Сравнение дробей', GRADE = 5;
+
+const QUESTIONS = [
+  {
+    cat:'ОДИНАКОВЫЕ ЗНАМЕНАТЕЛИ', layout:'grid', svg:SVG_Q1, extra:'',
+    text:'Шоколадки одинаковые. Какая дробь больше: '+F(3,8)+' или '+F(5,8)+'?',
+    options:[{h:F(5,8),ok:1},{h:F(3,8)},{h:'Они равны'},{h:'Нельзя сравнить'}],
+    ans:F(5,8),
+    hint:'Знаменатели одинаковые? Смотри на числители: где число больше — там и дробь больше.',
+    explain:'Дольки одинаковые — восьмые! У кого долек больше, у того и шоколадки больше: 5 долек больше трёх, значит '+F(5,8)+' > '+F(3,8)+'. При одинаковых знаменателях решают числители.'
+  },
+  {
+    cat:'ОДИНАКОВЫЕ ЧИСЛИТЕЛИ', layout:'grid', svg:SVG_Q2, extra:'',
+    text:'Какая из дробей самая маленькая?',
+    options:[{h:F(2,9),ok:1},{h:F(2,3)},{h:F(2,5)},{h:F(2,7)}],
+    ans:F(2,9),
+    hint:'Числители одинаковые? Чем БОЛЬШЕ знаменатель, тем МЕЛЬЧЕ кусочки.',
+    explain:'Везде по 2 куска, но чем на большее число частей режем пиццу, тем куски мельче. Девятые — самые мелкие, поэтому '+F(2,9)+' — самая маленькая дробь.'
+  },
+  {
+    cat:'КТО БОЛЬШЕ СЪЕЛ', layout:'list', svg:SVG_Q3, extra:'',
+    text:'Маша съела '+F(3,10)+' пиццы, а Петя — '+F(3,8)+' такой же пиццы. Кто съел больше?',
+    options:[{h:'Петя',ok:1},{h:'Маша'},{h:'Съели поровну'},{h:'Нельзя узнать'}],
+    ans:'Петя',
+    hint:'Кусков поровну — по 3. Сравни, какие куски крупнее: восьмые или десятые?',
+    explain:'Кусков поровну — по 3, но у Пети пицца разрезана на 8 частей, а у Маши на 10: восьмые куски крупнее десятых. Значит, '+F(3,8)+' > '+F(3,10)+' — Петя съел больше!'
+  },
+  {
+    cat:'ЛОВУШКА', layout:'list', svg:SVG_Q4, extra:'',
+    text:'Коля говорит: «'+F(5,8)+' > '+F(5,6)+', ведь 8 > 6!» Прав ли он?',
+    options:[{h:'Нет: чем больше частей, тем они мельче',ok:1},{h:'Да: 8 больше 6'},{h:'Да: числители одинаковые'},{h:'Нет: дроби равны'}],
+    ans:'Нет: чем больше частей, тем они мельче',
+    hint:'Представь две одинаковые пиццы: на 6 кусков и на 8. Где один кусок больше?',
+    explain:'Коля попался в ловушку! На рисунке видно: пять шестых закрашивают почти всю полоску, а пять восьмых — меньше. '+F(5,6)+' > '+F(5,8)+': большой знаменатель — мелкие кусочки.'
+  },
+  {
+    cat:'СРАВНИВАЕМ С 1/2', layout:'grid', svg:SVG_Q5, extra:'',
+    text:'Какая дробь больше, чем '+F(1,2)+'?',
+    options:[{h:F(5,8),ok:1},{h:F(3,8)},{h:F(4,8)},{h:F(2,8)}],
+    ans:F(5,8),
+    hint:'Половина — это 4/8. Кто правее неё на числовой прямой — тот больше.',
+    explain:'Половина — это '+F(4,8)+'. Всё, что правее неё на прямой, больше: '+F(5,8)+' > '+F(4,8)+' = '+F(1,2)+'. А '+F(3,8)+' и '+F(2,8)+' левее — они меньше половины.'
+  },
+  {
+    cat:'ЗНАКИ СРАВНЕНИЯ', layout:'grid', svg:SVG_Q6, extra:'',
+    text:'Какой знак пропущен: '+F(4,9)+' ⬜ '+F(4,7)+'?',
+    options:[{h:'<span class="big-sign">&lt;</span>',ok:1},{h:'<span class="big-sign">&gt;</span>'},{h:'<span class="big-sign">=</span>'},{h:'Нельзя сравнить'}],
+    ans:'&lt;',
+    hint:'Кусков поровну — по 4. Девятые доли мельче седьмых: четыре мелких меньше четырёх крупных.',
+    explain:'Числители равны, а девятые доли мельче седьмых: четыре мелких кусочка меньше четырёх крупных. Значит, '+F(4,9)+' < '+F(4,7)+'. Дроби можно сравнивать всегда!'
+  },
+  {
+    cat:'БОЛЬШЕ ЕДИНИЦЫ', layout:'grid', svg:SVG_Q7, extra:'',
+    text:'Какая дробь больше целой единицы?',
+    options:[{h:F(7,6),ok:1},{h:F(5,6)},{h:F(6,6)},{h:F(1,6)}],
+    ans:F(7,6),
+    hint:'Если числитель больше знаменателя — дробь больше 1. Если равен — ровно 1.',
+    explain:F(6,6)+' — это ровно одна целая полоска, а '+F(5,6)+' и '+F(1,6)+' меньше целой. '+F(7,6)+' — целая полоска и ещё кусочек: числитель больше знаменателя, значит дробь больше 1!'
+  },
+  {
+    cat:'ЧИСЛОВАЯ ПРЯМАЯ', layout:'grid', svg:SVG_Q8, extra:'',
+    text:'Какая дробь стоит точно между '+F(2,7)+' и '+F(4,7)+'?',
+    options:[{h:F(3,7),ok:1},{h:F(1,7)},{h:F(5,7)},{h:F(6,7)}],
+    ans:F(3,7),
+    hint:'Шагай по прямой седьмыми долями: 1/7, 2/7, … Кто сосед между 2 и 4?',
+    explain:'Шагаем по седьмым: '+F(1,7)+', '+F(2,7)+', '+F(3,7)+', '+F(4,7)+'… Между '+F(2,7)+' и '+F(4,7)+' стоит ровно '+F(3,7)+' — числитель 3 как раз между 2 и 4. Числовая прямая всё показывает!'
+  }
+];
+QUESTIONS.forEach((q,i)=>q._idx=i);
+
+const N = QUESTIONS.length;
+const MAX_SCORE = QUESTIONS.reduce((s,_,i)=>s + 100*Math.min(i+1,3), 0);
+const FIX_PTS = 50;
+const GOOD_TITLES = ['ВЕРНО! 🎯','ТОЧНО В ЦЕЛЬ! 🏹','КРАСАВЧИК! 💪','МОЗГ-ШТУРМ! 🧠'];
+const BAD_TITLES = ['ПОЧТИ! 🙈','УПС, МИМО! 🌀','НЕ БЕДА! 🛠️'];
+const FIX_GOOD = ['ИСПРАВЛЕНО! ✅','ОШИБКА ПОБЕЖДЕНА! 💪','БЫЛО — СПЛЫЛО! 🧽'];
+const FIX_BAD = ['ЕЩЁ КРУГ! 🔁','ПОКА НЕ ВЫШЛО 🌀'];
+const LETTERS = ['А','Б','В','Г'];
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DESKTOP = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/* ===================== СОСТОЯНИЕ ===================== */
+let state = 'splash', mode = 'main';
+let deck = QUESTIONS.slice();
+let qi = 0, score = 0, streak = 0, maxStreak = 0, correctCount = 0;
+let locked = false, sheetOpen = false;
+let answersLog = new Array(N).fill(null);
+let lastInfo = {ok:false, pts:0, mult:1, lost:0};
+let mistakes = [];            // [{idx, wrong}] — неисправленные ошибки
+let mistakeTotal = 0, fixedTotal = 0;
+let fixQueue = [], fixTotal = 0, fixDone = 0;
+let toastTimer = 0;
+
+/* ===================== DOM ===================== */
+const $ = id=>document.getElementById(id);
+const app = $('app');
+const screens = {splash:$('screen-splash'), game:$('screen-game'), final:$('screen-final')};
+const answersEl = $('answers'), qcard = $('qcard'), qMeta = $('qMeta'), qText = $('qText'),
+      qSvg = $('qSvg'), qExtra = $('qExtra'), segsEl = $('segs'), qCount = $('qCount'),
+      hudScore = $('hudScore'), hudTitle = $('hudTitle'), comboBadge = $('comboBadge'), fixChip = $('fixChip'),
+      hintBtn = $('hintBtn'), hintBox = $('hintBox'), exitFixBtn = $('exitFixBtn'),
+      scrim = $('scrim'), sheet = $('sheet'), sheetHead = $('sheetHead'), sheetTitle = $('sheetTitle'),
+      sheetPts = $('sheetPts'), sheetCorrectRow = $('sheetCorrectRow'), sheetCorrectVal = $('sheetCorrectVal'),
+      sheetLabel = $('sheetLabel'), sheetExplain = $('sheetExplain'), nextBtn = $('nextBtn'),
+      startBtn = $('startBtn'), replayBtn = $('replayBtn'), sendBtn = $('sendBtn'), fixBtn = $('fixBtn'),
+      finalTitle = $('finalTitle'), finalQuip = $('finalQuip'), finalScore = $('finalScore'), finalMax = $('finalMax'),
+      statAcc = $('statAcc'), statCombo = $('statCombo'), statCorrect = $('statCorrect'), statCorrectLabel = $('statCorrectLabel'),
+      fixBanner = $('fixBanner'), trophyWrap = $('trophyWrap'), toastEl = $('toast');
+const soundBtns = [$('soundBtnSplash'), $('soundBtnGame')];
+const confetti = new Confetti($('confetti'), app);
+const SEND_LABEL = 'ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩';
+$('heroSvg').innerHTML = HERO;
+
+/* ===================== УТИЛИТЫ ===================== */
+function shuffle(a){
+  const b = a.slice();
+  for(let i=b.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    const t = b[i]; b[i] = b[j]; b[j] = t;
+  }
+  return b;
+}
+function showScreen(name){
+  state = name;
+  for(const k in screens) screens[k].classList.toggle('active', k === name);
+}
+function toast(msg, dur){
+  clearTimeout(toastTimer);
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  toastTimer = setTimeout(()=>toastEl.classList.remove('show'), dur || 2400);
+}
+function updateSoundIcons(){
+  const icon = sfx.enabled ? '🔊' : '🔇';
+  soundBtns.forEach(b=>{ b.textContent = icon; b.setAttribute('aria-pressed', String(sfx.enabled)); });
+}
+function toggleSound(){
+  const on = sfx.toggle();
+  try{ localStorage.setItem('frac_cmp_sound', on ? '1' : '0'); }catch(e){}
+  updateSoundIcons(); haptic.tap();
+  toast(on ? 'Звук включён 🔊' : 'Звук выключен 🔇', 1400);
+}
+function updateScore(){
+  hudScore.textContent = '⭐ ' + score;
+  hudScore.classList.remove('bump'); void hudScore.offsetWidth; hudScore.classList.add('bump');
+}
+function updateCombo(){
+  if(mode === 'main' && streak >= 2){
+    comboBadge.hidden = false;
+    comboBadge.textContent = 'ОГОНЬ! x' + Math.min(streak,3) + ' 🔥';
+  }else comboBadge.hidden = true;
+}
+function floatPts(text){
+  const el = document.createElement('span');
+  el.className = 'float-pts';
+  el.textContent = text;
+  screens.game.appendChild(el);
+  setTimeout(()=>el.remove(), 850);
+}
+function jolt(){
+  if(REDUCED) return;
+  app.classList.remove('jolt'); void app.offsetWidth; app.classList.add('jolt');
+  setTimeout(()=>app.classList.remove('jolt'), 350);
+}
+function renderProgress(){
+  segsEl.innerHTML = '';
+  if(mode === 'fix'){
+    for(let i=0;i<fixTotal;i++){
+      const s = document.createElement('span');
+      s.className = 'seg' + (i < fixDone ? ' ok' : i === fixDone ? ' cur' : '');
+      segsEl.appendChild(s);
+    }
+    qCount.textContent = Math.min(fixDone+1, fixTotal) + '/' + fixTotal;
+    fixChip.textContent = '✅ ' + fixDone + '/' + fixTotal;
+  }else{
+    for(let i=0;i<N;i++){
+      const s = document.createElement('span');
+      s.className = 'seg' + (answersLog[i]==='ok' ? ' ok' : answersLog[i]==='bad' ? ' bad' : i===qi ? ' cur' : '');
+      segsEl.appendChild(s);
+    }
+    qCount.textContent = (qi+1) + '/' + N;
+  }
+}
+
+/* ===================== ОСНОВНОЙ ЦИКЛ ===================== */
+function initGame(firstPlay){
+  confetti.stop();
+  mode = 'main';
+  deck = firstPlay ? QUESTIONS.slice() : shuffle(QUESTIONS);
+  qi = 0; score = 0; streak = 0; maxStreak = 0; correctCount = 0;
+  answersLog = new Array(N).fill(null);
+  mistakes = []; mistakeTotal = 0; fixedTotal = 0;
+  fixQueue = []; fixTotal = 0; fixDone = 0;
+  sheetOpen = false;
+  sheet.classList.remove('open'); scrim.classList.remove('open');
+  hudScore.textContent = '⭐ 0';
+  sendBtn.disabled = false; sendBtn.classList.remove('sent'); sendBtn.textContent = SEND_LABEL;
+  showScreen('game');
+  renderQuestion();
+}
+function currentQ(){ return mode === 'fix' ? QUESTIONS[fixQueue[0].idx] : deck[qi]; }
+function renderQuestion(){
+  const q = currentQ();
+  locked = false;
+  hudTitle.textContent = mode === 'fix' ? '🛠️ РАЗБОР ОШИБОК' : '⚖️ СРАВНЕНИЕ ДРОБЕЙ';
+  exitFixBtn.hidden = mode !== 'fix';
+  fixChip.hidden = mode !== 'fix';
+  let meta = '';
+  if(mode === 'fix'){
+    meta += '<span class="chip orange">🛠️ ОШИБКА '+Math.min(fixDone+1,fixTotal)+'/'+fixTotal+'</span>';
+    meta += '<span class="chip bad prev-wrong">✗ было: '+fixQueue[0].wrong+'</span>';
+  }else{
+    meta += '<span class="chip">ЗАДАЧА '+(qi+1)+'/'+N+'</span>';
+  }
+  meta += '<span class="chip lav">'+q.cat+'</span>';
+  qMeta.innerHTML = meta;
+  qText.innerHTML = q.text;
+  hintBtn.hidden = mode !== 'fix';
+  hintBtn.setAttribute('aria-expanded','false');
+  hintBtn.textContent = '💡 ПОДСКАЗКА';
+  hintBox.hidden = true;
+  hintBox.textContent = q.hint;
+  if(q.extra){ qExtra.hidden = false; qExtra.innerHTML = q.extra; } else { qExtra.hidden = true; qExtra.innerHTML=''; }
+  if(q.svg){ qSvg.hidden = false; qSvg.innerHTML = q.svg; } else { qSvg.hidden = true; qSvg.innerHTML=''; }
+  answersEl.className = 'answers' + (q.layout==='list' ? ' single' : '');
+  answersEl.innerHTML = '';
+  shuffle(q.options).forEach((opt,i)=>{
+    const b = document.createElement('button');
+    b.className = 'btn ans';
+    b.innerHTML = opt.h;
+    b.dataset.ok = opt.ok ? '1' : '0';
+    if(q.layout==='list') b.dataset.letter = LETTERS[i];
+    b.addEventListener('click', ()=>onAnswer(b));
+    answersEl.appendChild(b);
+  });
+  qcard.classList.remove('enter'); void qcard.offsetWidth; qcard.classList.add('enter');
+  renderProgress();
+  updateCombo();
+  const qw = screens.game.querySelector('.qwrap'); if(qw) qw.scrollTop = 0;
+  if(DESKTOP && answersEl.firstChild) answersEl.firstChild.focus({preventScroll:true});
+}
+function onAnswer(btn){
+  if(locked || state !== 'game') return;
+  locked = true;
+  answersEl.classList.add('locked');
+  const ok = btn.dataset.ok === '1';
+  Array.prototype.forEach.call(answersEl.children, b=>{
+    b.disabled = true;
+    if(b.dataset.ok === '1') b.classList.add('correct');
+    else if(b === btn) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  if(mode === 'fix'){
+    const item = fixQueue[0];
+    if(ok){
+      fixQueue.shift();
+      mistakes = mistakes.filter(m=>m.idx !== item.idx);
+      fixedTotal++; fixDone++;
+      score += FIX_PTS;
+      lastInfo = {ok:true, pts:FIX_PTS, mult:1, lost:0};
+      haptic.ok(); sfx.fix();
+      floatPts('+' + FIX_PTS + ' 🛠️');
+    }else{
+      item.wrong = btn.innerHTML;
+      fixQueue.push(fixQueue.shift());
+      lastInfo = {ok:false, pts:0, mult:1, lost:0};
+      haptic.err(); sfx.wrong(); jolt();
+    }
+  }else{
+    const lost = streak;
+    if(ok){
+      streak++; maxStreak = Math.max(maxStreak, streak);
+      const mult = Math.min(streak, 3);
+      const pts = 100 * mult;
+      score += pts; correctCount++;
+      answersLog[qi] = 'ok';
+      lastInfo = {ok:true, pts, mult, lost:0};
+      haptic.ok(); sfx.correct();
+      if(mult >= 2) sfx.combo();
+      floatPts('+' + pts + (mult>1 ? ' 🔥' : ' ⭐'));
+    }else{
+      streak = 0;
+      answersLog[qi] = 'bad';
+      mistakes.push({idx: deck[qi]._idx, wrong: btn.innerHTML});
+      mistakeTotal++;
+      lastInfo = {ok:false, pts:0, mult:1, lost};
+      haptic.err(); sfx.wrong(); jolt();
+    }
+  }
+  updateScore(); updateCombo(); renderProgress();
+  setTimeout(openSheet, 480);
+}
+function openSheet(){
+  if(state !== 'game') return;
+  const q = currentQ(), info = lastInfo;
+  sheetHead.className = 'sheet-head ' + (info.ok ? 'good' : 'bad');
+  if(mode === 'fix'){
+    sheetTitle.textContent = info.ok
+      ? FIX_GOOD[Math.floor(Math.random()*FIX_GOOD.length)]
+      : FIX_BAD[Math.floor(Math.random()*FIX_BAD.length)];
+    sheetLabel.textContent = '🛠️ РАЗБОР ОШИБКИ';
+    sheetPts.textContent = info.ok ? '+'+FIX_PTS+' ⭐ · ошибка исправлена!' : '+0 ⭐ · задача вернётся ещё раз';
+    sheetPts.className = 'chip sheet-pts ' + (info.ok ? 'mint' : '');
+    sheetExplain.innerHTML = q.explain + (info.ok ? '' : '<br><b>Эта задача вернётся ещё раз — ты справишься! 💪</b>');
+    nextBtn.textContent = fixQueue.length === 0 ? 'К РЕЗУЛЬТАТАМ 🏁' : 'ДАЛЬШЕ ➔';
+  }else{
+    sheetTitle.textContent = info.ok
+      ? GOOD_TITLES[Math.floor(Math.random()*GOOD_TITLES.length)]
+      : BAD_TITLES[Math.floor(Math.random()*BAD_TITLES.length)];
+    sheetLabel.textContent = '🚀 РАЗБОР ПОЛЁТОВ';
+    sheetPts.textContent = info.ok
+      ? '+' + info.pts + ' ⭐' + (info.mult>1 ? ' · комбо x'+info.mult+' 🔥' : '')
+      : '+0 ⭐' + (info.lost>=2 ? ' · серия сгорела 💨' : '') + ' · задача уйдёт в разбор 🛠️';
+    sheetPts.className = 'chip sheet-pts ' + (info.ok ? (info.mult>1 ? 'orange' : 'yellow') : '');
+    sheetExplain.innerHTML = q.explain;
+    nextBtn.textContent = qi === N-1 ? 'К ФИНАЛУ 🏁' : 'ДАЛЬШЕ ➔';
+  }
+  if(info.ok){ sheetCorrectRow.hidden = true; }
+  else{ sheetCorrectRow.hidden = false; sheetCorrectVal.innerHTML = q.ans; }
+  sheet.classList.add('open'); scrim.classList.add('open');
+  sheetOpen = true;
+  setTimeout(()=>nextBtn.focus({preventScroll:true}), 360);
+}
+function next(){
+  if(!sheetOpen) return;
+  sheetOpen = false;
+  sheet.classList.remove('open'); scrim.classList.remove('open');
+  if(mode === 'fix'){
+    if(fixQueue.length === 0) setTimeout(()=>showFinal(true), 240);
+    else setTimeout(renderQuestion, 170);
+  }else{
+    qi++;
+    if(qi >= N) setTimeout(()=>showFinal(false), 240);
+    else setTimeout(renderQuestion, 170);
+  }
+}
+function startFix(){
+  if(mistakes.length === 0) return;
+  confetti.stop();
+  mode = 'fix';
+  fixQueue = mistakes.map(m=>({idx:m.idx, wrong:m.wrong}));
+  fixTotal = fixQueue.length; fixDone = 0;
+  sheetOpen = false;
+  showScreen('game');
+  renderQuestion();
+  toast('Исправь ошибки — и они превратятся в очки! 🛠️');
+}
+function exitFix(){
+  mode = 'main';
+  showFinal(false);
+  toast('Вернёмся к ошибкам позже 🛠️');
+}
+function countUp(el, to, dur){
+  const start = performance.now();
+  function step(t){
+    const p = Math.min(1, (t - start)/dur);
+    el.textContent = Math.round(to * (1 - Math.pow(1-p, 3)));
+    if(p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function showFinal(celebrateFix){
+  showScreen('final');
+  const remaining = mistakes.length;
+  const allFixed = mistakeTotal > 0 && remaining === 0;
+  const acc = Math.round(correctCount / N * 100);
+  let title, quip;
+  if(allFixed){
+    title = 'Укротитель ошибок 🛠️';
+    quip = 'Ты вернулся к своим ошибкам и победил их все — вот это характер чемпиона!';
+  }else if(correctCount === N){
+    title = 'Повелитель чисел 👑';
+    quip = 'Идеально! Все 8 задач — точно в яблочко. Ты видишь дроби насквозь!';
+  }else if(correctCount >= 6){
+    title = 'Математический ниндзя 🥷';
+    quip = 'Мощно! Разбери оставшиеся ошибки — и корона Повелителя чисел твоя.';
+  }else if(correctCount >= 4){
+    title = 'Дробный детектив 🔎';
+    quip = 'Хороший разгон! Загляни в «Работу над ошибками»: там подсказки и второй шанс.';
+  }else{
+    title = 'Новичок-исследователь 🌱';
+    quip = 'Отличное начало! Режим «Работа над ошибками» разберёт каждую задачу по полочкам.';
+  }
+  finalTitle.textContent = title;
+  finalQuip.textContent = quip;
+  finalMax.textContent = '/ ' + MAX_SCORE;
+  statAcc.textContent = acc + '%';
+  statCombo.textContent = 'x' + Math.max(1, Math.min(maxStreak,3)) + (maxStreak>=2 ? ' 🔥' : '');
+  if(mistakeTotal > 0){
+    statCorrect.textContent = fixedTotal + '/' + mistakeTotal;
+    statCorrectLabel.textContent = 'ИСПРАВЛЕНО';
+  }else{
+    statCorrect.textContent = correctCount + '/' + N;
+    statCorrectLabel.textContent = 'ВЕРНЫХ';
+  }
+  if(remaining > 0){
+    fixBtn.hidden = false;
+    fixBtn.textContent = (fixedTotal > 0 ? 'ДОИСПРАВИТЬ ОШИБКИ 🛠️ · ' : 'РАБОТА НАД ОШИБКАМИ 🛠️ · ') + remaining;
+  }else fixBtn.hidden = true;
+  if(allFixed){
+    fixBanner.hidden = false;
+    fixBanner.textContent = '🛠️ Все ' + mistakeTotal + ' ошибок исправлены — красавчик!';
+  }else if(mistakeTotal === 0){
+    fixBanner.hidden = false;
+    fixBanner.textContent = '✨ Ни одной ошибки — идеальная игра!';
+  }else fixBanner.hidden = true;
+  sendBtn.disabled = false; sendBtn.classList.remove('sent'); sendBtn.textContent = SEND_LABEL;
+  countUp(finalScore, score, 800);
+  trophyWrap.classList.remove('pop'); void trophyWrap.offsetWidth; trophyWrap.classList.add('pop');
+  sfx.fanfare(); haptic.ok();
+  if(celebrateFix) toast('Все ошибки исправлены! 🎉');
+  if((score > MAX_SCORE*.5 || celebrateFix || allFixed) && !REDUCED) confetti.start();
+}
+function sendResult(){
+  const payload = JSON.stringify({
+    score: score, maxScore: MAX_SCORE, topic: TOPIC, grade: GRADE,
+    mistakes: mistakeTotal, fixed: fixedTotal
+  });
+  try{
+    if(tg && typeof tg.sendData === 'function'){
+      tg.sendData(payload);
+      sendBtn.disabled = true;
+      sendBtn.classList.add('sent');
+      sendBtn.textContent = 'ОТПРАВЛЕНО ✅';
+      haptic.ok();
+      toast('Результат отправлен боту! 📨');
+    }else{
+      toast('Демо-режим: открой квиз через бота 🤖');
+    }
+  }catch(e){
+    toast('Не получилось отправить 😔 Запусти квиз из бота');
+  }
+}
+
+/* ===================== СОБЫТИЯ ===================== */
+document.addEventListener('click', e=>{
+  const b = e.target.closest('button');
+  if(!b || b.disabled) return;
+  if(b.classList.contains('ans') || b.classList.contains('sound-btn')) return;
+  haptic.tap(); sfx.pop();
+});
+soundBtns.forEach(b=>b.addEventListener('click', toggleSound));
+startBtn.addEventListener('click', ()=>{ sfx.unlock(); initGame(true); });
+nextBtn.addEventListener('click', next);
+replayBtn.addEventListener('click', ()=>initGame(false));
+fixBtn.addEventListener('click', startFix);
+exitFixBtn.addEventListener('click', exitFix);
+sendBtn.addEventListener('click', sendResult);
+hintBtn.addEventListener('click', ()=>{
+  const open = hintBox.hidden;
+  hintBox.hidden = !open;
+  hintBtn.setAttribute('aria-expanded', String(open));
+  hintBtn.textContent = open ? '💡 СПРЯТАТЬ ПОДСКАЗКУ' : '💡 ПОДСКАЗКА';
+});
+document.addEventListener('keydown', e=>{
+  if(state === 'game' && !locked && !sheetOpen && ['1','2','3','4'].indexOf(e.key) !== -1){
+    const b = answersEl.children[+e.key - 1];
+    if(b) b.click();
+  }
+});
+
+/* ===================== СТАРТ ===================== */
+updateSoundIcons();
+showScreen('splash');
+</script>
+</body>
+</html>

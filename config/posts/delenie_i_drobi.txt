@@ -2,6 +2,6 @@
 
 Тренажёр-квиз: задачи, варианты ответов и конфетти за успех 🎉
 
-▶️ <a href="https://t.me/RuchkaReshaet_bot">Открыть в Telegram</a> — кнопка «🧩 Открыть» внизу чата
+▶️ <a href="https://t.me/RuchkaReshaet_bot?startapp=play">Играть в один тап</a> — откроется сразу, без /start
 
 🌐 Или <a href="https://kurale.github.io/qwentelegram/Delenie_I_drobi.html">в браузере</a>
