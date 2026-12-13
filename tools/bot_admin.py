@@ -226,6 +226,17 @@ def cmd_edit(args) -> None:
     print(f"[ok] Пост {args.message_id} в {args.chat_id} отредактирован")
 
 
+def cmd_pin(args) -> None:
+    token = require_token(args.token)
+    payload = {
+        "chat_id": args.chat_id,
+        "message_id": args.message_id,
+        "disable_notification": True,
+    }
+    call(token, "pinChatMessage", payload)
+    print(f"[ok] Сообщение {args.message_id} закреплено в {args.chat_id}")
+
+
 def cmd_updates(args) -> None:
     token = require_token(args.token)
     result = call(token, "getUpdates", {"limit": 20}).get("result", [])
@@ -287,6 +298,11 @@ def main() -> int:
     pe.add_argument("text", nargs="?", default="", help="новый HTML-текст")
     pe.add_argument("--file", help="взять текст из файла (UTF-8)")
     pe.set_defaults(func=cmd_edit)
+
+    ppn = sub.add_parser("pin", help="закрепить сообщение в чате/канале")
+    ppn.add_argument("chat_id", help="@юзернейм канала или id")
+    ppn.add_argument("message_id", type=int, help="id сообщения")
+    ppn.set_defaults(func=cmd_pin)
 
     pu = sub.add_parser("updates", help="показать chat_id из последних апдейтов")
     pu.set_defaults(func=cmd_updates)
