@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF7">
+<title>Сложение и вычитание дробей · Урок + Практика · 5 класс</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --cream:#FFFDF7; --ink:#000000; --white:#FFFFFF;
+    --yellow:#FEF08A; --mint:#A7F3D0; --lav:#DDD6FE;
+    --red:#FF6B6B; --cyan:#4ECDC4; --orange:#FB923C; --green:#4ADE80; --bad:#F87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:#A7F3D0;
+    background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px);
+    background-size:28px 28px;
+    display:flex;justify-content:center;overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  #app{
+    position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;
+    background:var(--cream);
+    background-image:radial-gradient(rgba(0,0,0,.09) 1.5px,transparent 1.6px);
+    background-size:22px 22px;overflow:hidden;
+  }
+  @media (min-width:520px){ #app{border-left:3px solid #000;border-right:3px solid #000} }
+  [hidden]{display:none!important}
+  svg{display:block}
+  svg text{font-family:inherit;font-weight:900;fill:#000}
+
+  .btn{
+    font-family:inherit;color:#000;background:var(--white);
+    border:3px solid #000;border-radius:14px;box-shadow:5px 5px 0 #000;
+    font-weight:900;cursor:pointer;touch-action:manipulation;transition:all .08s ease;
+  }
+  .btn:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .btn:focus-visible{outline:3px dashed #000;outline-offset:3px}
+  .btn:disabled{opacity:.55;pointer-events:none}
+
+  .scrolly{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--orange) var(--cream)}
+  .scrolly::-webkit-scrollbar{width:10px}
+  .scrolly::-webkit-scrollbar-track{background:var(--cream);border-left:3px solid #000}
+  .scrolly::-webkit-scrollbar-thumb{background:var(--orange);border:2px solid #000;border-radius:8px}
+  .scrolly::-webkit-scrollbar-thumb:hover{background:var(--red)}
+
+  .screen{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+    opacity:0;visibility:hidden;transform:translateX(46px);
+    transition:opacity .28s ease,transform .28s ease,visibility .28s;z-index:1;
+  }
+  .screen.active{opacity:1;visibility:visible;transform:none;z-index:2}
+
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;border:3px solid #000;border-radius:10px;
+    background:var(--white);padding:4px 10px;font-weight:900;font-size:12px;
+    box-shadow:3px 3px 0 #000;white-space:nowrap;
+  }
+  .chip.lav{background:var(--lav)} .chip.mint{background:var(--mint)}
+  .chip.yellow{background:var(--yellow)} .chip.orange{background:var(--orange)}
+  .chip.bad{background:var(--bad)} .chip.green{background:var(--green)}
+
+  /* ---------- СТАРТ ---------- */
+  .splash-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .splash-scroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:2px 4px 6px}
+  .splash-title{font-size:clamp(30px,9.4vw,42px);font-weight:900;line-height:1.02;letter-spacing:-.5px;animation:fadeUp .5s .05s both}
+  .splash-title .mark{display:inline-block;background:var(--yellow);border:3px solid #000;border-radius:12px;padding:0 12px;box-shadow:4px 4px 0 #000;transform:rotate(-2deg)}
+  .splash-sub{font-size:13px;font-weight:900;letter-spacing:.6px;opacity:.75;animation:fadeUp .5s .1s both}
+  .hero-card{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:10px;animation:fadeUp .5s .15s both}
+  .hero-card svg{width:100%;height:auto;animation:floaty 5s ease-in-out infinite}
+  .challenge{background:var(--mint);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:12px 14px;font-size:14.5px;font-weight:800;line-height:1.4;animation:fadeUp .5s .25s both}
+  .splash-chips{display:flex;gap:8px;flex-wrap:wrap;animation:fadeUp .5s .32s both}
+  .splash-btns{display:flex;flex-direction:column;gap:10px;margin-top:auto;animation:fadeUp .5s .4s both}
+  .btn-lesson{background:var(--yellow);font-size:20px;padding:16px 12px;border-radius:16px;animation:pulse 1.5s ease-in-out infinite;letter-spacing:.4px}
+  .btn-lesson:active{animation:none;transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .btn-skip{background:var(--white);font-size:15px;padding:12px}
+  .splash-hint{text-align:center;font-size:12px;font-weight:700;opacity:.75;padding-top:6px}
+  .deco{position:absolute;z-index:0;pointer-events:none}
+  .deco-sq{width:34px;height:34px;background:var(--orange);border:3px solid #000;border-radius:8px;top:96px;right:-12px;transform:rotate(18deg);animation:floaty 6s ease-in-out infinite}
+  .deco-cr{width:26px;height:26px;background:var(--lav);border:3px solid #000;border-radius:50%;bottom:150px;left:-10px;animation:floaty 7s .8s ease-in-out infinite}
+
+  /* ---------- ШАПКИ ---------- */
+  .hud{display:flex;flex-direction:column;gap:8px}
+  .hud-row{display:flex;align-items:center;gap:8px}
+  .sound-btn,.exit-btn{width:42px;height:42px;flex:0 0 42px;font-size:19px;display:flex;align-items:center;justify-content:center;border-radius:12px;padding:0}
+  .exit-btn{font-size:16px}
+  .hud-title{flex:1;text-align:center;font-size:11.5px;font-weight:900;letter-spacing:.8px;min-width:0}
+  .score-chip{background:var(--yellow);font-size:15px;padding:7px 12px;border-radius:12px;box-shadow:4px 4px 0 #000}
+  .score-chip.bump{animation:bump .35s ease}
+  .segs{flex:1;display:flex;gap:4px;min-width:0}
+  .seg{flex:1;height:14px;border:3px solid #000;border-radius:7px;background:var(--white);transition:background .2s}
+  .seg.ok{background:var(--green)} .seg.bad{background:var(--bad)}
+  .seg.cur{background:var(--yellow);animation:segPulse 1s ease-in-out infinite}
+  .combo-badge{background:var(--orange);border:3px solid #000;border-radius:10px;box-shadow:3px 3px 0 #000;font-size:11px;font-weight:900;padding:3px 8px;white-space:nowrap;animation:comboPulse .7s ease-in-out infinite}
+  .fix-chip{background:var(--mint);font-size:11px;padding:3px 8px}
+
+  /* ---------- УРОК ---------- */
+  .lesson-scroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:10px 4px 8px}
+  .theory-card{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:14px}
+  .theory-card.enter{animation:slideIn .35s cubic-bezier(.2,.9,.3,1.15)}
+  .theory-title{font-size:21px;font-weight:900;line-height:1.15;margin:8px 0}
+  .theory-text{font-size:15.5px;font-weight:700;line-height:1.5}
+  .theory-text b{background:var(--yellow);padding:0 4px;border-radius:5px}
+  .rule-chip{margin-top:10px;background:var(--lav);border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;padding:9px 11px;font-size:13.5px;font-weight:900;line-height:1.35}
+  .demo-card{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:12px;animation:fadeUp .4s .08s both}
+  .demo-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .demo-title{font-size:12px;font-weight:900;letter-spacing:1px}
+  .demo-svg svg{width:100%;height:auto}
+  .eq-line{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:22px;font-weight:900;margin-top:8px;background:var(--cream);border:3px dashed #000;border-radius:12px;padding:8px 6px}
+  .eq-line .op{font-size:24px}
+  .legend{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:7px;font-size:11.5px;font-weight:900}
+  .legend i{width:13px;height:13px;border:2px solid #000;border-radius:4px;display:inline-block;vertical-align:-2px;margin-right:4px}
+  .demo-note{margin-top:8px;background:var(--cream);border:3px dashed #000;border-radius:12px;padding:9px 11px;font-size:13.5px;font-weight:800;line-height:1.4;min-height:44px}
+  .demo-note.good{background:var(--mint)} .demo-note.bad{background:var(--bad)}
+  .ctrls{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--cream);border:3px solid #000;border-radius:12px;padding:6px 8px;box-shadow:3px 3px 0 #000}
+  .st-label{font-size:12.5px;font-weight:900;flex:1;min-width:0}
+  .st-ctrl{display:flex;align-items:center;gap:6px}
+  .st-btn{width:36px;height:36px;font-size:20px;display:flex;align-items:center;justify-content:center;border-radius:10px;padding:0;box-shadow:3px 3px 0 #000}
+  .st-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+  .st-val{min-width:34px;text-align:center;font-size:19px;font-weight:900;border:3px solid #000;border-radius:9px;padding:2px 4px}
+  .toggle-btn{width:100%;background:var(--lav);font-size:13.5px;padding:10px;border-radius:12px;box-shadow:4px 4px 0 #000}
+  .toggle-btn.on{background:var(--orange)}
+  .op-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .op-btn{font-size:16px;padding:10px;border-radius:12px;box-shadow:4px 4px 0 #000}
+  .op-btn.on{background:var(--green)}
+  .check-btns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .check-btn{min-height:58px;font-size:19px;display:flex;align-items:center;justify-content:center;padding:8px}
+  .check-btn.correct{background:var(--green);animation:popIn .35s ease}
+  .check-btn.wrong{background:var(--bad);animation:shake .45s ease}
+  .check-btn.dim{opacity:.45}
+  .rule-row{display:flex;align-items:center;gap:10px;border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;padding:9px 10px}
+  .rule-row.r1{background:var(--mint)} .rule-row.r2{background:var(--yellow)} .rule-row.r3{background:var(--lav)}
+  .rule-row svg{flex:0 0 56px;width:56px;height:40px}
+  .rule-row .rt{font-size:12.5px;font-weight:900;line-height:1.3}
+  .lesson-nav{display:flex;gap:10px;padding-top:10px}
+  .btn-back{flex:0 0 108px;background:var(--white);font-size:14px;padding:13px 6px}
+  .btn-next-l{flex:1;background:var(--yellow);font-size:17px;padding:13px 6px}
+  .btn-next-l.finish{background:var(--green);animation:pulse 1.5s ease-in-out infinite}
+  .btn-next-l.finish:active{animation:none;transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+
+  /* ---------- ИГРА ---------- */
+  .qwrap{flex:1;min-height:0;padding:10px 4px 6px}
+  .qcard{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:14px}
+  .qcard.enter{animation:slideIn .38s cubic-bezier(.2,.9,.3,1.15)}
+  .qmeta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .qmeta .chip{font-size:10.5px;padding:3px 8px;box-shadow:2px 2px 0 #000}
+  .prev-wrong .frac{font-size:12px}
+  .qtext{font-size:19px;font-weight:800;line-height:1.35}
+  .hint-btn{width:100%;margin-top:10px;background:var(--lav);font-size:13px;padding:9px;border-radius:12px;box-shadow:4px 4px 0 #000}
+  .hint-box{margin-top:8px;background:var(--lav);border:3px dashed #000;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;line-height:1.4;animation:fadeUp .25s both}
+  .qsvg{margin-top:10px}
+  .qsvg svg{width:100%;height:auto}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:900;margin:0 2px}
+  .frac>span{padding:2px 7px}
+  .frac>span:last-child{border-top:3px solid #000}
+
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 2px 4px}
+  .answers.single{grid-template-columns:1fr}
+  .ans{min-height:62px;font-size:22px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;transition:transform .08s ease,box-shadow .08s ease,background .15s ease,opacity .2s ease}
+  .answers.single .ans{min-height:50px;font-size:15px;justify-content:flex-start;padding:8px 12px;text-align:left}
+  .answers.single .ans::before{content:attr(data-letter);flex:0 0 auto;font-size:12px;background:var(--lav);border:2px solid #000;border-radius:7px;padding:2px 7px;box-shadow:2px 2px 0 #000}
+  .ans:disabled{opacity:1}
+  .ans.dim{opacity:.4}
+  .ans.correct{background:var(--green);animation:popIn .35s ease}
+  .ans.wrong{background:var(--bad);animation:shake .45s ease}
+  .answers.locked .ans{pointer-events:none}
+  .float-pts{position:absolute;top:52px;right:16px;z-index:15;pointer-events:none;background:var(--green);border:3px solid #000;border-radius:10px;box-shadow:3px 3px 0 #000;font-size:15px;font-weight:900;padding:3px 10px;animation:rise .8s ease forwards}
+  #app.jolt{animation:jolt .3s ease}
+
+  /* ---------- ШТОРКА ---------- */
+  #scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+  #scrim.open{opacity:1;pointer-events:auto}
+  #sheet{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:6px 6px 0 #000;z-index:31;max-height:72%;display:flex;flex-direction:column;overflow:hidden;transform:translateY(calc(100% + 60px));transition:transform .34s cubic-bezier(.2,.9,.25,1.12)}
+  #sheet.open{transform:none}
+  .sheet-head{padding:10px 14px;border-bottom:3px solid #000;font-size:20px;font-weight:900}
+  .sheet-head.good{background:var(--green)} .sheet-head.bad{background:var(--bad)}
+  .sheet-body{padding:12px 14px;min-height:0;display:flex;flex-direction:column;gap:9px}
+  .sheet-pts{align-self:flex-start;font-size:12.5px;white-space:normal}
+  .sheet-correct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800}
+  .sheet-correct .val{background:var(--mint);border:3px solid #000;border-radius:10px;padding:3px 10px;font-size:17px;box-shadow:3px 3px 0 #000;display:inline-flex;align-items:center}
+  .sheet-label{font-size:10.5px;letter-spacing:1.5px;font-weight:900;opacity:.65}
+  .sheet-explain{font-size:15px;font-weight:700;line-height:1.5}
+  .sheet-foot{padding:0 14px 14px}
+  .btn-next{width:100%;background:var(--yellow);font-size:18px;padding:13px}
+
+  /* ---------- ФИНАЛ ---------- */
+  .final-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .final-scroll{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:11px;padding:4px;text-align:center}
+  .trophy{width:min(164px,44vw)}
+  .trophy svg{width:100%;height:auto}
+  .trophy.pop{animation:trophyIn .6s cubic-bezier(.2,1.2,.3,1)}
+  .ribbon{background:var(--yellow);border:3px solid #000;border-radius:14px;box-shadow:5px 5px 0 #000;padding:9px 18px;font-size:19px;font-weight:900;transform:rotate(-2deg)}
+  .final-quip{font-size:14px;font-weight:700;line-height:1.4;max-width:340px}
+  .final-score{display:flex;align-items:baseline;gap:8px;font-weight:900}
+  .final-score .big{font-size:52px;line-height:1}
+  .final-score .of{font-size:16px;opacity:.7}
+  .final-score-label{font-size:11px;letter-spacing:2px;font-weight:900;opacity:.6;margin-top:-6px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%}
+  .stat{border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:10px 6px}
+  .stat .v{font-size:20px;font-weight:900}
+  .stat .l{font-size:9.5px;font-weight:900;letter-spacing:.8px;opacity:.7;margin-top:2px}
+  .stat.s1{background:var(--lav)} .stat.s2{background:var(--mint)} .stat.s3{background:var(--white)}
+  .fix-banner{width:100%;background:var(--mint);border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:10px 12px;font-size:13.5px;font-weight:900}
+  .final-btns{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:auto;padding-top:6px}
+  .btn-fix{background:var(--orange);font-size:16px;padding:13px;animation:pulse 1.6s ease-in-out infinite}
+  .btn-fix:active{animation:none;transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .btn-replay{background:var(--yellow);font-size:17px;padding:13px}
+  .btn-lesson-again{background:var(--lav);font-size:15px;padding:12px}
+  .btn-send{background:var(--mint);font-size:15px;padding:13px}
+  .btn-send.sent{background:var(--lav);opacity:.85}
+  .btn-share{background:var(--lav);font-size:15px;padding:13px}
+  .final-note{font-size:11.5px;font-weight:700;opacity:.65}
+
+  #toast{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;z-index:50;transform:translate(-50%,-90px);background:var(--white);border:3px solid #000;border-radius:12px;box-shadow:4px 4px 0 #000;padding:8px 14px;font-size:13px;font-weight:800;white-space:nowrap;transition:transform .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;max-width:92%}
+  #toast.show{transform:translate(-50%,0)}
+  #confetti{position:absolute;inset:0;width:100%;height:100%;z-index:25;pointer-events:none}
+
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes slideIn{from{opacity:0;transform:translateX(70px) rotate(1.2deg)}to{opacity:1;transform:none}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(6px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+  @keyframes popIn{0%{transform:scale(.9)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
+  @keyframes bump{0%{transform:scale(1)}45%{transform:scale(1.22) rotate(-2deg)}100%{transform:scale(1)}}
+  @keyframes comboPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  @keyframes segPulse{0%,100%{background:var(--yellow)}50%{background:var(--orange)}}
+  @keyframes rise{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+  @keyframes jolt{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}60%{transform:translate(3px,-2px)}}
+  @keyframes trophyIn{0%{transform:scale(0) rotate(-10deg)}70%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="confetti"></canvas>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ================= СТАРТ ================= -->
+  <section class="screen active" id="screen-splash">
+    <div class="deco deco-sq"></div>
+    <div class="deco deco-cr"></div>
+    <div class="splash-top">
+      <span class="chip lav">5 КЛАСС · МАТЕМАТИКА</span>
+      <button class="btn sound-btn" id="soundBtnSplash" aria-label="Переключить звук">🔊</button>
+    </div>
+    <div class="splash-scroll scrolly">
+      <h1 class="splash-title">ДРОБИ:<br><span class="mark">+ И −</span></h1>
+      <div class="splash-sub">ОДИНАКОВЫЕ ЗНАМЕНАТЕЛИ</div>
+      <div class="hero-card"><div id="heroSvg"></div></div>
+      <div class="challenge">Сначала <b>живой урок</b>: складывай и забирай кусочки руками. Потом <b>практика</b> из 8 задач, комбо ×3 и <b>работа над ошибками</b>. Главное правило: знаменатель не меняется!</div>
+      <div class="splash-chips">
+        <span class="chip yellow">📖 6 шагов урока</span>
+        <span class="chip orange">🔥 комбо ×3</span>
+        <span class="chip mint">🛠️ разбор ошибок</span>
+        <span class="chip">⭐ до 2100</span>
+      </div>
+      <div class="splash-btns">
+        <button class="btn btn-lesson" id="lessonStartBtn">📖 СНАЧАЛА УРОК</button>
+        <button class="btn btn-skip" id="skipBtn">⚡ Я уже знаю — сразу к практике</button>
+      </div>
+      <div class="splash-hint">Звук включён — жми 🔊 в шапке, если нужна тишина</div>
+    </div>
+  </section>
+
+  <!-- ================= УРОК ================= -->
+  <section class="screen" id="screen-lesson">
+    <div class="hud">
+      <div class="hud-row">
+        <button class="btn sound-btn" id="soundBtnLesson" aria-label="Переключить звук">🔊</button>
+        <div class="hud-title" id="lessonTitle">📖 УРОК · ШАГ 1/6</div>
+        <button class="btn exit-btn" id="lessonExitBtn" aria-label="Выйти из урока">✕</button>
+      </div>
+      <div class="hud-row">
+        <div class="segs" id="lessonSegs"></div>
+        <span class="chip lav" id="lessonStepChip">1/6</span>
+      </div>
+    </div>
+    <div class="lesson-scroll scrolly" id="lessonScroll">
+      <div class="theory-card" id="theoryCard">
+        <span class="chip orange" id="theoryChip">ШАГ 1</span>
+        <div class="theory-title" id="theoryTitle"></div>
+        <div class="theory-text" id="theoryText"></div>
+        <div class="rule-chip" id="ruleChip" hidden></div>
+      </div>
+      <div class="demo-card">
+        <div class="demo-head">
+          <span class="demo-title" id="demoTitle">🧪 ПОПРОБУЙ САМ</span>
+          <span class="chip mint" id="demoBadge">живая модель</span>
+        </div>
+        <div class="demo-svg" id="demoSvg"></div>
+        <div class="demo-note" id="demoNote"></div>
+        <div class="ctrls" id="demoCtrls"></div>
+      </div>
+    </div>
+    <div class="lesson-nav">
+      <button class="btn btn-back" id="lessonBackBtn">◀ НАЗАД</button>
+      <button class="btn btn-next-l" id="lessonNextBtn">ДАЛЬШЕ ➔</button>
+    </div>
+  </section>
+
+  <!-- ================= ИГРА ================= -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="hud-row">
+        <button class="btn sound-btn" id="soundBtnGame" aria-label="Переключить звук">🔊</button>
+        <div class="hud-title" id="hudTitle">➕ ДРОБИ: + И −</div>
+        <button class="btn exit-btn" id="exitFixBtn" aria-label="Выйти из разбора ошибок" hidden>✕</button>
+        <div class="chip score-chip" id="hudScore">⭐ 0</div>
+      </div>
+      <div class="hud-row">
+        <div class="segs" id="segs"></div>
+        <span class="combo-badge" id="comboBadge" hidden>ОГОНЬ! x2 🔥</span>
+        <span class="chip fix-chip" id="fixChip" hidden>✅ 0/0</span>
+        <span class="chip" id="qCount">1/8</span>
+      </div>
+    </div>
+    <div class="qwrap scrolly">
+      <div class="qcard" id="qcard">
+        <div class="qmeta" id="qMeta"></div>
+        <div class="qtext" id="qText"></div>
+        <button class="btn hint-btn" id="hintBtn" aria-expanded="false" hidden>💡 ПОДСКАЗКА</button>
+        <div class="hint-box" id="hintBox" hidden></div>
+        <div class="qsvg" id="qSvg" hidden></div>
+      </div>
+    </div>
+    <div class="answers" id="answers"></div>
+  </section>
+
+  <!-- ================= ФИНАЛ ================= -->
+  <section class="screen" id="screen-final">
+    <div class="final-top">
+      <span class="chip lav">5 КЛАСС · ИТОГ</span>
+      <button class="btn sound-btn" id="soundBtnFinal" aria-label="Переключить звук">🔊</button>
+    </div>
+    <div class="final-scroll scrolly">
+      <div class="trophy" id="trophyWrap">
+        <svg viewBox="0 0 200 170" aria-hidden="true">
+          <path d="M100 8 v14 M60 14 l8 12 M140 14 l-8 12" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>
+          <path d="M26 34 v12 M20 40 h12" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+          <path d="M174 30 v12 M168 36 h12" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="30" cy="92" r="4.5" fill="#4ADE80" stroke="#000" stroke-width="2.5"/>
+          <circle cx="172" cy="88" r="4.5" fill="#FF6B6B" stroke="#000" stroke-width="2.5"/>
+          <path d="M65 39 h80 v26 a40 40 0 0 1 -80 0 Z" fill="#000"/>
+          <path d="M60 40 C42 40 42 68 64 64" fill="none" stroke="#000" stroke-width="3"/>
+          <path d="M140 40 C158 40 158 68 136 64" fill="none" stroke="#000" stroke-width="3"/>
+          <rect x="92" y="96" width="16" height="18" fill="#FB923C" stroke="#000" stroke-width="3"/>
+          <rect x="72" y="112" width="56" height="16" rx="4" fill="#4ECDC4" stroke="#000" stroke-width="3"/>
+          <rect x="64" y="128" width="72" height="13" rx="4" fill="#DDD6FE" stroke="#000" stroke-width="3"/>
+          <path d="M60 34 H140 V60 A40 40 0 0 1 60 60 Z" fill="#FEF08A" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="100,44 103.2,52.6 112.4,53 105.2,58.7 107.6,67.5 100,62.5 92.4,67.5 94.8,58.7 87.6,53 96.8,52.6" fill="#FF6B6B" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+          <text x="100" y="160" font-size="12" text-anchor="middle">5 КЛАСС · ДРОБИ</text>
+        </svg>
+      </div>
+      <div class="ribbon" id="finalTitle">Повелитель чисел 👑</div>
+      <span class="chip mint" id="lessonBadge" hidden>📖 Урок пройден — правило в кармане!</span>
+      <div class="final-quip" id="finalQuip"></div>
+      <div class="final-score"><span class="big" id="finalScore">0</span><span class="of" id="finalMax">/ 2100</span></div>
+      <div class="final-score-label">ОЧКОВ ЗА ИГРУ</div>
+      <div class="stats">
+        <div class="stat s1"><div class="v" id="statAcc">0%</div><div class="l">ТОЧНОСТЬ</div></div>
+        <div class="stat s2"><div class="v" id="statCombo">x1</div><div class="l">МАКС. КОМБО</div></div>
+        <div class="stat s3"><div class="v" id="statCorrect">0/8</div><div class="l" id="statCorrectLabel">ВЕРНЫХ</div></div>
+      </div>
+      <div class="fix-banner" id="fixBanner" hidden></div>
+      <div class="final-btns">
+        <button class="btn btn-fix" id="fixBtn" hidden>РАБОТА НАД ОШИБКАМИ 🛠️</button>
+        <button class="btn btn-replay" id="replayBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
+        <button class="btn btn-lesson-again" id="lessonAgainBtn">ПОВТОРИТЬ УРОК 📖</button>
+        <button class="btn btn-send" id="sendBtn">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+        <button class="btn btn-share" id="shareBtn">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ 📢</button>
+        <div class="final-note">Новая игра перемешает задачи и ответы — прокачай результат!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ШТОРКА ================= -->
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head good" id="sheetHead"><span id="sheetTitle">ВЕРНО! 🎯</span></div>
+    <div class="sheet-body scrolly">
+      <span class="chip sheet-pts yellow" id="sheetPts">+100 ⭐</span>
+      <div class="sheet-correct" id="sheetCorrectRow" hidden>Верный ответ: <span class="val" id="sheetCorrectVal"></span></div>
+      <div class="sheet-label" id="sheetLabel">🚀 РАЗБОР ПОЛЁТОВ</div>
+      <div class="sheet-explain" id="sheetExplain" aria-live="polite"></div>
+    </div>
+    <div class="sheet-foot"><button class="btn btn-next" id="nextBtn">ДАЛЬШЕ ➔</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===================== TELEGRAM ===================== */
+const tg = window.Telegram && window.Telegram.WebApp;
+try{
+  tg && tg.ready(); tg && tg.expand();
+  tg && tg.setHeaderColor && tg.setHeaderColor('#FFFDF7');
+  tg && tg.setBackgroundColor && tg.setBackgroundColor('#FFFDF7');
+  tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes();
+}catch(e){}
+const haptic = {
+  tap(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); }catch(e){} },
+  ok(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); }catch(e){} },
+  err(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); }catch(e){} }
+};
+
+/* ===================== ЗВУК ===================== */
+class SoundFX{
+  constructor(){ this.enabled = true; this.ctx = null; this.master = null; }
+  unlock(){
+    if(!this.ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = .22;
+      this.master.connect(this.ctx.destination);
+    }
+    if(this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  tone(f,o){
+    if(!this.enabled || !this.ctx) return;
+    o = o || {};
+    const t=o.t||0, d=o.d||.15, type=o.type||'sine', v=o.v||.4, slide=o.slide||null;
+    const ctx=this.ctx, osc=ctx.createOscillator(), g=ctx.createGain(), now=ctx.currentTime+t;
+    osc.type=type; osc.frequency.setValueAtTime(f,now);
+    if(slide) osc.frequency.exponentialRampToValueAtTime(slide,now+d);
+    g.gain.setValueAtTime(0,now);
+    g.gain.linearRampToValueAtTime(v,now+.012);
+    g.gain.exponentialRampToValueAtTime(.001,now+d);
+    osc.connect(g); g.connect(this.master);
+    osc.start(now); osc.stop(now+d+.05);
+  }
+  pop(){ this.unlock(); this.tone(560,{d:.08,type:'triangle',v:.3,slide:920}); }
+  correct(){ this.unlock(); [523.25,659.25,783.99,1046.5].forEach((f,i)=>this.tone(f,{t:i*.07,d:.22,type:'triangle',v:.38})); }
+  combo(){ [1046.5,1318.5,1568].forEach((f,i)=>this.tone(f,{t:.3+i*.06,d:.14,type:'sine',v:.22})); }
+  wrong(){ this.unlock(); this.tone(220,{d:.4,type:'sawtooth',v:.22,slide:70}); this.tone(165,{t:.02,d:.45,type:'triangle',v:.34,slide:55}); }
+  fix(){ this.unlock(); [659.25,880,1108.7,1318.5].forEach((f,i)=>this.tone(f,{t:i*.06,d:.2,type:'triangle',v:.34})); }
+  fanfare(){
+    this.unlock();
+    [[523.25,0],[659.25,.12],[783.99,.24],[1046.5,.36],[783.99,.54],[1046.5,.66]]
+      .forEach(p=>this.tone(p[0],{t:p[1],d:.22,type:'triangle',v:.36}));
+    [523.25,659.25,783.99,1046.5].forEach(f=>this.tone(f,{t:.84,d:.75,type:'triangle',v:.2}));
+  }
+  toggle(){ this.enabled=!this.enabled; if(this.enabled){ this.unlock(); this.pop(); } return this.enabled; }
+}
+const sfx = new SoundFX();
+try{ sfx.enabled = localStorage.getItem('frac_add_sound') !== '0'; }catch(e){}
+
+/* ===================== КОНФЕТТИ ===================== */
+class Confetti{
+  constructor(canvas,host){
+    this.cv=canvas; this.ctx=canvas.getContext('2d'); this.host=host;
+    this.parts=[]; this.raf=0; this.on=false; this.last=0; this.t0=0; this.w=0; this.h=0;
+    this._tick=this.tick.bind(this);
+    window.addEventListener('resize',()=>{ if(this.on) this.resize(); });
+  }
+  resize(){
+    const r=this.host.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+    this.w=r.width; this.h=r.height;
+    this.cv.width=Math.round(r.width*dpr); this.cv.height=Math.round(r.height*dpr);
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  start(){
+    this.stop(); this.resize();
+    const colors=['#FF6B6B','#4ECDC4','#FB923C','#4ADE80','#FEF08A','#DDD6FE'];
+    const R=(a,b)=>a+Math.random()*(b-a);
+    this.parts=[];
+    for(let i=0;i<70;i++) this.parts.push({x:R(0,this.w),y:R(-this.h*.6,-20),vx:R(-40,40),vy:R(90,220),rot:R(0,6.3),vr:R(-5,5),s:R(8,15),c:colors[i%6],shape:i%2,ph:R(0,6.3)});
+    for(let i=0;i<60;i++){const left=i%2===0;this.parts.push({x:left?10:this.w-10,y:this.h+10,vx:(left?1:-1)*R(60,330),vy:R(-760,-460),rot:R(0,6.3),vr:R(-7,7),s:R(8,16),c:colors[(i+3)%6],shape:i%2,ph:R(0,6.3)});}
+    this.on=true; this.last=performance.now(); this.t0=this.last;
+    this.raf=requestAnimationFrame(this._tick);
+  }
+  tick(now){
+    if(!this.on) return;
+    const dt=Math.min(.033,(now-this.last)/1000); this.last=now;
+    const g=780, ctx=this.ctx;
+    ctx.clearRect(0,0,this.w,this.h);
+    let alive=0;
+    for(const p of this.parts){
+      p.vy+=g*dt; p.x+=p.vx*dt+Math.sin(now/300+p.ph)*24*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt; p.vx*=.995;
+      if(p.y>this.h+40||p.x<-60||p.x>this.w+60) continue;
+      alive++;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.c; ctx.strokeStyle='#000'; ctx.lineWidth=2;
+      ctx.beginPath();
+      if(p.shape===0) ctx.rect(-p.s/2,-p.s/2,p.s,p.s);
+      else{ ctx.moveTo(0,-p.s/1.6); ctx.lineTo(p.s/1.6,p.s/2); ctx.lineTo(-p.s/1.6,p.s/2); ctx.closePath(); }
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    if(alive===0||now-this.t0>9000){ this.stop(); return; }
+    this.raf=requestAnimationFrame(this._tick);
+  }
+  stop(){ this.on=false; if(this.raf) cancelAnimationFrame(this.raf); this.raf=0; this.ctx.clearRect(0,0,this.w,this.h); }
+}
+
+/* ===================== SVG-ГЕНЕРАТОРЫ ===================== */
+let __uid=0;
+const svgOpen=(w,h)=>'<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true">';
+const escSign=s=>s==='<'?'&lt;':s==='>'?'&gt;':'=';
+function svgFrac(cx,y,a,b,s){
+  const w=Math.max(14,s*.9);
+  return '<text x="'+cx+'" y="'+y+'" font-size="'+s+'" text-anchor="middle">'+a+'</text>'+
+    '<line x1="'+(cx-w)+'" y1="'+(y+5)+'" x2="'+(cx+w)+'" y2="'+(y+5)+'" stroke="#000" stroke-width="3"/>'+
+    '<text x="'+cx+'" y="'+(y+5+s)+'" font-size="'+s+'" text-anchor="middle">'+b+'</text>';
+}
+function bar(x,y,w,h,parts,shaded,color,crossed){
+  crossed=crossed||0;
+  const id='cp'+(++__uid), cw=w/parts;
+  let cells='',lines='',marks='';
+  for(let i=0;i<shaded;i++){
+    cells+='<rect x="'+(x+i*cw)+'" y="'+y+'" width="'+cw+'" height="'+h+'" fill="'+color+'"/>';
+    if(i>=shaded-crossed){
+      cells+='<rect x="'+(x+i*cw)+'" y="'+y+'" width="'+cw+'" height="'+h+'" fill="#FFFDF7" opacity=".62"/>';
+      const x1=x+i*cw+7, x2=x+(i+1)*cw-7, y1=y+7, y2=y+h-7;
+      marks+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#000" stroke-width="3" stroke-linecap="round"/>'+
+             '<line x1="'+x2+'" y1="'+y1+'" x2="'+x1+'" y2="'+y2+'" stroke="#000" stroke-width="3" stroke-linecap="round"/>';
+    }
+  }
+  for(let i=1;i<parts;i++) lines+='<line x1="'+(x+i*cw)+'" y1="'+y+'" x2="'+(x+i*cw)+'" y2="'+(y+h)+'" stroke="#000" stroke-width="2.5"/>';
+  return '<rect x="'+(x+4)+'" y="'+(y+4)+'" width="'+w+'" height="'+h+'" rx="8" fill="#000"/>'+
+    '<clipPath id="'+id+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8"/></clipPath>'+
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="#FFF"/>'+
+    '<g clip-path="url(#'+id+')">'+cells+lines+marks+'</g>'+
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="none" stroke="#000" stroke-width="3"/>';
+}
+function pizzaTwo(cx,cy,r,cuts,a,b,colA,colB){
+  const pt=i=>{const ang=-Math.PI/2+i*2*Math.PI/cuts;return [cx+r*Math.cos(ang),cy+r*Math.sin(ang)];};
+  const large=(360/cuts)>180?1:0;
+  let sectors='',cutLines='',pep='';
+  for(let i=0;i<a+b;i++){
+    const col=i<a?colA:colB, p1=pt(i), p2=pt(i+1);
+    sectors+='<path d="M'+cx+' '+cy+' L'+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+' A'+r+' '+r+' 0 '+large+' 1 '+p2[0].toFixed(1)+' '+p2[1].toFixed(1)+' Z" fill="'+col+'" stroke="#000" stroke-width="3" stroke-linejoin="round"/>';
+    const ang=-Math.PI/2+(i+.5)*2*Math.PI/cuts;
+    pep+='<circle cx="'+(cx+r*.62*Math.cos(ang)).toFixed(1)+'" cy="'+(cy+r*.62*Math.sin(ang)).toFixed(1)+'" r="3.6" fill="#FEF08A" stroke="#000" stroke-width="2"/>';
+  }
+  for(let i=0;i<cuts;i++){const p=pt(i);cutLines+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="#000" stroke-width="2.5"/>';}
+  return '<circle cx="'+(cx+4)+'" cy="'+(cy+4)+'" r="'+r+'" fill="#000"/>'+
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#FFF" stroke="#000" stroke-width="3"/>'+
+    sectors+cutLines+pep+
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#000" stroke-width="3"/>';
+}
+function jumpLine(d,start,jumps,caption,finalLabel){
+  const x0=30,x1=310,y=104,span=x1-x0;
+  const X=v=>x0+span*v/d;
+  let s=svgOpen(340,152);
+  s+='<line x1="'+x0+'" y1="'+y+'" x2="'+(x1-8)+'" y2="'+y+'" stroke="#000" stroke-width="3"/>'+
+     '<polygon points="'+(x1-10)+','+(y-7)+' '+(x1+2)+','+y+' '+(x1-10)+','+(y+7)+'" fill="#000"/>';
+  for(let i=0;i<=d;i++){const x=X(i);s+='<line x1="'+x+'" y1="'+(y-6)+'" x2="'+x+'" y2="'+(y+6)+'" stroke="#000" stroke-width="2.5"/>';}
+  s+='<text x="'+x0+'" y="'+(y+26)+'" font-size="15" text-anchor="middle">0</text>'+
+     '<text x="'+x1+'" y="'+(y+26)+'" font-size="15" text-anchor="middle">1</text>';
+  let pos=start;
+  s+='<line x1="'+X(start)+'" y1="'+y+'" x2="'+X(start)+'" y2="'+(y-14)+'" stroke="#000" stroke-width="3"/>'+
+     '<circle cx="'+X(start)+'" cy="'+(y-16)+'" r="5" fill="#DDD6FE" stroke="#000" stroke-width="2.5"/>';
+  jumps.forEach((j,k)=>{
+    const from=pos, to=pos+j.delta; pos=to;
+    const xa=X(from), xb=X(to), mid=(xa+xb)/2, lift=40+k*16;
+    s+='<path d="M'+xa+' '+(y-8)+' Q'+mid+' '+(y-lift-18)+' '+xb+' '+(y-8)+'" fill="none" stroke="'+j.color+'" stroke-width="3.5" stroke-linecap="round"/>';
+    const dir=xb>xa?1:-1;
+    s+='<polygon points="'+(xb-dir*7)+','+(y-16)+' '+(xb+dir*2)+','+(y-6)+' '+(xb-dir*9)+','+(y-4)+'" fill="'+j.color+'" stroke="#000" stroke-width="2"/>';
+    s+='<text x="'+mid+'" y="'+(y-lift-22)+'" font-size="13" text-anchor="middle">'+j.label+'</text>';
+  });
+  const xf=X(pos);
+  s+='<line x1="'+xf+'" y1="'+y+'" x2="'+xf+'" y2="'+(y+14)+'" stroke="#000" stroke-width="3"/>';
+  if(finalLabel==='?'){
+    s+='<rect x="'+(xf-15)+'" y="'+(y+14)+'" width="30" height="28" rx="7" fill="#FB923C" stroke="#000" stroke-width="3"/>'+
+       '<text x="'+xf+'" y="'+(y+35)+'" font-size="17" text-anchor="middle">?</text>';
+  }else{
+    s+='<circle cx="'+xf+'" cy="'+(y+16)+'" r="7" fill="#4ADE80" stroke="#000" stroke-width="3"/>';
+  }
+  s+=svgFrac(X(start),34,start,d,14);
+  if(caption) s+='<text x="170" y="148" font-size="12" text-anchor="middle">'+caption+'</text>';
+  return s+'</svg>';
+}
+
+/* ===================== ДАННЫЕ ПРАКТИКИ ===================== */
+const F=(a,b)=>'<span class="frac"><span>'+a+'</span><span>'+b+'</span></span>';
+const OP=t=>'<span class="op">'+t+'</span>';
+const TOPIC='Сложение и вычитание дробей с одинаковыми знаменателями', GRADE=5;
+
+const SVG_Q1=svgOpen(340,182)+pizzaTwo(170,84,62,8,2,3,'#FF6B6B','#4ECDC4')+
+  '<text x="170" y="164" font-size="13" text-anchor="middle">красные + голубые = сколько всего?</text>'+
+  '<rect x="14" y="14" width="86" height="24" rx="8" fill="#FF6B6B" stroke="#000" stroke-width="3"/>'+
+  '<text x="57" y="31" font-size="12" text-anchor="middle">2 куска</text>'+
+  '<rect x="240" y="14" width="86" height="24" rx="8" fill="#4ECDC4" stroke="#000" stroke-width="3"/>'+
+  '<text x="283" y="31" font-size="12" text-anchor="middle">3 куска</text></svg>';
+
+const SVG_Q2=svgOpen(340,140)+bar(30,32,280,46,10,7,'#FB923C',3)+
+  '<text x="170" y="20" font-size="13" text-anchor="middle">было 7 долек · 3 забрали (зачёркнуты)</text>'+
+  '<text x="170" y="106" font-size="13" text-anchor="middle">сколько долек осталось?</text>'+
+  '<text x="170" y="128" font-size="12" text-anchor="middle">дольки всё те же — десятые!</text></svg>';
+
+const SVG_Q3=svgOpen(340,168)+
+  '<rect x="40" y="6" width="260" height="26" rx="9" fill="#A7F3D0" stroke="#000" stroke-width="3"/>'+
+  '<text x="170" y="24" font-size="12.5" text-anchor="middle">ЧИСЛИТЕЛИ СКЛАДЫВАЕМ: 2 + 4 = 6</text>'+
+  svgFrac(62,66,2,9,24)+'<text x="108" y="86" font-size="24" text-anchor="middle">+</text>'+
+  svgFrac(154,66,4,9,24)+'<text x="200" y="86" font-size="24" text-anchor="middle">=</text>'+
+  svgFrac(248,66,6,9,24)+
+  '<rect x="40" y="120" width="260" height="26" rx="9" fill="#FEF08A" stroke="#000" stroke-width="3"/>'+
+  '<text x="170" y="138" font-size="12.5" text-anchor="middle">ЗНАМЕНАТЕЛЬ ТОТ ЖЕ: 9 → 9 → 9</text>'+
+  '<line x1="170" y1="32" x2="170" y2="44" stroke="#000" stroke-width="3"/>'+
+  '<line x1="170" y1="106" x2="170" y2="120" stroke="#000" stroke-width="3"/></svg>';
+
+const SVG_Q4=svgOpen(340,196)+
+  bar(70,16,240,34,7,3,'#FF6B6B')+svgFrac(38,32,3,7,15)+
+  '<text x="190" y="70" font-size="22" text-anchor="middle">+</text>'+
+  bar(70,80,240,34,7,4,'#4ECDC4')+svgFrac(38,96,4,7,15)+
+  '<text x="190" y="134" font-size="22" text-anchor="middle">=</text>'+
+  bar(70,144,240,34,7,7,'#4ADE80')+
+  '<rect x="14" y="146" width="46" height="30" rx="8" fill="#FB923C" stroke="#000" stroke-width="3"/>'+
+  '<text x="37" y="167" font-size="16" text-anchor="middle">?</text>'+
+  '<text x="190" y="192" font-size="12" text-anchor="middle">все 7 долек из 7 — это целая полоска!</text></svg>';
+
+const SVG_Q5=svgOpen(340,146)+
+  '<rect x="96" y="8" width="148" height="26" rx="9" fill="#DDD6FE" stroke="#000" stroke-width="3"/>'+
+  '<text x="170" y="26" font-size="13" text-anchor="middle">1 целая = 5/5</text>'+
+  bar(30,48,280,46,5,5,'#4ADE80',2)+
+  '<text x="170" y="120" font-size="13" text-anchor="middle">1 − 2/5: забрали 2 дольки из 5</text>'+
+  '<text x="170" y="140" font-size="12" text-anchor="middle">сколько зелёных долек осталось?</text></svg>';
+
+const SVG_Q6=svgOpen(340,196)+
+  pizzaTwo(85,72,52,9,2,0,'#FF6B6B','#FF6B6B')+pizzaTwo(255,72,52,9,4,0,'#4ECDC4','#4ECDC4')+
+  '<text x="85" y="146" font-size="13" text-anchor="middle">МАША · 2/9</text>'+
+  '<text x="255" y="146" font-size="13" text-anchor="middle">ПЕТЯ · 4/9</text>'+
+  '<text x="170" y="90" font-size="26" text-anchor="middle">+</text>'+
+  '<text x="170" y="176" font-size="13" text-anchor="middle">вместе = ? пиццы</text>'+
+  '<text x="170" y="192" font-size="11.5" text-anchor="middle">пиццы одинаковые, дольки тоже!</text></svg>';
+
+const SVG_Q7=svgOpen(340,132)+
+  '<rect x="53" y="26" width="34" height="34" rx="8" fill="#FB923C" stroke="#000" stroke-width="3"/>'+
+  '<text x="70" y="51" font-size="20" text-anchor="middle">?</text>'+
+  '<line x1="52" y1="68" x2="88" y2="68" stroke="#000" stroke-width="3"/>'+
+  '<text x="70" y="92" font-size="24" text-anchor="middle">8</text>'+
+  '<text x="120" y="72" font-size="26" text-anchor="middle">+</text>'+
+  svgFrac(168,50,3,8,24)+
+  '<text x="216" y="72" font-size="26" text-anchor="middle">=</text>'+
+  svgFrac(266,50,7,8,24)+
+  '<text x="170" y="122" font-size="12.5" text-anchor="middle">какой числитель спрятался в коробке?</text></svg>';
+
+const SVG_Q8=jumpLine(11,9,[{delta:-4,color:'#FF6B6B',label:'−4/11'},{delta:2,color:'#4ADE80',label:'+2/11'}],'прыгаем по одиннадцатым: назад 4, вперёд 2','?');
+
+const QUESTIONS=[
+  {cat:'СКЛАДЫВАЕМ',layout:'grid',svg:SVG_Q1,
+   text:'Вычисли: '+F(2,8)+' + '+F(3,8),
+   options:[{h:F(5,8),ok:1},{h:F(5,16)},{h:F(6,8)},{h:F(1,8)}],ans:F(5,8),
+   hint:'Дольки одинаковые — восьмые. Сложи только числители: 2 + 3. Знаменатель оставь 8.',
+   explain:'Складываем кусочки: 2 восьмых + 3 восьмых = 5 восьмых. Знаменатель не меняется — он показывает размер долек, а дольки остались восьмыми: '+F(2,8)+' + '+F(3,8)+' = '+F(5,8)+'.'},
+  {cat:'ВЫЧИТАЕМ',layout:'grid',svg:SVG_Q2,
+   text:'Вычисли: '+F(7,10)+' − '+F(3,10),
+   options:[{h:F(4,10),ok:1},{h:F(4,0)},{h:F(10,10)},{h:F(4,20)}],ans:F(4,10),
+   hint:'Было 7 долек, забрали 3. Вычти числители: 7 − 3. Знаменатель 10 не трогай!',
+   explain:'Было 7 десятых, забрали 3 десятых — осталось 4 десятых: '+F(7,10)+' − '+F(3,10)+' = '+F(4,10)+'. Знаменатель не вычитаем: дольки как были десятыми, так и остались.'},
+  {cat:'ГЛАВНОЕ ПРАВИЛО',layout:'list',svg:SVG_Q3,
+   text:'Как складывать дроби с одинаковыми знаменателями?',
+   options:[{h:'Сложить числители, знаменатель оставить',ok:1},{h:'Сложить и числители, и знаменатели'},{h:'Сложить знаменатели, числители оставить'},{h:'Умножить числители друг на друга'}],
+   ans:'Сложить числители, знаменатель оставить',
+   hint:'Вспомни пиццу: размер долек не меняется, меняется только их количество.',
+   explain:'Складываем только числители — считаем, сколько долек стало. Знаменатель оставляем прежним, ведь размер долек не изменился: '+F(2,9)+' + '+F(4,9)+' = '+F(6,9)+'.'},
+  {cat:'ПОЛУЧИЛАСЬ ЕДИНИЦА',layout:'grid',svg:SVG_Q4,
+   text:'Вычисли: '+F(3,7)+' + '+F(4,7),
+   options:[{h:'1',ok:1},{h:F(7,14)},{h:F(12,7)},{h:F(4,7)}],ans:'1',
+   hint:'3 + 4 = 7. Получилось 7/7 — а это все дольки из 7, то есть целая полоска.',
+   explain:'3 седьмых + 4 седьмых = 7 седьмых, а '+F(7,7)+' — это все 7 долек из 7, то есть ровно <b>1 целая</b>. Когда числитель равен знаменателю, дробь равна единице!'},
+  {cat:'ЕДИНИЦА МИНУС ДРОБЬ',layout:'grid',svg:SVG_Q5,
+   text:'Вычисли: 1 − '+F(2,5),
+   options:[{h:F(3,5),ok:1},{h:F(2,5)},{h:F(1,5)},{h:F(3,4)}],ans:F(3,5),
+   hint:'Запиши единицу как 5/5 — и вычитай числители: 5 − 2.',
+   explain:'Единица — это '+F(5,5)+'. Значит, 1 − '+F(2,5)+' = '+F(5,5)+' − '+F(2,5)+' = '+F(3,5)+'. Знаменатель остался 5 — дольки не менялись.'},
+  {cat:'ЗАДАЧА ПРО ПИЦЦУ',layout:'grid',svg:SVG_Q6,
+   text:'Маша съела '+F(2,9)+' пиццы, а Петя — '+F(4,9)+' такой же. Сколько пиццы они съели вместе?',
+   options:[{h:F(6,9),ok:1},{h:F(6,18)},{h:F(2,9)},{h:F(8,9)}],ans:F(6,9),
+   hint:'«Вместе» — значит сложить. Дольки девятые у обоих: 2 + 4.',
+   explain:'«Вместе» — это сложение: '+F(2,9)+' + '+F(4,9)+' = '+F(6,9)+'. Пиццы одинаковые, дольки девятые — складываем только количество кусков.'},
+  {cat:'НАЙДИ ПРОПУСК',layout:'grid',svg:SVG_Q7,
+   text:'Какое число спрятано в коробке?',
+   options:[{h:'4',ok:1},{h:'10'},{h:'7'},{h:'21'}],ans:'4',
+   hint:'Сумма числителей равна 7. Одно слагаемое 3 — значит, второе: 7 − 3.',
+   explain:'Числители складываются: ⬜ + 3 = 7, значит ⬜ = 7 − 3 = <b>4</b>. Проверь: '+F(4,8)+' + '+F(3,8)+' = '+F(7,8)+' — сходится!'},
+  {cat:'ДВА ДЕЙСТВИЯ',layout:'grid',svg:SVG_Q8,
+   text:'Вычисли по цепочке: '+F(9,11)+' − '+F(4,11)+' + '+F(2,11),
+   options:[{h:F(7,11),ok:1},{h:F(7,33)},{h:F(15,11)},{h:F(3,11)}],ans:F(7,11),
+   hint:'Иди слева направо по числителям: 9 − 4 = 5, потом 5 + 2. Знаменатель всё время 11.',
+   explain:'Работаем только с числителями: 9 − 4 = 5, затем 5 + 2 = 7. Знаменатель всё время 11, поэтому ответ '+F(7,11)+'. Числовая прямая показывает те же прыжки!'}
+];
+QUESTIONS.forEach((q,i)=>q._idx=i);
+const N=QUESTIONS.length;
+const MAX_SCORE=QUESTIONS.reduce((s,_,i)=>s+100*Math.min(i+1,3),0);
+const FIX_PTS=50;
+
+/* ===================== ЖИВОЙ УРОК ===================== */
+function stepper(label,value,min,max,onChange,color){
+  const wrap=document.createElement('div'); wrap.className='stepper';
+  wrap.innerHTML='<span class="st-label">'+label+'</span><div class="st-ctrl">'+
+    '<button class="btn st-btn" aria-label="уменьшить">−</button>'+
+    '<span class="st-val" style="background:'+color+'">'+value+'</span>'+
+    '<button class="btn st-btn" aria-label="увеличить">+</button></div>';
+  const val=wrap.querySelector('.st-val'), btns=wrap.querySelectorAll('.st-btn');
+  let v=value, mn=min, mx=max;
+  const clamp=n=>Math.max(mn,Math.min(mx,n));
+  const api={
+    el:wrap,
+    getValue:()=>v,
+    setValue:nv=>{ v=clamp(nv); val.textContent=v; onChange(v); },
+    setMax:m=>{ mx=m; if(v>mx){ v=mx; val.textContent=v; } },
+    setMin:m=>{ mn=m; if(v<mn){ v=mn; val.textContent=v; } }
+  };
+  btns[0].addEventListener('click',()=>api.setValue(v-1));
+  btns[1].addEventListener('click',()=>api.setValue(v+1));
+  return api;
+}
+const eqHTML=(a,d,op,b,res)=>'<div class="eq-line">'+F(a,d)+OP(op)+F(b,d)+OP('=')+F(res,d)+'</div>';
+
+const LESSON=[
+  {
+    chip:'ШАГ 1 · СКЛАДЫВАЕМ КУСОЧКИ', title:'Сложение — это «положить рядом»',
+    text:'У пиццы дольки одинаковые. Если взять <b>2 куска</b> и добавить ещё <b>3 таких же</b>, кусков станет 5. Размер долек не изменился — значит, и знаменатель тот же!',
+    rule:'Складываем числители: 2 + 3 = 5. Знаменатель 8 оставляем: размер долек не меняется.',
+    demo:'🍕 СКЛАДЫВАЕМ ПИЦЦУ', badge:'живая пицца',
+    build(svg,note,ctrls){
+      let d=8,a=2,b=3;
+      const draw=()=>{
+        svg.innerHTML=svgOpen(340,176)+pizzaTwo(170,86,64,d,a,b,'#FF6B6B','#4ECDC4')+
+          '<text x="170" y="170" font-size="12.5" text-anchor="middle">всего кусков: '+(a+b)+' из '+d+'</text></svg>'+
+          '<div class="legend"><span><i style="background:#FF6B6B"></i>было '+a+'/'+d+'</span><span><i style="background:#4ECDC4"></i>добавили '+b+'/'+d+'</span></div>'+
+          eqHTML(a,d,'+',b,a+b);
+        note.className='demo-note'+(a+b===d?' good':'');
+        note.innerHTML=(a+b===d)
+          ? 'Ого! Кусков стало '+d+' из '+d+' — это <b>целая пицца</b>: '+F(d,d)+' = 1.'
+          : 'Было <b>'+a+'</b> долек, добавили <b>'+b+'</b> — стало <b>'+(a+b)+'</b> долек из '+d+'. Знаменатель остался '+d+'!';
+      };
+      const sD=stepper('Знаменатель · всего долек',d,2,12,v=>{d=v;sA.setMax(d);if(a>d)sA.setValue(d);sB.setMax(d-a);if(b>d-a)sB.setValue(d-a);draw();},'#4ECDC4');
+      const sA=stepper('Первая дробь · числитель',a,0,d,v=>{a=v;sB.setMax(d-a);if(b>d-a)sB.setValue(d-a);draw();},'#FF6B6B');
+      const sB=stepper('Вторая дробь · числитель',b,0,d-a,v=>{b=v;draw();},'#A7F3D0');
+      ctrls.append(sD.el,sA.el,sB.el);
+      draw();
+    }
+  },
+  {
+    chip:'ШАГ 2 · ГЛАВНАЯ ЛОВУШКА', title:'Знаменатели НЕ складываем!',
+    text:'Самая частая ошибка: сложить ещё и знаменатели. Но знаменатель — это <b>размер долек</b>, а не их количество. Дольки не мельчают от того, что мы их сложили! Включи ловушку и сравни.',
+    rule:'Правило: a/c + b/c = (a+b)/c. Знаменатель переписываем без изменений.',
+    demo:'🚨 ЛОВУШКА', badge:'сравни сам',
+    build(svg,note,ctrls){
+      let d=8,a=2,b=3,trap=false;
+      const draw=()=>{
+        let s=svgOpen(340,trap?208:150)+
+          bar(70,14,240,34,d,a,'#FF6B6B')+svgFrac(38,30,a,d,15)+
+          '<text x="190" y="66" font-size="20" text-anchor="middle">+</text>'+
+          bar(70,76,240,34,d,b,'#4ECDC4')+svgFrac(38,92,b,d,15)+
+          '<text x="190" y="128" font-size="20" text-anchor="middle">=</text>';
+        if(!trap){
+          s+=bar(70,138,240,0.001+34,d,a+b,'#4ADE80')+svgFrac(38,154,a+b,d,15);
+          s=s.replace('height="0.001"','height="34"');
+        }else{
+          s+='<rect x="60" y="132" width="260" height="34" rx="8" fill="#F87171" stroke="#000" stroke-width="3"/>'+
+             '<text x="190" y="155" font-size="14" text-anchor="middle">✗ '+a+'+'+b+' / '+d+'+'+d+' = '+(a+b)+'/'+(2*d)+' — НЕВЕРНО</text>'+
+             '<rect x="60" y="172" width="260" height="34" rx="8" fill="#4ADE80" stroke="#000" stroke-width="3"/>'+
+             '<text x="190" y="195" font-size="14" text-anchor="middle">✓ '+(a+b)+'/'+d+' — ВЕРНО</text>';
+        }
+        svg.innerHTML=s+'</svg>'+eqHTML(a,d,'+',b,a+b);
+        note.className='demo-note'+(trap?' good':'');
+        note.innerHTML=trap
+          ? 'Видишь? Если сложить знаменатели, дольки стали бы вдвое мельче — но мы же не резали пиццу заново! Верно: <b>'+(a+b)+'/'+d+'</b>.'
+          : 'Сложили числители: '+a+' + '+b+' = '+(a+b)+'. Знаменатель '+d+' просто переписали. Нажми кнопку ниже — покажу ловушку!';
+      };
+      const sD=stepper('Знаменатель',d,2,10,v=>{d=v;sA.setMax(d);if(a>d)sA.setValue(d);sB.setMax(d-a);if(b>d-a)sB.setValue(d-a);draw();},'#4ECDC4');
+      const sA=stepper('Первый числитель',a,0,d,v=>{a=v;sB.setMax(d-a);if(b>d-a)sB.setValue(d-a);draw();},'#FF6B6B');
+      const sB=stepper('Второй числитель',b,0,d-a,v=>{b=v;draw();},'#A7F3D0');
+      const tgBtn=document.createElement('button');
+      tgBtn.className='btn toggle-btn'; tgBtn.textContent='🚨 ПОКАЗАТЬ ЛОВУШКУ';
+      tgBtn.addEventListener('click',()=>{
+        trap=!trap;
+        tgBtn.classList.toggle('on',trap);
+        tgBtn.textContent=trap?'✅ СКРЫТЬ ЛОВУШКУ':'🚨 ПОКАЗАТЬ ЛОВУШКУ';
+        draw();
+      });
+      ctrls.append(sD.el,sA.el,sB.el,tgBtn);
+      draw();
+    }
+  },
+  {
+    chip:'ШАГ 3 · ВЫЧИТАЕМ', title:'Вычитание — это «забрать кусочки»',
+    text:'Вычесть дробь — значит <b>забрать</b> часть долек. Было 7 десятых, забрали 3 десятых — осталось 4 десятых.Again знаменатель не меняется: дольки остались десятыми.',
+    rule:'Правило: a/c − b/c = (a−b)/c. Вычитаем только числители.',
+    demo:'🍫 ЗАБИРАЕМ ДОЛЬКИ', badge:'зачёркнутые — забрали',
+    build(svg,note,ctrls){
+      let d=10,a=7,b=3;
+      const draw=()=>{
+        svg.innerHTML=svgOpen(340,150)+
+          '<text x="170" y="18" font-size="12.5" text-anchor="middle">было '+a+' долек · забираем '+b+'</text>'+
+          bar(30,32,280,46,d,a,'#FB923C',b)+
+          '<text x="170" y="104" font-size="13" text-anchor="middle">осталось '+(a-b)+' долек из '+d+'</text></svg>'+
+          eqHTML(a,d,'−',b,a-b);
+        note.className='demo-note'+(a-b===0?' good':'');
+        note.innerHTML=(a-b===0)
+          ? 'Забрали <b>все</b> дольки — не осталось ничего: '+F(0,d)+' = <b>0</b>.'
+          : 'Вычли числители: '+a+' − '+b+' = <b>'+(a-b)+'</b>. Знаменатель '+d+' остался — дольки те же!';
+      };
+      const sD=stepper('Знаменатель',d,2,12,v=>{d=v;sA.setMax(d);if(a>d)sA.setValue(d);sB.setMax(a);if(b>a)sB.setValue(a);draw();},'#4ECDC4');
+      const sA=stepper('Было долек · числитель',a,0,d,v=>{a=v;sB.setMax(a);if(b>a)sB.setValue(a);draw();},'#FB923C');
+      const sB=stepper('Забираем · числитель',b,0,a,v=>{b=v;draw();},'#FF6B6B');
+      ctrls.append(sD.el,sA.el,sB.el);
+      draw();
+    }
+  },
+  {
+    chip:'ШАГ 4 · ЕДИНИЦА И НОЛЬ', title:'1 — это все дольки сразу',
+    text:'Единицу можно записать как дробь, у которой числитель равен знаменателю: <b>1 = 5/5 = 8/8</b>. Поэтому 1 − 2/5 превращается в 5/5 − 2/5. А если забрать все дольки — получится ноль.',
+    rule:'1 = c/c. Значит 1 − b/c = (c−b)/c. И a/c − a/c = 0.',
+    demo:'🎯 ЕДИНИЦА МИНУС ДРОБЬ', badge:'крути и смотри',
+    build(svg,note,ctrls){
+      let d=5,b=2;
+      const draw=()=>{
+        svg.innerHTML=svgOpen(340,164)+
+          '<rect x="96" y="6" width="148" height="26" rx="9" fill="#DDD6FE" stroke="#000" stroke-width="3"/>'+
+          '<text x="170" y="24" font-size="13" text-anchor="middle">1 целая = '+d+'/'+d+'</text>'+
+          bar(30,46,280,46,d,d,'#4ADE80',b)+
+          '<text x="170" y="120" font-size="13" text-anchor="middle">осталось '+(d-b)+' из '+d+'</text></svg>'+
+          '<div class="eq-line">'+F(d,d)+OP('−')+F(b,d)+OP('=')+F(d-b,d)+'</div>';
+        note.className='demo-note'+(b===0||b===d?' good':'');
+        note.innerHTML=b===0?'Ничего не забрали — осталась <b>целая единица</b>: '+F(d,d)+' = 1.'
+          :b===d?'Забрали все дольки — остался <b>ноль</b>: '+F(0,d)+' = 0.'
+          :'Единицу записали как '+F(d,d)+' и вычли числители: '+d+' − '+b+' = <b>'+(d-b)+'</b>.';
+      };
+      const sD=stepper('Знаменатель',d,2,12,v=>{d=v;sB.setMax(d);if(b>d)sB.setValue(d);draw();},'#4ECDC4');
+      const sB=stepper('Забираем долек',b,0,d,v=>{b=v;draw();},'#FF6B6B');
+      ctrls.append(sD.el,sB.el);
+      draw();
+    }
+  },
+  {
+    chip:'ШАГ 5 · ЧИСЛОВАЯ ПРЯМАЯ', title:'Прыгаем по долькам',
+    text:'Сложение — прыжок <b>вперёд</b>, вычитание — <b>назад</b>. Каждый шаг равен одной дольке. Переключай действие и смотри, куда приземлится флажок.',
+    rule:'Вперёд на b долек: a/c + b/c. Назад на b долек: a/c − b/c.',
+    demo:'📏 ПРЫЖКИ', badge:'меняй действие',
+    build(svg,note,ctrls){
+      let d=8,a=3,b=2,plus=true;
+      const draw=()=>{
+        const delta=plus?b:-b, res=a+delta;
+        svg.innerHTML=jumpLine(d,a,[{delta:delta,color:plus?'#4ADE80':'#FF6B6B',label:(plus?'+':'−')+b+'/'+d}],'старт '+a+'/'+d+' · приземление '+(plus?'вперёд':'назад'),'land')+
+          eqHTML(a,d,plus?'+':'−',b,res);
+        note.className='demo-note';
+        note.innerHTML='Прыгнули '+(plus?'вперёд':'назад')+' на <b>'+b+'</b> долек и landed на <b>'+res+'/'+d+'</b>. Знаменатель '+d+' — размер шага — не менялся!';
+      };
+      const sD=stepper('Знаменатель · размер шага',d,2,12,v=>{d=v;sA.setMax(d);if(a>d)sA.setValue(d);sB.setMax(plus?d-a:a);if(b>(plus?d-a:a))sB.setValue(plus?d-a:a);draw();},'#4ECDC4');
+      const sA=stepper('Старт · числитель',a,0,d,v=>{a=v;sB.setMax(plus?d-a:a);if(b>(plus?d-a:a))sB.setValue(plus?d-a:a);draw();},'#DDD6FE');
+      const sB=stepper('Прыжок · долек',b,0,plus?d-a:a,v=>{b=v;draw();},'#FB923C');
+      const ops=document.createElement('div'); ops.className='op-toggle';
+      const bp=document.createElement('button'); bp.className='btn op-btn on'; bp.textContent='➕ Вперёд';
+      const bm=document.createElement('button'); bm.className='btn op-btn'; bm.textContent='➖ Назад';
+      const setOp=p=>{
+        plus=p; bp.classList.toggle('on',p); bm.classList.toggle('on',!p);
+        sB.setMax(p?d-a:a); if(b>(p?d-a:a)) sB.setValue(p?d-a:a);
+        draw();
+      };
+      bp.addEventListener('click',()=>setOp(true));
+      bm.addEventListener('click',()=>setOp(false));
+      ops.append(bp,bm);
+      ctrls.append(ops,sD.el,sA.el,sB.el);
+      draw();
+    }
+  },
+  {
+    chip:'ШАГ 6 · ШПАРГАЛКА', title:'Три правила в кармане',
+    text:'Ты прошёл урок! Осталось закрепить главное. Проверь себя одним вопросом — и вперёд к практике за очками и комбо.',
+    rule:'Сомневаешься? Нарисуй полоску и закрась дольки — рисунок всегда подскажет.',
+    demo:'🎒 ПРОВЕРЬ СЕБЯ', badge:'последний вопрос',
+    build(svg,note,ctrls){
+      svg.innerHTML=svgOpen(340,120)+
+        bar(20,18,140,30,9,3,'#FF6B6B')+svgFrac(90,78,3,9,14)+
+        '<text x="185" y="42" font-size="24" text-anchor="middle">+</text>'+
+        bar(210,18,110,30,9,4,'#4ECDC4')+svgFrac(265,78,4,9,14)+
+        '<text x="170" y="112" font-size="12.5" text-anchor="middle">3 девятых + 4 девятых = ?</text></svg>';
+      note.className='demo-note';
+      note.innerHTML='Выбери ответ. Очки здесь не начисляются — важно понять правило.';
+      const box=document.createElement('div'); box.className='check-btns';
+      const b1=document.createElement('button'); b1.className='btn check-btn'; b1.innerHTML=F(7,9);
+      const b2=document.createElement('button'); b2.className='btn check-btn'; b2.innerHTML=F(7,18);
+      const reset=document.createElement('button'); reset.className='btn hint-btn'; reset.textContent='🔄 Попробовать ещё раз'; reset.hidden=true;
+      const answer=btn=>{
+        const ok=btn===b1;
+        b1.disabled=b2.disabled=true;
+        b1.classList.add('correct');
+        if(!ok) b2.classList.add('wrong'); else b2.classList.add('dim');
+        note.className='demo-note '+(ok?'good':'bad');
+        note.innerHTML=ok
+          ? '<b>Верно!</b> 3 + 4 = 7, знаменатель 9 остался. Ты готов к практике! 🚀'
+          : '<b>Почти!</b> Знаменатели складывать нельзя: дольки не мельчают. Верно '+F(7,9)+' — сложили только числители.';
+        reset.hidden=false;
+        if(ok){haptic.ok();sfx.correct();}else{haptic.err();sfx.wrong();}
+      };
+      b1.addEventListener('click',()=>answer(b1));
+      b2.addEventListener('click',()=>answer(b2));
+      reset.addEventListener('click',()=>{
+        b1.disabled=b2.disabled=false;
+        b1.className='btn check-btn'; b2.className='btn check-btn';
+        reset.hidden=true; note.className='demo-note';
+        note.innerHTML='Выбери ответ. Очки здесь не начисляются — важно понять правило.';
+      });
+      box.append(b1,b2);
+      const rules=[
+        ['r1',bar(4,6,48,26,5,3,'#4ADE80'),'Сложение: числители складываем, знаменатель оставляем.'],
+        ['r2',bar(4,6,48,26,5,4,'#FB923C',2),'Вычитание: числители вычитаем, знаменатель оставляем.'],
+        ['r3','<rect x="6" y="8" width="44" height="24" rx="6" fill="#4ADE80" stroke="#000" stroke-width="3"/><text x="28" y="26" font-size="13" text-anchor="middle">1</text>','Единица — это c/c. А если числитель равен знаменателю — дробь равна 1.']
+      ];
+      ctrls.append(box,reset);
+      rules.forEach(r=>{
+        const dv=document.createElement('div'); dv.className='rule-row '+r[0];
+        dv.innerHTML='<svg viewBox="0 0 56 40">'+r[1]+'</svg><span class="rt">'+r[2]+'</span>';
+        ctrls.append(dv);
+      });
+    }
+  }
+];
+
+/* ===================== СОСТОЯНИЕ ===================== */
+const GOOD_TITLES=['ВЕРНО! 🎯','ТОЧНО В ЦЕЛЬ! 🏹','КРАСАВЧИК! 💪','МОЗГ-ШТУРМ! 🧠'];
+const BAD_TITLES=['ПОЧТИ! 🙈','УПС, МИМО! 🌀','НЕ БЕДА! 🛠️'];
+const FIX_GOOD=['ИСПРАВЛЕНО! ✅','ОШИБКА ПОБЕЖДЕНА! 💪','БЫЛО — СПЛЫЛО! 🧽'];
+const FIX_BAD=['ЕЩЁ КРУГ! 🔁','ПОКА НЕ ВЫШЛО 🌀'];
+const LETTERS=['А','Б','В','Г'];
+const REDUCED=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DESKTOP=window.matchMedia&&window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+let state='splash', mode='main';
+let deck=QUESTIONS.slice();
+let qi=0,score=0,streak=0,maxStreak=0,correctCount=0;
+let locked=false,sheetOpen=false;
+let answersLog=new Array(N).fill(null);
+let lastInfo={ok:false,pts:0,mult:1,lost:0};
+let mistakes=[],mistakeTotal=0,fixedTotal=0;
+let fixQueue=[],fixTotal=0,fixDone=0;
+let lessonStep=0,lessonDone=false;
+let toastTimer=0;
+
+/* ===================== DOM ===================== */
+const $=id=>document.getElementById(id);
+const app=$('app');
+const screens={splash:$('screen-splash'),lesson:$('screen-lesson'),game:$('screen-game'),final:$('screen-final')};
+const answersEl=$('answers'),qcard=$('qcard'),qMeta=$('qMeta'),qText=$('qText'),qSvg=$('qSvg'),
+      segsEl=$('segs'),qCount=$('qCount'),hudScore=$('hudScore'),hudTitle=$('hudTitle'),
+      comboBadge=$('comboBadge'),fixChip=$('fixChip'),hintBtn=$('hintBtn'),hintBox=$('hintBox'),exitFixBtn=$('exitFixBtn'),
+      scrim=$('scrim'),sheet=$('sheet'),sheetHead=$('sheetHead'),sheetTitle=$('sheetTitle'),sheetPts=$('sheetPts'),
+      sheetCorrectRow=$('sheetCorrectRow'),sheetCorrectVal=$('sheetCorrectVal'),sheetLabel=$('sheetLabel'),
+      sheetExplain=$('sheetExplain'),nextBtn=$('nextBtn'),
+      replayBtn=$('replayBtn'),sendBtn=$('sendBtn'),fixBtn=$('fixBtn'),shareBtn=$('shareBtn'),lessonAgainBtn=$('lessonAgainBtn'),
+      finalTitle=$('finalTitle'),finalQuip=$('finalQuip'),finalScore=$('finalScore'),finalMax=$('finalMax'),
+      statAcc=$('statAcc'),statCombo=$('statCombo'),statCorrect=$('statCorrect'),statCorrectLabel=$('statCorrectLabel'),
+      fixBanner=$('fixBanner'),trophyWrap=$('trophyWrap'),toastEl=$('toast'),lessonBadge=$('lessonBadge'),
+      lessonSegs=$('lessonSegs'),lessonStepChip=$('lessonStepChip'),lessonTitle=$('lessonTitle'),
+      theoryCard=$('theoryCard'),theoryChip=$('theoryChip'),theoryTitle=$('theoryTitle'),theoryText=$('theoryText'),
+      ruleChip=$('ruleChip'),demoTitle=$('demoTitle'),demoBadge=$('demoBadge'),demoSvg=$('demoSvg'),
+      demoNote=$('demoNote'),demoCtrls=$('demoCtrls'),lessonScroll=$('lessonScroll'),
+      lessonBackBtn=$('lessonBackBtn'),lessonNextBtn=$('lessonNextBtn'),lessonExitBtn=$('lessonExitBtn');
+const soundBtns=[$('soundBtnSplash'),$('soundBtnLesson'),$('soundBtnGame'),$('soundBtnFinal')];
+const confetti=new Confetti($('confetti'),app);
+const SEND_LABEL='ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩';
+
+const HERO=svgOpen(340,186)+
+  '<path d="M22 16 v14 M15 23 h14" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>'+
+  '<polygon points="318,10 321,18 329,18 323,23 325,31 318,26 311,31 313,23 307,18 315,18" fill="#FF6B6B" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>'+
+  pizzaTwo(170,80,60,8,2,3,'#FF6B6B','#4ECDC4')+
+  '<rect x="104" y="4" width="132" height="24" rx="9" fill="#FEF08A" stroke="#000" stroke-width="3"/>'+
+  '<text x="170" y="21" font-size="12" text-anchor="middle">знаменатель тот же!</text>'+
+  '<text x="170" y="160" font-size="13" text-anchor="middle">2/8 + 3/8 = 5/8</text>'+
+  '<text x="170" y="180" font-size="12" text-anchor="middle">складываем кусочки, не дольки</text></svg>';
+$('heroSvg').innerHTML=HERO;
+
+/* ===================== УТИЛИТЫ ===================== */
+function shuffle(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function showScreen(name){state=name;for(const k in screens)screens[k].classList.toggle('active',k===name);}
+function toast(msg,dur){clearTimeout(toastTimer);toastEl.textContent=msg;toastEl.classList.add('show');toastTimer=setTimeout(()=>toastEl.classList.remove('show'),dur||2400);}
+function updateSoundIcons(){const icon=sfx.enabled?'🔊':'🔇';soundBtns.forEach(b=>{b.textContent=icon;b.setAttribute('aria-pressed',String(sfx.enabled));});}
+function toggleSound(){const on=sfx.toggle();try{localStorage.setItem('frac_add_sound',on?'1':'0');}catch(e){}updateSoundIcons();haptic.tap();toast(on?'Звук включён 🔊':'Звук выключен 🔇',1400);}
+function updateScore(){hudScore.textContent='⭐ '+score;hudScore.classList.remove('bump');void hudScore.offsetWidth;hudScore.classList.add('bump');}
+function updateCombo(){if(mode==='main'&&streak>=2){comboBadge.hidden=false;comboBadge.textContent='ОГОНЬ! x'+Math.min(streak,3)+' 🔥';}else comboBadge.hidden=true;}
+function floatPts(text){const el=document.createElement('span');el.className='float-pts';el.textContent=text;screens.game.appendChild(el);setTimeout(()=>el.remove(),850);}
+function jolt(){if(REDUCED)return;app.classList.remove('jolt');void app.offsetWidth;app.classList.add('jolt');setTimeout(()=>app.classList.remove('jolt'),350);}
+
+/* ===================== УРОК ===================== */
+function renderLesson(){
+  const st=LESSON[lessonStep];
+  lessonTitle.textContent='📖 УРОК · ШАГ '+(lessonStep+1)+'/'+LESSON.length;
+  lessonStepChip.textContent=(lessonStep+1)+'/'+LESSON.length;
+  lessonSegs.innerHTML='';
+  for(let i=0;i<LESSON.length;i++){const s=document.createElement('span');s.className='seg'+(i<lessonStep?' ok':i===lessonStep?' cur':'');lessonSegs.appendChild(s);}
+  theoryChip.textContent=st.chip;
+  theoryTitle.textContent=st.title;
+  theoryText.innerHTML=st.text;
+  if(st.rule){ruleChip.hidden=false;ruleChip.innerHTML='📌 '+st.rule;}else ruleChip.hidden=true;
+  demoTitle.textContent=st.demo;
+  demoBadge.textContent=st.badge;
+  demoSvg.innerHTML='';demoCtrls.innerHTML='';demoNote.innerHTML='';demoNote.className='demo-note';
+  st.build(demoSvg,demoNote,demoCtrls);
+  theoryCard.classList.remove('enter');void theoryCard.offsetWidth;theoryCard.classList.add('enter');
+  lessonBackBtn.textContent=lessonStep===0?'◀ МЕНЮ':'◀ НАЗАД';
+  lessonNextBtn.textContent=lessonStep===LESSON.length-1?'К ПРАКТИКЕ! 🚀':'ДАЛЬШЕ ➔';
+  lessonNextBtn.classList.toggle('finish',lessonStep===LESSON.length-1);
+  lessonScroll.scrollTop=0;
+}
+function openLesson(){confetti.stop();lessonStep=0;showScreen('lesson');renderLesson();}
+function lessonNext(){
+  if(lessonStep<LESSON.length-1){lessonStep++;renderLesson();}
+  else{lessonDone=true;haptic.ok();sfx.fix();toast('Урок пройден! Теперь практика 🚀');initGame(true);}
+}
+function lessonBack(){if(lessonStep===0)showScreen('splash');else{lessonStep--;renderLesson();}}
+
+/* ===================== ПРАКТИКА ===================== */
+function renderProgress(){
+  segsEl.innerHTML='';
+  if(mode==='fix'){
+    for(let i=0;i<fixTotal;i++){const s=document.createElement('span');s.className='seg'+(i<fixDone?' ok':i===fixDone?' cur':'');segsEl.appendChild(s);}
+    qCount.textContent=Math.min(fixDone+1,fixTotal)+'/'+fixTotal;
+    fixChip.textContent='✅ '+fixDone+'/'+fixTotal;
+  }else{
+    for(let i=0;i<N;i++){const s=document.createElement('span');s.className='seg'+(answersLog[i]==='ok'?' ok':answersLog[i]==='bad'?' bad':i===qi?' cur':'');segsEl.appendChild(s);}
+    qCount.textContent=(qi+1)+'/'+N;
+  }
+}
+function initGame(firstPlay){
+  confetti.stop();mode='main';
+  deck=firstPlay?QUESTIONS.slice():shuffle(QUESTIONS);
+  qi=0;score=0;streak=0;maxStreak=0;correctCount=0;
+  answersLog=new Array(N).fill(null);
+  mistakes=[];mistakeTotal=0;fixedTotal=0;fixQueue=[];fixTotal=0;fixDone=0;
+  sheetOpen=false;sheet.classList.remove('open');scrim.classList.remove('open');
+  hudScore.textContent='⭐ 0';
+  sendBtn.disabled=false;sendBtn.classList.remove('sent');sendBtn.textContent=SEND_LABEL;
+  showScreen('game');renderQuestion();
+}
+function currentQ(){return mode==='fix'?QUESTIONS[fixQueue[0].idx]:deck[qi];}
+function renderQuestion(){
+  const q=currentQ();locked=false;
+  hudTitle.textContent=mode==='fix'?'🛠️ РАЗБОР ОШИБОК':'➕ ДРОБИ: + И −';
+  exitFixBtn.hidden=mode!=='fix';fixChip.hidden=mode!=='fix';
+  let meta='';
+  if(mode==='fix')meta+='<span class="chip orange">🛠️ ОШИБКА '+Math.min(fixDone+1,fixTotal)+'/'+fixTotal+'</span><span class="chip bad prev-wrong">✗ было: '+fixQueue[0].wrong+'</span>';
+  else meta+='<span class="chip">ЗАДАЧА '+(qi+1)+'/'+N+'</span>';
+  meta+='<span class="chip lav">'+q.cat+'</span>';
+  qMeta.innerHTML=meta;qText.innerHTML=q.text;
+  hintBtn.hidden=mode!=='fix';hintBtn.setAttribute('aria-expanded','false');hintBtn.textContent='💡 ПОДСКАЗКА';
+  hintBox.hidden=true;hintBox.textContent=q.hint;
+  if(q.svg){qSvg.hidden=false;qSvg.innerHTML=q.svg;}else{qSvg.hidden=true;qSvg.innerHTML='';}
+  answersEl.className='answers'+(q.layout==='list'?' single':'');answersEl.innerHTML='';
+  shuffle(q.options).forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='btn ans';b.innerHTML=opt.h;b.dataset.ok=opt.ok?'1':'0';
+    if(q.layout==='list')b.dataset.letter=LETTERS[i];
+    b.addEventListener('click',()=>onAnswer(b));answersEl.appendChild(b);
+  });
+  qcard.classList.remove('enter');void qcard.offsetWidth;qcard.classList.add('enter');
+  renderProgress();updateCombo();
+  const qw=screens.game.querySelector('.qwrap');if(qw)qw.scrollTop=0;
+  if(DESKTOP&&answersEl.firstChild)answersEl.firstChild.focus({preventScroll:true});
+}
+function onAnswer(btn){
+  if(locked||state!=='game')return;
+  locked=true;answersEl.classList.add('locked');
+  const ok=btn.dataset.ok==='1';
+  Array.prototype.forEach.call(answersEl.children,b=>{
+    b.disabled=true;
+    if(b.dataset.ok==='1')b.classList.add('correct');
+    else if(b===btn)b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  if(mode==='fix'){
+    const item=fixQueue[0];
+    if(ok){
+      fixQueue.shift();mistakes=mistakes.filter(m=>m.idx!==item.idx);fixedTotal++;fixDone++;score+=FIX_PTS;
+      lastInfo={ok:true,pts:FIX_PTS,mult:1,lost:0};haptic.ok();sfx.fix();floatPts('+'+FIX_PTS+' 🛠️');
+    }else{
+      item.wrong=btn.innerHTML;fixQueue.push(fixQueue.shift());
+      lastInfo={ok:false,pts:0,mult:1,lost:0};haptic.err();sfx.wrong();jolt();
+    }
+  }else{
+    const lost=streak;
+    if(ok){
+      streak++;maxStreak=Math.max(maxStreak,streak);
+      const mult=Math.min(streak,3),pts=100*mult;
+      score+=pts;correctCount++;answersLog[qi]='ok';
+      lastInfo={ok:true,pts,mult,lost:0};haptic.ok();sfx.correct();if(mult>=2)sfx.combo();
+      floatPts('+'+pts+(mult>1?' 🔥':' ⭐'));
+    }else{
+      streak=0;answersLog[qi]='bad';
+      mistakes.push({idx:deck[qi]._idx,wrong:btn.innerHTML});mistakeTotal++;
+      lastInfo={ok:false,pts:0,mult:1,lost};haptic.err();sfx.wrong();jolt();
+    }
+  }
+  updateScore();updateCombo();renderProgress();
+  setTimeout(openSheet,480);
+}
+function openSheet(){
+  if(state!=='game')return;
+  const q=currentQ(),info=lastInfo;
+  sheetHead.className='sheet-head '+(info.ok?'good':'bad');
+  if(mode==='fix'){
+    sheetTitle.textContent=info.ok?FIX_GOOD[Math.floor(Math.random()*FIX_GOOD.length)]:FIX_BAD[Math.floor(Math.random()*FIX_BAD.length)];
+    sheetLabel.textContent='🛠️ РАЗБОР ОШИБКИ';
+    sheetPts.textContent=info.ok?'+'+FIX_PTS+' ⭐ · ошибка исправлена!':'+0 ⭐ · задача вернётся ещё раз';
+    sheetPts.className='chip sheet-pts '+(info.ok?'mint':'');
+    sheetExplain.innerHTML=q.explain+(info.ok?'':'<br><b>Эта задача вернётся ещё раз — ты справишься! 💪</b>');
+    nextBtn.textContent=fixQueue.length===0?'К РЕЗУЛЬТАТАМ 🏁':'ДАЛЬШЕ ➔';
+  }else{
+    sheetTitle.textContent=info.ok?GOOD_TITLES[Math.floor(Math.random()*GOOD_TITLES.length)]:BAD_TITLES[Math.floor(Math.random()*BAD_TITLES.length)];
+    sheetLabel.textContent='🚀 РАЗБОР ПОЛЁТОВ';
+    sheetPts.textContent=info.ok?'+'+info.pts+' ⭐'+(info.mult>1?' · комбо x'+info.mult+' 🔥':''):'+0 ⭐'+(info.lost>=2?' · серия сгорела 💨':'')+' · задача уйдёт в разбор 🛠️';
+    sheetPts.className='chip sheet-pts '+(info.ok?(info.mult>1?'orange':'yellow'):'');
+    sheetExplain.innerHTML=q.explain;
+    nextBtn.textContent=qi===N-1?'К ФИНАЛУ 🏁':'ДАЛЬШЕ ➔';
+  }
+  if(info.ok)sheetCorrectRow.hidden=true;
+  else{sheetCorrectRow.hidden=false;sheetCorrectVal.innerHTML=q.ans;}
+  sheet.classList.add('open');scrim.classList.add('open');sheetOpen=true;
+  setTimeout(()=>nextBtn.focus({preventScroll:true}),360);
+}
+function next(){
+  if(!sheetOpen)return;
+  sheetOpen=false;sheet.classList.remove('open');scrim.classList.remove('open');
+  if(mode==='fix'){
+    if(fixQueue.length===0)setTimeout(()=>showFinal(true),240);
+    else setTimeout(renderQuestion,170);
+  }else{
+    qi++;
+    if(qi>=N)setTimeout(()=>showFinal(false),240);
+    else setTimeout(renderQuestion,170);
+  }
+}
+function startFix(){
+  if(mistakes.length===0)return;
+  confetti.stop();mode='fix';
+  fixQueue=mistakes.map(m=>({idx:m.idx,wrong:m.wrong}));
+  fixTotal=fixQueue.length;fixDone=0;sheetOpen=false;
+  showScreen('game');renderQuestion();
+  toast('Исправь ошибки — и они превратятся в очки! 🛠️');
+}
+function exitFix(){mode='main';showFinal(false);toast('Вернёмся к ошибкам позже 🛠️');}
+function countUp(el,to,dur){
+  const start=performance.now();
+  function step(t){const p=Math.min(1,(t-start)/dur);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+function showFinal(celebrateFix){
+  showScreen('final');
+  const remaining=mistakes.length,allFixed=mistakeTotal>0&&remaining===0;
+  const acc=Math.round(correctCount/N*100);
+  let title,quip;
+  if(allFixed){title='Укротитель ошибок 🛠️';quip='Ты вернулся к своим ошибкам и победил их все — вот это характер чемпиона!';}
+  else if(correctCount===N){title='Повелитель дробей 👑';quip='Идеально! Все 8 задач — точно в яблочко. Знаменатель теперь не пострадает никогда!';}
+  else if(correctCount>=6){title='Математический ниндзя 🥷';quip='Мощно! Разбери оставшиеся ошибки — и корона Повелителя дробей твоя.';}
+  else if(correctCount>=4){title='Дробный детектив 🔎';quip='Хороший разгон! Загляни в «Работу над ошибками»: там подсказки и второй шанс.';}
+  else{title='Новичок-исследователь 🌱';quip='Отличное начало! Пройди урок ещё раз: главное — складывать только числители.';}
+  finalTitle.textContent=title;finalQuip.textContent=quip;finalMax.textContent='/ '+MAX_SCORE;
+  lessonBadge.hidden=!lessonDone;
+  statAcc.textContent=acc+'%';
+  statCombo.textContent='x'+Math.max(1,Math.min(maxStreak,3))+(maxStreak>=2?' 🔥':'');
+  if(mistakeTotal>0){statCorrect.textContent=fixedTotal+'/'+mistakeTotal;statCorrectLabel.textContent='ИСПРАВЛЕНО';}
+  else{statCorrect.textContent=correctCount+'/'+N;statCorrectLabel.textContent='ВЕРНЫХ';}
+  if(remaining>0){fixBtn.hidden=false;fixBtn.textContent=(fixedTotal>0?'ДОИСПРАВИТЬ ОШИБКИ 🛠️ · ':'РАБОТА НАД ОШИБКАМИ 🛠️ · ')+remaining;}
+  else fixBtn.hidden=true;
+  if(allFixed){fixBanner.hidden=false;fixBanner.textContent='🛠️ Все '+mistakeTotal+' ошибок исправлены — красавчик!';}
+  else if(mistakeTotal===0){fixBanner.hidden=false;fixBanner.textContent='✨ Ни одной ошибки — идеальная игра!';}
+  else fixBanner.hidden=true;
+  sendBtn.disabled=false;sendBtn.classList.remove('sent');sendBtn.textContent=SEND_LABEL;
+  countUp(finalScore,score,800);
+  trophyWrap.classList.remove('pop');void trophyWrap.offsetWidth;trophyWrap.classList.add('pop');
+  sfx.fanfare();haptic.ok();
+  if(celebrateFix)toast('Все ошибки исправлены! 🎉');
+  if((score>MAX_SCORE*.5||celebrateFix||allFixed)&&!REDUCED)confetti.start();
+}
+function shareResult(){
+  const url = 'https://t.me/RuchkaReshaet_bot?startapp=play';
+  const text = `Набрал ${score} из ${MAX_SCORE} очков в «${TOPIC}» (${GRADE} класс) 🧩 Побьёшь мой рекорд?`;
+  const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) +
+                   '&text=' + encodeURIComponent(text);
+  try{
+    if(tg && tg.openTelegramLink){
+      tg.openTelegramLink(shareUrl);
+    }else if(navigator.share){
+      navigator.share({title: TOPIC, text: text, url: url});
+    }else{
+      navigator.clipboard.writeText(text + ' ' + url);
+      toast('Ссылка скопирована 📋');
+    }
+  }catch(e){
+    toast('Не получилось поделиться 😔');
+  }
+}
+function sendResult(){
+  const payload=JSON.stringify({score,maxScore:MAX_SCORE,topic:TOPIC,grade:GRADE,mistakes:mistakeTotal,fixed:fixedTotal,lesson:lessonDone});
+  try{
+    if(tg&&typeof tg.sendData==='function'){
+      tg.sendData(payload);sendBtn.disabled=true;sendBtn.classList.add('sent');sendBtn.textContent='ОТПРАВЛЕНО ✅';
+      haptic.ok();toast('Результат отправлен боту! 📨');
+    }else toast('Демо-режим: открой квиз через бота 🤖');
+  }catch(e){toast('Не получилось отправить 😔 Запусти квиз из бота');}
+}
+
+/* ===================== СОБЫТИЯ ===================== */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b||b.disabled)return;
+  if(b.classList.contains('ans')||b.classList.contains('sound-btn')||b.classList.contains('check-btn'))return;
+  haptic.tap();sfx.pop();
+});
+soundBtns.forEach(b=>b.addEventListener('click',toggleSound));
+$('lessonStartBtn').addEventListener('click',()=>{sfx.unlock();openLesson();});
+$('skipBtn').addEventListener('click',()=>{sfx.unlock();initGame(true);});
+lessonNextBtn.addEventListener('click',lessonNext);
+lessonBackBtn.addEventListener('click',lessonBack);
+lessonExitBtn.addEventListener('click',()=>showScreen('splash'));
+nextBtn.addEventListener('click',next);
+replayBtn.addEventListener('click',()=>initGame(false));
+fixBtn.addEventListener('click',startFix);
+exitFixBtn.addEventListener('click',exitFix);
+sendBtn.addEventListener('click',sendResult);
+shareBtn.addEventListener('click',shareResult);
+lessonAgainBtn.addEventListener('click',openLesson);
+hintBtn.addEventListener('click',()=>{
+  const open=hintBox.hidden;hintBox.hidden=!open;
+  hintBtn.setAttribute('aria-expanded',String(open));
+  hintBtn.textContent=open?'💡 СПРЯТАТЬ ПОДСКАЗКУ':'💡 ПОДСКАЗКА';
+});
+document.addEventListener('keydown',e=>{
+  if(state==='game'&&!locked&&!sheetOpen&&['1','2','3','4'].indexOf(e.key)!==-1){
+    const b=answersEl.children[+e.key-1];if(b)b.click();
+  }
+});
+
+/* ===================== СТАРТ ===================== */
+updateSoundIcons();
+showScreen('splash');
+</script>
+</body>
+</html>
