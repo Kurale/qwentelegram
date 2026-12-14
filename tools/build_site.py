@@ -20,6 +20,9 @@ for _s in (sys.stdout, sys.stderr):
 ROOT = Path(__file__).resolve().parent.parent
 DROP = ROOT / "drop"
 SITE = ROOT / "site"
+ASSETS = ROOT / "assets"
+BASE_URL = "https://kurale.github.io/qwentelegram"
+OG_IMAGE = f"{BASE_URL}/og-cover.png"  # 1200x630, рендерится из assets/og_cover.html (headless Edge)
 
 FAVICON = (
     "data:image/svg+xml,"
@@ -35,6 +38,14 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
 <meta name="theme-color" content="#DDD6FE">
 <link rel="icon" href="{favicon}">
 <title>Интерактивы · Математика</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Интерактивы · Математика · Ручка решает">
+<meta property="og:description" content="Каталог тренажёров и уроков по математике: дроби, деление, смешанные числа. Играй прямо в Telegram.">
+<meta property="og:url" content="{base_url}/">
+<meta property="og:image" content="{og_image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{{--cream:#FFFDF7;--ink:#000000;--white:#FFFFFF;
@@ -180,6 +191,29 @@ def pick_icon(topic: str, stem: str) -> str:
     return DEFAULT_ICON
 
 
+def og_metas(title: str, description: str, filename: str) -> str:
+    """Open Graph-теги: из них Telegram собирает карточку link preview."""
+    url = f"{BASE_URL}/{filename}" if filename else BASE_URL + "/"
+    return (
+        '<meta property="og:type" content="website">\n'
+        f'<meta property="og:title" content="{html.escape(title)}">\n'
+        f'<meta property="og:description" content="{html.escape(description)}">\n'
+        f'<meta property="og:url" content="{url}">\n'
+        f'<meta property="og:image" content="{OG_IMAGE}">\n'
+        '<meta property="og:image:width" content="1200">\n'
+        '<meta property="og:image:height" content="630">\n'
+        '<meta name="twitter:card" content="summary_large_image">\n'
+    )
+
+
+def inject_og(page: str, metas: str) -> str:
+    """Вставляем OG-теги перед </head>; если головы нет — не трогаем страницу."""
+    if "</head>" not in page.lower():
+        return page
+    idx = page.lower().index("</head>")
+    return page[:idx] + metas + page[idx:]
+
+
 def main() -> int:
     if not DROP.exists():
         print(f"[!] Папка {DROP} не найдена")
@@ -197,15 +231,21 @@ def main() -> int:
     pages = []
     for src in sorted(DROP.glob("*.htm")) + sorted(DROP.glob("*.html")):
         dest = SITE / src.name
-        shutil.copy2(src, dest)
         text = src.read_text(encoding="utf-8", errors="replace")
         title = extract_title(text, src.stem)
         topic = extract_topic(text, title, src.stem)
+        grade = extract_grade(text)
+        grade_s = f"{grade} класс" if grade else "школьникам"
+        descr = (
+            f"Интерактивный тренажёр по математике: {topic} · {grade_s}. "
+            "Уроки и практика с разбором ошибок — открывай прямо в Telegram."
+        )
+        dest.write_text(inject_og(text, og_metas(title, descr, src.name)), encoding="utf-8")
         pages.append({
             "filename": src.name,
             "title": title,
             "topic": topic,
-            "grade": extract_grade(text),
+            "grade": grade,
             "icon": pick_icon(topic, src.stem),
         })
         print(f"  + {src.name} (тема: {topic}, класс: {pages[-1]['grade']})")
@@ -237,10 +277,18 @@ def main() -> int:
         )
 
     catalog = CATALOG_TEMPLATE.format(
-        favicon=FAVICON, sections=sections_html, count=len(pages)
+        favicon=FAVICON, sections=sections_html, count=len(pages),
+        base_url=BASE_URL, og_image=OG_IMAGE,
     )
     (SITE / "index.html").write_text(catalog, encoding="utf-8")
     print(f"  + index.html (каталог, {len(pages)} шт.)")
+
+    # Обложка для link preview
+    cover = ASSETS / "og_cover.png"
+    if cover.exists():
+        shutil.copy2(cover, SITE / "og-cover.png")
+        print("  + og-cover.png (обложка превью)")
+
     print(f"[ok] Сайт собран: {SITE} ({len(pages)} интерактивов)")
     return 0
 

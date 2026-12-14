@@ -5,7 +5,16 @@
   python tools/bot_admin.py check              — проверить токен (getMe)
   python tools/bot_admin.py setmenu URL [текст] — кнопка меню «Открыть» (WebApp)
   python tools/bot_admin.py send CHAT_ID URL [текст] — сообщение с WebApp-кнопкой
+  python tools/bot_admin.py post CHAT [текст|--file F] — пост в канал (HTML)
+  python tools/bot_admin.py edit CHAT MSG_ID [текст|--file F] — правка поста
+  python tools/bot_admin.py pin CHAT MSG_ID    — закрепить сообщение
+  python tools/bot_admin.py collect [--wait N] — забрать результаты квизов
+  python tools/bot_admin.py results [--last N] — показать результаты
   python tools/bot_admin.py updates            — последние апдейты (найти chat_id)
+
+Посты/правки понимают --no-preview (без карточки ссылок) и --preview-url URL
+(карточка с указанного адреса, даже если его нет в тексте — так к посту с
+t.me-ссылкой прицепляется OG-обложка сайта).
 
 Токен берётся из config/bot_token.txt, переменной BOT_TOKEN или --token.
 """
@@ -74,6 +83,23 @@ def require_token(cli_token: str | None) -> str:
     return token
 
 
+def preview_options(args) -> dict | None:
+    """link_preview_options из флагов --preview-url / --no-preview.
+
+    --preview-url показывает карточку с указанного адреса (даже если его
+    нет в тексте) — так можно прицепить красивую OG-обложку к посту,
+    где в тексте только t.me-ссылка.
+    """
+    if args.no_preview and args.preview_url:
+        print("[!] --no-preview и --preview-url взаимоисключающи")
+        sys.exit(1)
+    if args.no_preview:
+        return {"is_disabled": True}
+    if args.preview_url:
+        return {"url": args.preview_url}
+    return None
+
+
 def cmd_check(args) -> None:
     token = require_token(args.token)
     result = call(token, "getMe").get("result", {})
@@ -131,6 +157,9 @@ def cmd_post(args) -> None:
         "text": text,
         "parse_mode": "HTML",
     }
+    lpo = preview_options(args)
+    if lpo:
+        payload["link_preview_options"] = lpo
     result = call(token, "sendMessage", payload).get("result", {})
     print(f"[ok] Пост опубликован в {args.chat_id} (message_id {result.get('message_id')})")
 
@@ -222,6 +251,9 @@ def cmd_edit(args) -> None:
         "text": text,
         "parse_mode": "HTML",
     }
+    lpo = preview_options(args)
+    if lpo:
+        payload["link_preview_options"] = lpo
     call(token, "editMessageText", payload)
     print(f"[ok] Пост {args.message_id} в {args.chat_id} отредактирован")
 
@@ -282,6 +314,8 @@ def main() -> int:
     pp.add_argument("chat_id", help="@юзернейм канала или id")
     pp.add_argument("text", nargs="?", default="", help="HTML-текст поста")
     pp.add_argument("--file", help="взять текст из файла (UTF-8)")
+    pp.add_argument("--preview-url", help="показать карточку превью с этого URL (можно без ссылок в тексте)")
+    pp.add_argument("--no-preview", action="store_true", help="отключить превью ссылок")
     pp.set_defaults(func=cmd_post)
 
     pc = sub.add_parser("collect", help="забрать результаты квизов от бота в results/results.jsonl")
@@ -297,6 +331,8 @@ def main() -> int:
     pe.add_argument("message_id", type=int, help="id сообщения")
     pe.add_argument("text", nargs="?", default="", help="новый HTML-текст")
     pe.add_argument("--file", help="взять текст из файла (UTF-8)")
+    pe.add_argument("--preview-url", help="показать карточку превью с этого URL (можно без ссылок в тексте)")
+    pe.add_argument("--no-preview", action="store_true", help="отключить превью ссылок")
     pe.set_defaults(func=cmd_edit)
 
     ppn = sub.add_parser("pin", help="закрепить сообщение в чате/канале")
