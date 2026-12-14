@@ -211,6 +211,7 @@
   .btn-replay{background:var(--yellow);font-size:17px;padding:13px}
   .btn-lesson-again{background:var(--lav);font-size:15px;padding:12px}
   .btn-send{background:var(--mint);font-size:15px;padding:13px}
+  .btn-share{background:var(--lav);font-size:15px;padding:13px}
   .btn-send.sent{background:var(--lav);opacity:.85}
   .final-note{font-size:11.5px;font-weight:700;opacity:.65}
 
@@ -369,6 +370,7 @@
         <button class="btn btn-replay" id="replayBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
         <button class="btn btn-lesson-again" id="lessonAgainBtn">ПОВТОРИТЬ УРОК 📖</button>
         <button class="btn btn-send" id="sendBtn">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+        <button class="btn btn-share" id="shareBtn">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ 📢</button>
         <div class="final-note">Новая игра перемешает задачи и ответы — прокачай результат!</div>
       </div>
     </div>
@@ -962,7 +964,7 @@ const answersEl=$('answers'),qcard=$('qcard'),qMeta=$('qMeta'),qText=$('qText'),
       scrim=$('scrim'),sheet=$('sheet'),sheetHead=$('sheetHead'),sheetTitle=$('sheetTitle'),sheetPts=$('sheetPts'),
       sheetCorrectRow=$('sheetCorrectRow'),sheetCorrectVal=$('sheetCorrectVal'),sheetLabel=$('sheetLabel'),
       sheetExplain=$('sheetExplain'),nextBtn=$('nextBtn'),
-      replayBtn=$('replayBtn'),sendBtn=$('sendBtn'),fixBtn=$('fixBtn'),lessonAgainBtn=$('lessonAgainBtn'),
+      replayBtn=$('replayBtn'),sendBtn=$('sendBtn'),fixBtn=$('fixBtn'),shareBtn=$('shareBtn'),lessonAgainBtn=$('lessonAgainBtn'),
       finalTitle=$('finalTitle'),finalQuip=$('finalQuip'),finalScore=$('finalScore'),finalMax=$('finalMax'),
       statAcc=$('statAcc'),statCombo=$('statCombo'),statCorrect=$('statCorrect'),statCorrectLabel=$('statCorrectLabel'),
       fixBanner=$('fixBanner'),trophyWrap=$('trophyWrap'),toastEl=$('toast'),lessonBadge=$('lessonBadge'),
@@ -1195,6 +1197,24 @@ function sendResult(){
     }else toast('Демо-режим: открой квиз через бота 🤖');
   }catch(e){toast('Не получилось отправить 😔 Запусти квиз из бота');}
 }
+function shareResult(){
+  const url = 'https://t.me/RuchkaReshaet_bot?startapp=play';
+  const text = `Набрал ${score} из ${MAX_SCORE} очков в «${TOPIC}» (${GRADE} класс) 🧩 Побьёшь мой рекорд?`;
+  const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) +
+                   '&text=' + encodeURIComponent(text);
+  try{
+    if(tg && tg.openTelegramLink){
+      tg.openTelegramLink(shareUrl);
+    }else if(navigator.share){
+      navigator.share({title: TOPIC, text: text, url: url});
+    }else{
+      navigator.clipboard.writeText(text + ' ' + url);
+      toast('Ссылка скопирована 📋');
+    }
+  }catch(e){
+    toast('Не получилось поделиться 😔');
+  }
+}
 
 /* ===================== СОБЫТИЯ ===================== */
 document.addEventListener('click',e=>{
@@ -1214,6 +1234,7 @@ replayBtn.addEventListener('click',()=>initGame(false));
 fixBtn.addEventListener('click',startFix);
 exitFixBtn.addEventListener('click',exitFix);
 sendBtn.addEventListener('click',sendResult);
+shareBtn.addEventListener('click',shareResult);
 lessonAgainBtn.addEventListener('click',openLesson);
 hintBtn.addEventListener('click',()=>{
   const open=hintBox.hidden;hintBox.hidden=!open;
