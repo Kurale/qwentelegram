@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF7">
+<title>Число по его части · Разбор + Практика · 5 класс</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --cream:#FFFDF7; --ink:#000000; --white:#FFFFFF;
+    --yellow:#FEF08A; --mint:#A7F3D0; --lav:#DDD6FE;
+    --red:#FF6B6B; --cyan:#4ECDC4; --orange:#FB923C; --green:#4ADE80; --bad:#F87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:#4ECDC4;
+    background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px);
+    background-size:28px 28px;
+    display:flex;justify-content:center;overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  #app{
+    position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;
+    background:var(--cream);
+    background-image:radial-gradient(rgba(0,0,0,.09) 1.5px,transparent 1.6px);
+    background-size:22px 22px;overflow:hidden;
+  }
+  @media (min-width:520px){ #app{border-left:3px solid #000;border-right:3px solid #000} }
+  [hidden]{display:none!important}
+  svg{display:block}
+  svg text{font-family:inherit;font-weight:900;fill:#000}
+  svg rect.cell{transform-box:fill-box;transform-origin:center;animation:cellPop .34s cubic-bezier(.2,1.2,.4,1) both}
+
+  .btn{
+    font-family:inherit;color:#000;background:var(--white);
+    border:3px solid #000;border-radius:14px;box-shadow:5px 5px 0 #000;
+    font-weight:900;cursor:pointer;touch-action:manipulation;transition:all .08s ease;
+  }
+  .btn:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .btn:focus-visible{outline:3px dashed #000;outline-offset:3px}
+  .btn:disabled{opacity:.55;pointer-events:none}
+
+  .scrolly{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--orange) var(--cream)}
+  .scrolly::-webkit-scrollbar{width:10px}
+  .scrolly::-webkit-scrollbar-track{background:var(--cream);border-left:3px solid #000}
+  .scrolly::-webkit-scrollbar-thumb{background:var(--orange);border:2px solid #000;border-radius:8px}
+  .scrolly::-webkit-scrollbar-thumb:hover{background:var(--red)}
+
+  .screen{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+    opacity:0;visibility:hidden;transform:translateX(46px);
+    transition:opacity .28s ease,transform .28s ease,visibility .28s;z-index:1;
+  }
+  .screen.active{opacity:1;visibility:visible;transform:none;z-index:2}
+
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;border:3px solid #000;border-radius:10px;
+    background:var(--white);padding:4px 10px;font-weight:900;font-size:12px;
+    box-shadow:3px 3px 0 #000;white-space:nowrap;
+  }
+  .chip.lav{background:var(--lav)} .chip.mint{background:var(--mint)}
+  .chip.yellow{background:var(--yellow)} .chip.orange{background:var(--orange)}
+  .chip.bad{background:var(--bad)} .chip.green{background:var(--green)}
+
+  /* ---------- СТАРТ ---------- */
+  .splash-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .splash-scroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:2px 4px 6px}
+  .splash-title{font-size:clamp(27px,8.4vw,37px);font-weight:900;line-height:1.04;letter-spacing:-.5px;animation:fadeUp .5s .05s both}
+  .splash-title .mark{display:inline-block;background:var(--yellow);border:3px solid #000;border-radius:12px;padding:0 10px;box-shadow:4px 4px 0 #000;transform:rotate(-2deg)}
+  .hero-card{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:10px;animation:fadeUp .5s .15s both}
+  .hero-card svg{width:100%;height:auto}
+  .challenge{background:var(--mint);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:12px 14px;font-size:14.5px;font-weight:800;line-height:1.45;animation:fadeUp .5s .25s both}
+  .plan{display:flex;flex-direction:column;gap:7px;animation:fadeUp .5s .3s both}
+  .plan-row{display:flex;align-items:center;gap:9px;border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;padding:8px 10px;font-size:12.5px;font-weight:900;line-height:1.25}
+  .plan-row.p1{background:var(--yellow)} .plan-row.p2{background:var(--lav)}
+  .plan-row b{flex:0 0 26px;height:26px;display:flex;align-items:center;justify-content:center;background:#000;color:#FFFDF7;border-radius:8px;font-size:13px}
+  .splash-chips{display:flex;gap:8px;flex-wrap:wrap;animation:fadeUp .5s .36s both}
+  .splash-btns{display:flex;flex-direction:column;gap:10px;margin-top:auto;animation:fadeUp .5s .44s both}
+  .btn-lesson{background:var(--yellow);font-size:19px;padding:16px 12px;border-radius:16px;animation:pulse 1.5s ease-in-out infinite;letter-spacing:.3px}
+  .btn-lesson:active{animation:none;transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .btn-skip{background:var(--white);font-size:14.5px;padding:12px}
+  .splash-hint{text-align:center;font-size:12px;font-weight:700;opacity:.75;padding-top:6px}
+  .deco{position:absolute;z-index:0;pointer-events:none}
+  .deco-sq{width:34px;height:34px;background:var(--orange);border:3px solid #000;border-radius:8px;top:96px;right:-12px;transform:rotate(18deg)}
+  .deco-cr{width:26px;height:26px;background:var(--lav);border:3px solid #000;border-radius:50%;bottom:160px;left:-10px}
+
+  /* ---------- ШАПКИ ---------- */
+  .hud{display:flex;flex-direction:column;gap:8px}
+  .hud-row{display:flex;align-items:center;gap:8px}
+  .sound-btn,.exit-btn{width:42px;height:42px;flex:0 0 42px;font-size:19px;display:flex;align-items:center;justify-content:center;border-radius:12px;padding:0}
+  .exit-btn{font-size:16px}
+  .hud-title{flex:1;text-align:center;font-size:11.5px;font-weight:900;letter-spacing:.8px;min-width:0}
+  .score-chip{background:var(--yellow);font-size:15px;padding:7px 12px;border-radius:12px;box-shadow:4px 4px 0 #000}
+  .score-chip.bump{animation:bump .35s ease}
+  .segs{flex:1;display:flex;gap:4px;min-width:0}
+  .seg{flex:1;height:14px;border:3px solid #000;border-radius:7px;background:var(--white);transition:background .2s}
+  .seg.ok{background:var(--green)} .seg.bad{background:var(--bad)}
+  .seg.cur{background:var(--yellow);animation:segPulse 1s ease-in-out infinite}
+  .combo-badge{background:var(--orange);border:3px solid #000;border-radius:10px;box-shadow:3px 3px 0 #000;font-size:11px;font-weight:900;padding:3px 8px;white-space:nowrap;animation:comboPulse .7s ease-in-out infinite}
+  .fix-chip{background:var(--mint);font-size:11px;padding:3px 8px}
+
+  /* ---------- РАЗБОР ---------- */
+  .lesson-scroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:10px 4px 8px}
+  .task-card{background:var(--lav);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:12px 14px}
+  .task-card .tl{font-size:10.5px;font-weight:900;letter-spacing:1.4px;opacity:.7;margin-bottom:5px}
+  .task-card .tt{font-size:15px;font-weight:800;line-height:1.45}
+  .theory-card{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:14px}
+  .theory-card.enter{animation:slideIn .35s cubic-bezier(.2,.9,.3,1.15)}
+  .theory-title{font-size:20px;font-weight:900;line-height:1.15;margin:8px 0}
+  .theory-text{font-size:15.5px;font-weight:700;line-height:1.5}
+  .theory-text b{background:var(--yellow);padding:0 4px;border-radius:5px}
+  .rule-chip{margin-top:10px;background:var(--mint);border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;padding:9px 11px;font-size:13.5px;font-weight:900;line-height:1.4}
+  .demo-card{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:12px;animation:fadeUp .4s .08s both}
+  .demo-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .demo-title{font-size:12px;font-weight:900;letter-spacing:1px}
+  .demo-svg svg{width:100%;height:auto}
+  .calc-line{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:23px;font-weight:900;margin-top:9px;background:var(--yellow);border:3px solid #000;border-radius:12px;box-shadow:4px 4px 0 #000;padding:10px 8px;animation:popIn .35s ease both}
+  .calc-line.mint{background:var(--mint)} .calc-line.lav{background:var(--lav)}
+  .calc-line .op{font-size:22px}
+  .calc-hidden{margin-top:9px;background:var(--cream);border:3px dashed #000;border-radius:12px;padding:11px 8px;text-align:center;font-size:15px;font-weight:900;opacity:.75}
+  .demo-note{margin-top:9px;background:var(--cream);border:3px dashed #000;border-radius:12px;padding:9px 11px;font-size:13.5px;font-weight:800;line-height:1.45;min-height:44px}
+  .demo-note.good{background:var(--mint)}
+  .ctrls{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .reveal-btn{width:100%;background:var(--orange);font-size:15px;padding:12px;border-radius:12px}
+  .reveal-btn.done{background:var(--green)}
+  .stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--cream);border:3px solid #000;border-radius:12px;padding:6px 8px;box-shadow:3px 3px 0 #000}
+  .st-label{font-size:12.5px;font-weight:900;flex:1;min-width:0}
+  .st-ctrl{display:flex;align-items:center;gap:6px}
+  .st-btn{width:36px;height:36px;font-size:20px;display:flex;align-items:center;justify-content:center;border-radius:10px;padding:0;box-shadow:3px 3px 0 #000}
+  .st-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+  .st-val{min-width:38px;text-align:center;font-size:18px;font-weight:900;border:3px solid #000;border-radius:9px;padding:2px 4px}
+  .lesson-nav{display:flex;gap:10px;padding-top:10px}
+  .btn-back{flex:0 0 106px;background:var(--white);font-size:14px;padding:13px 6px}
+  .btn-next-l{flex:1;background:var(--yellow);font-size:17px;padding:13px 6px}
+  .btn-next-l.finish{background:var(--green);animation:pulse 1.5s ease-in-out infinite}
+  .btn-next-l.finish:active{animation:none;transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+
+  /* ---------- ИГРА ---------- */
+  .qwrap{flex:1;min-height:0;padding:10px 4px 6px}
+  .qcard{background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;padding:14px}
+  .qcard.enter{animation:slideIn .38s cubic-bezier(.2,.9,.3,1.15)}
+  .qmeta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .qmeta .chip{font-size:10.5px;padding:3px 8px;box-shadow:2px 2px 0 #000}
+  .prev-wrong .frac{font-size:12px}
+  .qtext{font-size:18.5px;font-weight:800;line-height:1.4}
+  .hint-btn{width:100%;margin-top:10px;background:var(--lav);font-size:13px;padding:9px;border-radius:12px;box-shadow:4px 4px 0 #000}
+  .hint-box{margin-top:8px;background:var(--lav);border:3px dashed #000;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;line-height:1.4;animation:fadeUp .25s both}
+  .qsvg{margin-top:10px}
+  .qsvg svg{width:100%;height:auto}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:900;margin:0 2px}
+  .frac>span{padding:2px 6px}
+  .frac>span:last-child{border-top:3px solid #000}
+
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 2px 4px}
+  .answers.single{grid-template-columns:1fr}
+  .ans{min-height:62px;font-size:23px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;transition:transform .08s ease,box-shadow .08s ease,background .15s ease,opacity .2s ease}
+  .ans .unit{font-size:13px;font-weight:900;opacity:.65}
+  .answers.single .ans{min-height:50px;font-size:14.5px;justify-content:flex-start;padding:8px 12px;text-align:left;line-height:1.25}
+  .answers.single .ans::before{content:attr(data-letter);flex:0 0 auto;font-size:12px;background:var(--lav);border:2px solid #000;border-radius:7px;padding:2px 7px;box-shadow:2px 2px 0 #000}
+  .ans:disabled{opacity:1}
+  .ans.dim{opacity:.4}
+  .ans.correct{background:var(--green);animation:popIn .35s ease}
+  .ans.wrong{background:var(--bad);animation:shake .45s ease}
+  .answers.locked .ans{pointer-events:none}
+  .float-pts{position:absolute;top:52px;right:16px;z-index:15;pointer-events:none;background:var(--green);border:3px solid #000;border-radius:10px;box-shadow:3px 3px 0 #000;font-size:15px;font-weight:900;padding:3px 10px;animation:rise .8s ease forwards}
+  #app.jolt{animation:jolt .3s ease}
+
+  /* ---------- ШТОРКА ---------- */
+  #scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+  #scrim.open{opacity:1;pointer-events:auto}
+  #sheet{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--white);border:3px solid #000;border-radius:16px;box-shadow:6px 6px 0 #000;z-index:31;max-height:74%;display:flex;flex-direction:column;overflow:hidden;transform:translateY(calc(100% + 60px));transition:transform .34s cubic-bezier(.2,.9,.25,1.12)}
+  #sheet.open{transform:none}
+  .sheet-head{padding:10px 14px;border-bottom:3px solid #000;font-size:20px;font-weight:900}
+  .sheet-head.good{background:var(--green)} .sheet-head.bad{background:var(--bad)}
+  .sheet-body{padding:12px 14px;min-height:0;display:flex;flex-direction:column;gap:9px}
+  .sheet-pts{align-self:flex-start;font-size:12.5px;white-space:normal;line-height:1.3}
+  .sheet-correct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800}
+  .sheet-correct .val{background:var(--mint);border:3px solid #000;border-radius:10px;padding:4px 10px;font-size:18px;box-shadow:3px 3px 0 #000;display:inline-flex;align-items:center}
+  .sheet-label{font-size:10.5px;letter-spacing:1.5px;font-weight:900;opacity:.65}
+  .sheet-explain{font-size:15px;font-weight:700;line-height:1.55}
+  .sheet-foot{padding:0 14px 14px}
+  .btn-next{width:100%;background:var(--yellow);font-size:18px;padding:13px}
+
+  /* ---------- ФИНАЛ ---------- */
+  .final-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .final-scroll{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:11px;padding:4px;text-align:center}
+  .trophy{width:min(160px,43vw)}
+  .trophy svg{width:100%;height:auto}
+  .trophy.pop{animation:trophyIn .6s cubic-bezier(.2,1.2,.3,1)}
+  .ribbon{background:var(--yellow);border:3px solid #000;border-radius:14px;box-shadow:5px 5px 0 #000;padding:9px 18px;font-size:19px;font-weight:900;transform:rotate(-2deg)}
+  .final-quip{font-size:14px;font-weight:700;line-height:1.4;max-width:340px}
+  .final-score{display:flex;align-items:baseline;gap:8px;font-weight:900}
+  .final-score .big{font-size:52px;line-height:1}
+  .final-score .of{font-size:16px;opacity:.7}
+  .final-score-label{font-size:11px;letter-spacing:2px;font-weight:900;opacity:.6;margin-top:-6px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%}
+  .stat{border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:10px 6px}
+  .stat .v{font-size:20px;font-weight:900}
+  .stat .l{font-size:9.5px;font-weight:900;letter-spacing:.8px;opacity:.7;margin-top:2px}
+  .stat.s1{background:var(--lav)} .stat.s2{background:var(--mint)} .stat.s3{background:var(--white)}
+  .fix-banner{width:100%;background:var(--mint);border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:10px 12px;font-size:13.5px;font-weight:900}
+  .final-btns{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:auto;padding-top:6px}
+  .btn-fix{background:var(--orange);font-size:16px;padding:13px;animation:pulse 1.6s ease-in-out infinite}
+  .btn-fix:active{animation:none;transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+  .btn-replay{background:var(--yellow);font-size:17px;padding:13px}
+  .btn-lesson-again{background:var(--lav);font-size:15px;padding:12px}
+  .btn-send{background:var(--mint);font-size:15px;padding:13px}
+  .btn-send.sent{background:var(--lav);opacity:.85}
+  .final-note{font-size:11.5px;font-weight:700;opacity:.65}
+
+  #toast{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;z-index:50;transform:translate(-50%,-90px);background:var(--white);border:3px solid #000;border-radius:12px;box-shadow:4px 4px 0 #000;padding:8px 14px;font-size:13px;font-weight:800;white-space:nowrap;transition:transform .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;max-width:92%}
+  #toast.show{transform:translate(-50%,0)}
+  #confetti{position:absolute;inset:0;width:100%;height:100%;z-index:25;pointer-events:none}
+
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes slideIn{from{opacity:0;transform:translateX(70px) rotate(1.2deg)}to{opacity:1;transform:none}}
+  @keyframes cellPop{from{opacity:0;transform:scaleY(.35)}to{opacity:1;transform:none}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(6px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+  @keyframes popIn{0%{transform:scale(.9)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+  @keyframes bump{0%{transform:scale(1)}45%{transform:scale(1.22) rotate(-2deg)}100%{transform:scale(1)}}
+  @keyframes comboPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  @keyframes segPulse{0%,100%{background:var(--yellow)}50%{background:var(--orange)}}
+  @keyframes rise{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+  @keyframes jolt{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}60%{transform:translate(3px,-2px)}}
+  @keyframes trophyIn{0%{transform:scale(0) rotate(-10deg)}70%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="confetti"></canvas>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ================= СТАРТ ================= -->
+  <section class="screen active" id="screen-splash">
+    <div class="deco deco-sq"></div>
+    <div class="deco deco-cr"></div>
+    <div class="splash-top">
+      <span class="chip lav">5 КЛАСС · МАТЕМАТИКА</span>
+      <button class="btn sound-btn" id="soundBtnSplash" aria-label="Переключить звук">🔊</button>
+    </div>
+    <div class="splash-scroll scrolly">
+      <h1 class="splash-title">ЧИСЛО<br>ПО ЕГО <span class="mark">ЧАСТИ</span></h1>
+      <div class="hero-card"><div id="heroSvg"></div></div>
+      <div class="challenge">Известна <b>часть числа</b> и дробь, которая ей соответствует. А само число — секрет! Научимся доставать целое из кусочка.</div>
+      <div class="plan">
+        <div class="plan-row p1"><b>1</b><span>Разберём задачу по шагам — со схемой и проверкой</span></div>
+        <div class="plan-row p2"><b>2</b><span>Решим 8 похожих задач самостоятельно</span></div>
+      </div>
+      <div class="splash-chips">
+        <span class="chip yellow">🔍 6 шагов разбора</span>
+        <span class="chip orange">🔥 комбо ×3</span>
+        <span class="chip mint">🛠️ работа над ошибками</span>
+      </div>
+      <div class="splash-btns">
+        <button class="btn btn-lesson" id="lessonStartBtn">🔍 РАЗОБРАТЬ ЗАДАЧУ</button>
+        <button class="btn btn-skip" id="skipBtn">⚡ Я уже умею — сразу к практике</button>
+      </div>
+      <div class="splash-hint">Звук включён — жми 🔊 в шапке, если нужна тишина</div>
+    </div>
+  </section>
+
+  <!-- ================= РАЗБОР ================= -->
+  <section class="screen" id="screen-lesson">
+    <div class="hud">
+      <div class="hud-row">
+        <button class="btn sound-btn" id="soundBtnLesson" aria-label="Переключить звук">🔊</button>
+        <div class="hud-title" id="lessonTitle">🔍 РАЗБОР · ШАГ 1/6</div>
+        <button class="btn exit-btn" id="lessonExitBtn" aria-label="Выйти из разбора">✕</button>
+      </div>
+      <div class="hud-row">
+        <div class="segs" id="lessonSegs"></div>
+        <span class="chip lav" id="lessonStepChip">1/6</span>
+      </div>
+    </div>
+    <div class="lesson-scroll scrolly" id="lessonScroll">
+      <div class="task-card">
+        <div class="tl">📕 УСЛОВИЕ ЗАДАЧИ</div>
+        <div class="tt">Аня прочитала <b>36 страниц</b> книги. Это <b>3/4</b> всей книги. Сколько страниц в книге?</div>
+      </div>
+      <div class="theory-card" id="theoryCard">
+        <span class="chip orange" id="theoryChip">ШАГ 1</span>
+        <div class="theory-title" id="theoryTitle"></div>
+        <div class="theory-text" id="theoryText"></div>
+        <div class="rule-chip" id="ruleChip" hidden></div>
+      </div>
+      <div class="demo-card">
+        <div class="demo-head">
+          <span class="demo-title" id="demoTitle">📐 СХЕМА</span>
+          <span class="chip mint" id="demoBadge">шаг за шагом</span>
+        </div>
+        <div class="demo-svg" id="demoSvg"></div>
+        <div id="demoCalc"></div>
+        <div class="demo-note" id="demoNote"></div>
+        <div class="ctrls" id="demoCtrls"></div>
+      </div>
+    </div>
+    <div class="lesson-nav">
+      <button class="btn btn-back" id="lessonBackBtn">◀ НАЗАД</button>
+      <button class="btn btn-next-l" id="lessonNextBtn">ДАЛЬШЕ ➔</button>
+    </div>
+  </section>
+
+  <!-- ================= ПРАКТИКА ================= -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="hud-row">
+        <button class="btn sound-btn" id="soundBtnGame" aria-label="Переключить звук">🔊</button>
+        <div class="hud-title" id="hudTitle">✏️ ПРАКТИКА · ЧИСЛО ПО ЧАСТИ</div>
+        <button class="btn exit-btn" id="exitFixBtn" aria-label="Выйти из разбора ошибок" hidden>✕</button>
+        <div class="chip score-chip" id="hudScore">⭐ 0</div>
+      </div>
+      <div class="hud-row">
+        <div class="segs" id="segs"></div>
+        <span class="combo-badge" id="comboBadge" hidden>ОГОНЬ! x2 🔥</span>
+        <span class="chip fix-chip" id="fixChip" hidden>✅ 0/0</span>
+        <span class="chip" id="qCount">1/8</span>
+      </div>
+    </div>
+    <div class="qwrap scrolly">
+      <div class="qcard" id="qcard">
+        <div class="qmeta" id="qMeta"></div>
+        <div class="qtext" id="qText"></div>
+        <button class="btn hint-btn" id="hintBtn" aria-expanded="false" hidden>💡 ПОДСКАЗКА</button>
+        <div class="hint-box" id="hintBox" hidden></div>
+        <div class="qsvg" id="qSvg" hidden></div>
+      </div>
+    </div>
+    <div class="answers" id="answers"></div>
+  </section>
+
+  <!-- ================= ФИНАЛ ================= -->
+  <section class="screen" id="screen-final">
+    <div class="final-top">
+      <span class="chip lav">5 КЛАСС · ИТОГ</span>
+      <button class="btn sound-btn" id="soundBtnFinal" aria-label="Переключить звук">🔊</button>
+    </div>
+    <div class="final-scroll scrolly">
+      <div class="trophy" id="trophyWrap">
+        <svg viewBox="0 0 200 170" aria-hidden="true">
+          <path d="M100 8 v14 M60 14 l8 12 M140 14 l-8 12" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>
+          <path d="M26 34 v12 M20 40 h12" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+          <path d="M174 30 v12 M168 36 h12" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="30" cy="92" r="4.5" fill="#4ADE80" stroke="#000" stroke-width="2.5"/>
+          <circle cx="172" cy="88" r="4.5" fill="#FF6B6B" stroke="#000" stroke-width="2.5"/>
+          <path d="M65 39 h80 v26 a40 40 0 0 1 -80 0 Z" fill="#000"/>
+          <path d="M60 40 C42 40 42 68 64 64" fill="none" stroke="#000" stroke-width="3"/>
+          <path d="M140 40 C158 40 158 68 136 64" fill="none" stroke="#000" stroke-width="3"/>
+          <rect x="92" y="96" width="16" height="18" fill="#FB923C" stroke="#000" stroke-width="3"/>
+          <rect x="72" y="112" width="56" height="16" rx="4" fill="#4ECDC4" stroke="#000" stroke-width="3"/>
+          <rect x="64" y="128" width="72" height="13" rx="4" fill="#DDD6FE" stroke="#000" stroke-width="3"/>
+          <path d="M60 34 H140 V60 A40 40 0 0 1 60 60 Z" fill="#FEF08A" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="100,44 103.2,52.6 112.4,53 105.2,58.7 107.6,67.5 100,62.5 92.4,67.5 94.8,58.7 87.6,53 96.8,52.6" fill="#FF6B6B" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+          <text x="100" y="160" font-size="12" text-anchor="middle">5 КЛАСС · ДРОБИ</text>
+        </svg>
+      </div>
+      <div class="ribbon" id="finalTitle">Повелитель чисел 👑</div>
+      <span class="chip mint" id="lessonBadge" hidden>🔍 Разбор пройден — правило в кармане!</span>
+      <div class="final-quip" id="finalQuip"></div>
+      <div class="final-score"><span class="big" id="finalScore">0</span><span class="of" id="finalMax">/ 2100</span></div>
+      <div class="final-score-label">ОЧКОВ ЗА ПРАКТИКУ</div>
+      <div class="stats">
+        <div class="stat s1"><div class="v" id="statAcc">0%</div><div class="l">ТОЧНОСТЬ</div></div>
+        <div class="stat s2"><div class="v" id="statCombo">x1</div><div class="l">МАКС. КОМБО</div></div>
+        <div class="stat s3"><div class="v" id="statCorrect">0/8</div><div class="l" id="statCorrectLabel">ВЕРНЫХ</div></div>
+      </div>
+      <div class="fix-banner" id="fixBanner" hidden></div>
+      <div class="final-btns">
+        <button class="btn btn-fix" id="fixBtn" hidden>РАБОТА НАД ОШИБКАМИ 🛠️</button>
+        <button class="btn btn-replay" id="replayBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
+        <button class="btn btn-lesson-again" id="lessonAgainBtn">ПОВТОРИТЬ РАЗБОР 🔍</button>
+        <button class="btn btn-send" id="sendBtn">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+        <div class="final-note">Новая игра перемешает задачи и ответы — прокачай результат!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ШТОРКА ================= -->
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head good" id="sheetHead"><span id="sheetTitle">ВЕРНО! 🎯</span></div>
+    <div class="sheet-body scrolly">
+      <span class="chip sheet-pts yellow" id="sheetPts">+100 ⭐</span>
+      <div class="sheet-correct" id="sheetCorrectRow" hidden>Верный ответ: <span class="val" id="sheetCorrectVal"></span></div>
+      <div class="sheet-label" id="sheetLabel">🚀 РАЗБОР ПОЛЁТОВ</div>
+      <div class="sheet-explain" id="sheetExplain" aria-live="polite"></div>
+    </div>
+    <div class="sheet-foot"><button class="btn btn-next" id="nextBtn">ДАЛЬШЕ ➔</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===================== TELEGRAM ===================== */
+const tg = window.Telegram && window.Telegram.WebApp;
+try{
+  tg && tg.ready(); tg && tg.expand();
+  tg && tg.setHeaderColor && tg.setHeaderColor('#FFFDF7');
+  tg && tg.setBackgroundColor && tg.setBackgroundColor('#FFFDF7');
+  tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes();
+}catch(e){}
+const haptic = {
+  tap(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); }catch(e){} },
+  ok(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); }catch(e){} },
+  err(){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); }catch(e){} }
+};
+
+/* ===================== ЗВУК ===================== */
+class SoundFX{
+  constructor(){ this.enabled=true; this.ctx=null; this.master=null; }
+  unlock(){
+    if(!this.ctx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return;
+      this.ctx=new AC();
+      this.master=this.ctx.createGain();
+      this.master.gain.value=.22;
+      this.master.connect(this.ctx.destination);
+    }
+    if(this.ctx.state==='suspended') this.ctx.resume();
+  }
+  tone(f,o){
+    if(!this.enabled||!this.ctx) return;
+    o=o||{};
+    const t=o.t||0,d=o.d||.15,type=o.type||'sine',v=o.v||.4,slide=o.slide||null;
+    const ctx=this.ctx,osc=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime+t;
+    osc.type=type; osc.frequency.setValueAtTime(f,now);
+    if(slide) osc.frequency.exponentialRampToValueAtTime(slide,now+d);
+    g.gain.setValueAtTime(0,now);
+    g.gain.linearRampToValueAtTime(v,now+.012);
+    g.gain.exponentialRampToValueAtTime(.001,now+d);
+    osc.connect(g); g.connect(this.master);
+    osc.start(now); osc.stop(now+d+.05);
+  }
+  pop(){ this.unlock(); this.tone(560,{d:.08,type:'triangle',v:.3,slide:920}); }
+  reveal(){ this.unlock(); [440,587.33,739.99].forEach((f,i)=>this.tone(f,{t:i*.06,d:.18,type:'triangle',v:.3})); }
+  correct(){ this.unlock(); [523.25,659.25,783.99,1046.5].forEach((f,i)=>this.tone(f,{t:i*.07,d:.22,type:'triangle',v:.38})); }
+  combo(){ [1046.5,1318.5,1568].forEach((f,i)=>this.tone(f,{t:.3+i*.06,d:.14,type:'sine',v:.22})); }
+  wrong(){ this.unlock(); this.tone(220,{d:.4,type:'sawtooth',v:.22,slide:70}); this.tone(165,{t:.02,d:.45,type:'triangle',v:.34,slide:55}); }
+  fix(){ this.unlock(); [659.25,880,1108.7,1318.5].forEach((f,i)=>this.tone(f,{t:i*.06,d:.2,type:'triangle',v:.34})); }
+  fanfare(){
+    this.unlock();
+    [[523.25,0],[659.25,.12],[783.99,.24],[1046.5,.36],[783.99,.54],[1046.5,.66]]
+      .forEach(p=>this.tone(p[0],{t:p[1],d:.22,type:'triangle',v:.36}));
+    [523.25,659.25,783.99,1046.5].forEach(f=>this.tone(f,{t:.84,d:.75,type:'triangle',v:.2}));
+  }
+  toggle(){ this.enabled=!this.enabled; if(this.enabled){ this.unlock(); this.pop(); } return this.enabled; }
+}
+const sfx=new SoundFX();
+try{ sfx.enabled = localStorage.getItem('frac_whole_sound')!=='0'; }catch(e){}
+
+/* ===================== КОНФЕТТИ ===================== */
+class Confetti{
+  constructor(canvas,host){
+    this.cv=canvas; this.ctx=canvas.getContext('2d'); this.host=host;
+    this.parts=[]; this.raf=0; this.on=false; this.last=0; this.t0=0; this.w=0; this.h=0;
+    this._tick=this.tick.bind(this);
+    window.addEventListener('resize',()=>{ if(this.on) this.resize(); });
+  }
+  resize(){
+    const r=this.host.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+    this.w=r.width; this.h=r.height;
+    this.cv.width=Math.round(r.width*dpr); this.cv.height=Math.round(r.height*dpr);
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  start(){
+    this.stop(); this.resize();
+    const colors=['#FF6B6B','#4ECDC4','#FB923C','#4ADE80','#FEF08A','#DDD6FE'];
+    const R=(a,b)=>a+Math.random()*(b-a);
+    this.parts=[];
+    for(let i=0;i<70;i++) this.parts.push({x:R(0,this.w),y:R(-this.h*.6,-20),vx:R(-40,40),vy:R(90,220),rot:R(0,6.3),vr:R(-5,5),s:R(8,15),c:colors[i%6],shape:i%2,ph:R(0,6.3)});
+    for(let i=0;i<60;i++){const left=i%2===0;this.parts.push({x:left?10:this.w-10,y:this.h+10,vx:(left?1:-1)*R(60,330),vy:R(-760,-460),rot:R(0,6.3),vr:R(-7,7),s:R(8,16),c:colors[(i+3)%6],shape:i%2,ph:R(0,6.3)});}
+    this.on=true; this.last=performance.now(); this.t0=this.last;
+    this.raf=requestAnimationFrame(this._tick);
+  }
+  tick(now){
+    if(!this.on) return;
+    const dt=Math.min(.033,(now-this.last)/1000); this.last=now;
+    const g=780, ctx=this.ctx;
+    ctx.clearRect(0,0,this.w,this.h);
+    let alive=0;
+    for(const p of this.parts){
+      p.vy+=g*dt; p.x+=p.vx*dt+Math.sin(now/300+p.ph)*24*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt; p.vx*=.995;
+      if(p.y>this.h+40||p.x<-60||p.x>this.w+60) continue;
+      alive++;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.c; ctx.strokeStyle='#000'; ctx.lineWidth=2;
+      ctx.beginPath();
+      if(p.shape===0) ctx.rect(-p.s/2,-p.s/2,p.s,p.s);
+      else{ ctx.moveTo(0,-p.s/1.6); ctx.lineTo(p.s/1.6,p.s/2); ctx.lineTo(-p.s/1.6,p.s/2); ctx.closePath(); }
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    if(alive===0||now-this.t0>9000){ this.stop(); return; }
+    this.raf=requestAnimationFrame(this._tick);
+  }
+  stop(){ this.on=false; if(this.raf) cancelAnimationFrame(this.raf); this.raf=0; this.ctx.clearRect(0,0,this.w,this.h); }
+}
+
+/* ===================== SVG-ГЕНЕРАТОРЫ ===================== */
+let __uid=0;
+const svgOpen=(w,h)=>'<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true">';
+function svgFrac(cx,y,a,b,s){
+  const w=Math.max(13,s*.85);
+  return '<text x="'+cx+'" y="'+y+'" font-size="'+s+'" text-anchor="middle">'+a+'</text>'+
+    '<line x1="'+(cx-w)+'" y1="'+(y+5)+'" x2="'+(cx+w)+'" y2="'+(y+5)+'" stroke="#000" stroke-width="3"/>'+
+    '<text x="'+cx+'" y="'+(y+5+s)+'" font-size="'+s+'" text-anchor="middle">'+b+'</text>';
+}
+/* Содержимое полоски-модели (без обёртки <svg>) — можно вкладывать в любую сцену через <g transform> */
+function partBarG(o){
+  const d=o.d, n=o.n, x=24, w=292, y=56, h=48, cw=w/d;
+  const id='pb'+(++__uid);
+  const col=o.color||'#FF6B6B', rest=o.rest||'#FFFFFF';
+  const H=o.caption?168:150;
+  let cells='',lines='',vals='';
+  for(let i=0;i<d;i++){
+    const fill=i<n?col:rest;
+    cells+='<rect class="cell" style="animation-delay:'+(i*45)+'ms" x="'+(x+i*cw)+'" y="'+y+'" width="'+cw+'" height="'+h+'" fill="'+fill+'"/>';
+    if(o.cells && o.cells[i]!=null){
+      vals+='<text x="'+(x+(i+.5)*cw)+'" y="'+(y+h/2+6)+'" font-size="'+Math.min(17,cw*.42)+'" text-anchor="middle">'+o.cells[i]+'</text>';
+    }
+  }
+  for(let i=1;i<d;i++) lines+='<line x1="'+(x+i*cw)+'" y1="'+y+'" x2="'+(x+i*cw)+'" y2="'+(y+h)+'" stroke="#000" stroke-width="2.5"/>';
+  const brace=(a,b,yy,dir,label,color)=>{
+    const x1=x+a*cw, x2=x+b*cw, mid=(x1+x2)/2;
+    const ty=dir<0? yy-14 : yy+22;
+    return '<path d="M'+x1+' '+(yy+dir*8)+' L'+x1+' '+yy+' L'+x2+' '+yy+' L'+x2+' '+(yy+dir*8)+'" fill="none" stroke="'+(color||'#000')+'" stroke-width="3" stroke-linejoin="round"/>'+
+      '<text x="'+mid+'" y="'+ty+'" font-size="13.5" text-anchor="middle">'+label+'</text>';
+  };
+  let braces='';
+  if(o.top) braces+=brace(o.top.a,o.top.b,y-10,-1,o.top.label,o.top.color);
+  if(o.bottom) braces+=brace(o.bottom.a,o.bottom.b,y+h+10,1,o.bottom.label,o.bottom.color);
+  return '<rect x="'+(x+4)+'" y="'+(y+4)+'" width="'+w+'" height="'+h+'" rx="8" fill="#000"/>'+
+    '<clipPath id="'+id+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8"/></clipPath>'+
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="#FFF"/>'+
+    '<g clip-path="url(#'+id+')">'+cells+lines+'</g>'+vals+
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="none" stroke="#000" stroke-width="3"/>'+
+    braces+
+    (o.caption?'<text x="170" y="'+(H-8)+'" font-size="12.5" text-anchor="middle">'+o.caption+'</text>':'');
+}
+function partBar(o){
+  const H=o.caption?168:150;
+  return svgOpen(340,H)+partBarG(o)+'</svg>';
+}
+
+/* ===================== ДАННЫЕ ПРАКТИКИ ===================== */
+const F=(a,b)=>'<span class="frac"><span>'+a+'</span><span>'+b+'</span></span>';
+const U=(v,u)=>v+'<span class="unit">'+u+'</span>';
+const TOPIC='Нахождение числа по его части', GRADE=5;
+
+const SVG_Q1=partBar({d:3,n:2,color:'#FF6B6B',
+  top:{a:0,b:2,label:'24 страницы'},bottom:{a:0,b:3,label:'? страниц'},
+  caption:'2/3 книги — это 24 страницы'});
+const SVG_Q2=partBar({d:5,n:3,color:'#4ECDC4',
+  top:{a:0,b:3,label:'18 км пройдено'},bottom:{a:0,b:5,label:'? км весь маршрут'},
+  caption:'3/5 маршрута — это 18 км'});
+const SVG_Q3=svgOpen(340,196)+
+  '<rect x="18" y="8" width="304" height="40" rx="10" fill="#DDD6FE" stroke="#000" stroke-width="3"/>'+
+  '<text x="170" y="34" font-size="14" text-anchor="middle">часть → одна доля → целое</text>'+
+  '<g transform="translate(0,44)">'+
+    partBarG({d:4,n:3,color:'#FB923C',
+      top:{a:0,b:3,label:'известная часть'},
+      bottom:{a:0,b:4,label:'всё число = ?'}})+
+  '</g></svg>';
+const SVG_Q4=partBar({d:6,n:1,color:'#DDD6FE',
+  top:{a:0,b:1,label:'12'},bottom:{a:0,b:6,label:'? всё число'},
+  caption:'одна шестая числа равна 12'});
+const SVG_Q5=partBar({d:8,n:5,color:'#4ADE80',
+  top:{a:0,b:5,label:'15 яблок'},bottom:{a:0,b:8,label:'? яблок весь урожай'},
+  caption:'5/8 урожая — это 15 яблок'});
+const SVG_Q6=partBar({d:7,n:4,color:'#FEF08A',cells:['8','8','8','8','8','8','8'],
+  top:{a:0,b:4,label:'4/7 — это сколько?'},bottom:{a:0,b:7,label:'56 — целое известно!'},
+  caption:'проверка: находим часть от целого'});
+const SVG_Q7=partBar({d:5,n:2,color:'#FF6B6B',
+  top:{a:0,b:2,label:'отрезали 20 см'},bottom:{a:2,b:5,label:'осталось ? см'},
+  caption:'2/5 ленты отрезали — сколько осталось?'});
+const SVG_Q8=partBar({d:10,n:7,color:'#4ECDC4',
+  top:{a:0,b:7,label:'49'},bottom:{a:0,b:10,label:'? всё число'},
+  caption:'7/10 числа равны 49'});
+
+const QUESTIONS=[
+  {cat:'ПОХОЖАЯ ЗАДАЧА',layout:'grid',svg:SVG_Q1,
+   text:'Кирилл прочитал 24 страницы — это '+F(2,3)+' книги. Сколько страниц в книге?',
+   options:[{h:U('36','стр'),ok:1},{h:U('16','стр')},{h:U('48','стр')},{h:U('12','стр')}],ans:'36 страниц',
+   hint:'Сначала одна треть: 24 : 2. Потом вся книга — таких частей 3.',
+   explain:'Одна треть книги: 24 : 2 = 12 страниц. В книге 3 таких части: 12 · 3 = <b>36</b>. Проверка: 36 : 3 · 2 = 24 ✓.'},
+  {cat:'МАРШРУТ',layout:'grid',svg:SVG_Q2,
+   text:'Дрон пролетел 18 км — это '+F(3,5)+' всего маршрута. Какова длина маршрута?',
+   options:[{h:U('30','км'),ok:1},{h:U('6','км')},{h:U('90','км')},{h:U('15','км')}],ans:'30 км',
+   hint:'18 км — это 3 одинаковые части. Найди одну: 18 : 3. Потом умножь на 5.',
+   explain:'Одна пятая маршрута: 18 : 3 = 6 км. Весь маршрут — 5 таких частей: 6 · 5 = <b>30 км</b>. Проверка: 30 : 5 · 3 = 18 ✓.'},
+  {cat:'ПРАВИЛО',layout:'list',svg:SVG_Q3,
+   text:'Как найти число по его части и дроби, которая ей соответствует?',
+   options:[{h:'Часть разделить на числитель и умножить на знаменатель',ok:1},{h:'Часть умножить на числитель и разделить на знаменатель'},{h:'Часть умножить и на числитель, и на знаменатель'},{h:'Часть разделить и на числитель, и на знаменатель'}],
+   ans:'Часть разделить на числитель и умножить на знаменатель',
+   hint:'Деление даёт размер ОДНОЙ доли, умножение собирает все доли целого.',
+   explain:'Делим часть на числитель — узнаём одну долю. Умножаем на знаменатель — собираем целое. Наоборот (умножить на числитель, разделить на знаменатель) находят часть ОТ целого — не перепутай!'},
+  {cat:'ОДНА ДОЛЯ',layout:'grid',svg:SVG_Q4,
+   text:'Одна шестая числа равна 12. Найди это число.',
+   options:[{h:'72',ok:1},{h:'2'},{h:'18'},{h:'6'}],ans:'72',
+   hint:'Числитель равен 1: делить почти нечего — 12 : 1 = 12. Осталось умножить на 6.',
+   explain:'12 : 1 · 6 = <b>72</b>. Когда числитель 1, известная часть — это уже одна доля, просто умножаем её на знаменатель: 12 · 6 = 72.'},
+  {cat:'УРОЖАЙ',layout:'grid',svg:SVG_Q5,
+   text:'В корзине 15 яблок — это '+F(5,8)+' всего урожая. Сколько яблок собрали?',
+   options:[{h:U('24','яб'),ok:1},{h:U('3','яб')},{h:U('120','яб')},{h:U('8','яб')}],ans:'24 яблока',
+   hint:'15 яблок разложи по 5 равным частям: 15 : 5 = 3. Всего частей 8.',
+   explain:'Одна восьмая урожая: 15 : 5 = 3 яблока. Весь урожай: 3 · 8 = <b>24 яблока</b>. Проверка: 24 : 8 · 5 = 15 ✓.'},
+  {cat:'ОБРАТНАЯ ПРОВЕРКА',layout:'grid',svg:SVG_Q6,
+   text:'Целое число равно 56. Сколько составляют его '+F(4,7)+'?',
+   options:[{h:'32',ok:1},{h:'98'},{h:'14'},{h:'8'}],ans:'32',
+   hint:'Здесь наоборот: целое известно. Делим 56 на 7 (одна доля) и берём 4 таких доли.',
+   explain:'Тут целое известно, поэтому идём обратно: 56 : 7 = 8 — одна седьмая, 8 · 4 = <b>32</b>. Именно так проверяют задачи на число по части!'},
+  {cat:'ДВА ДЕЙСТВИЯ',layout:'grid',svg:SVG_Q7,
+   text:'От ленты отрезали 20 см — это '+F(2,5)+' ленты. Сколько сантиметров ленты ОСТАЛОСЬ?',
+   options:[{h:U('30','см'),ok:1},{h:U('50','см')},{h:U('8','см')},{h:U('10','см')}],ans:'30 см',
+   hint:'Сначала найди всю ленту: 20 : 2 · 5. Потом вычти отрезанные 20 см.',
+   explain:'Вся лента: 20 : 2 · 5 = 50 см. Осталось: 50 − 20 = <b>30 см</b>. Можно и короче: осталось 3 части по 10 см — это 30.'},
+  {cat:'ФИНАЛЬНЫЙ БОСС',layout:'grid',svg:SVG_Q8,
+   text:'Найди число, если '+F(7,10)+' его равны 49.',
+   options:[{h:'70',ok:1},{h:'7'},{h:'343'},{h:'42'}],ans:'70',
+   hint:'49 : 7 = 7 — это одна десятая. Целое — десять таких долей.',
+   explain:'Одна десятая числа: 49 : 7 = 7. Всё число: 7 · 10 = <b>70</b>. Проверка: 70 : 10 · 7 = 49 ✓.'}
+];
+QUESTIONS.forEach((q,i)=>q._idx=i);
+const N=QUESTIONS.length;
+const MAX_SCORE=QUESTIONS.reduce((s,_,i)=>s+100*Math.min(i+1,3),0);
+const FIX_PTS=50;
+
+/* ===================== РАЗБОР ЗАДАЧИ ===================== */
+function stepper(label,value,min,max,onChange,color,step){
+  const wrap=document.createElement('div'); wrap.className='stepper';
+  wrap.innerHTML='<span class="st-label">'+label+'</span><div class="st-ctrl">'+
+    '<button class="btn st-btn" aria-label="уменьшить">−</button>'+
+    '<span class="st-val" style="background:'+color+'">'+value+'</span>'+
+    '<button class="btn st-btn" aria-label="увеличить">+</button></div>';
+  const val=wrap.querySelector('.st-val'), btns=wrap.querySelectorAll('.st-btn');
+  let v=value, mn=min, mx=max, st=step||1;
+  const clamp=n=>{
+    n=Math.round(n/st)*st;
+    return Math.max(mn,Math.min(mx,n));
+  };
+  const api={
+    el:wrap,
+    getValue:()=>v,
+    setValue:nv=>{ v=clamp(nv); val.textContent=v; onChange(v); },
+    setMax:m=>{ mx=m; if(v>mx){ v=clamp(mx); val.textContent=v; } },
+    setMin:m=>{ mn=m; if(v<mn){ v=clamp(mn); val.textContent=v; } },
+    setStep:s=>{ st=s; }
+  };
+  btns[0].addEventListener('click',()=>api.setValue(v-st));
+  btns[1].addEventListener('click',()=>api.setValue(v+st));
+  return api;
+}
+const CALC=(txt,cls)=>'<div class="calc-line '+(cls||'')+'">'+txt+'</div>';
+
+const LESSON=[
+  {
+    chip:'ШАГ 1 · ЧТО ИЗВЕСТНО', title:'Часть известна, целое — секрет',
+    text:'В задаче дано <b>36 страниц</b> — но это не вся книга! Это только <b>3/4</b> книги. Значит, книга больше 36 страниц, и её нужно найти.',
+    rule:'Ищем ЦЕЛОЕ по его ЧАСТИ: часть маленькая, целое большое — ответ должен получиться больше 36.',
+    demo:'📐 СХЕМА УСЛОВИЯ', badge:'что дано',
+    build(svg,calc,note,ctrls){
+      svg.innerHTML=partBar({d:4,n:3,color:'#FF6B6B',
+        top:{a:0,b:3,label:'36 страниц — это 3/4'},
+        bottom:{a:0,b:4,label:'? страниц — вся книга'},
+        caption:'закрашено 3 части из 4'});
+      calc.innerHTML='<div class="calc-hidden">36 = '+F(3,4)+' от ?</div>';
+      note.className='demo-note';
+      note.innerHTML='Белая часть на схеме — непрочитанные страницы. Мы их пока не знаем, но сейчас найдём всю книгу!';
+    }
+  },
+  {
+    chip:'ШАГ 2 · СМЫСЛ ДРОБИ', title:'Что говорит дробь 3/4',
+    text:'Знаменатель <b>4</b> говорит: всю книгу разделили на <b>4 равные части</b>. Числитель <b>3</b> говорит: взяли <b>3 такие части</b> — и они вместе дают 36 страниц.',
+    rule:'Все части РАВНЫЕ. Узнаем размер одной части — узнаем и всю книгу.',
+    demo:'🧩 ДЕЛИМ НА РАВНЫЕ ЧАСТИ', badge:'4 одинаковые доли',
+    build(svg,calc,note,ctrls){
+      svg.innerHTML=partBar({d:4,n:3,color:'#FF6B6B',cells:['?','?','?','?'],
+        top:{a:0,b:3,label:'вместе 36 страниц'},
+        bottom:{a:0,b:4,label:'4 равные части'},
+        caption:'каждая часть — одинаковая'});
+      calc.innerHTML=CALC('3 части = 36 страниц','lav');
+      note.className='demo-note';
+      note.innerHTML='Раз три одинаковые части дают 36 страниц, то одна часть — втрое меньше. Осталось поделить!';
+    }
+  },
+  {
+    chip:'ШАГ 3 · ОДНА ЧАСТЬ', title:'Делим часть на числитель',
+    text:'Три одинаковые части вместе — 36 страниц. Чтобы найти <b>одну</b> часть, делим известную часть на <b>числитель</b>: 36 : 3.',
+    rule:'',
+    demo:'🔎 ИЩЕМ ОДНУ ЧАСТЬ', badge:'нажми и увидишь',
+    build(svg,calc,note,ctrls){
+      let open=false;
+      const btn=document.createElement('button');
+      btn.className='btn reveal-btn';
+      const draw=()=>{
+        svg.innerHTML=partBar({d:4,n:3,color:'#FF6B6B',
+          cells:open?['12','12','12','?']:null,
+          top:{a:0,b:3,label:'36 страниц'},
+          bottom:{a:0,b:1,label:open?'одна часть = 12':'одна часть = ?'},
+          caption:open?'36 : 3 = 12 страниц в одной части':'сколько страниц в одной части?'});
+        calc.innerHTML=open?CALC('36 : 3 = <b>12</b> страниц'):'<div class="calc-hidden">36 : 3 = ?</div>';
+        note.className='demo-note'+(open?' good':'');
+        note.innerHTML=open
+          ? 'Одна четвёртая книги — <b>12 страниц</b>. Это ключ ко всей задаче: размер одной доли найден!'
+          : 'Подумай: если 3 одинаковые части дают 36, то одна часть — это 36 разделить на 3. Нажми кнопку!';
+        btn.textContent=open?'✅ ШАГ ОТКРЫТ':'🔍 ПОКАЗАТЬ ВЫЧИСЛЕНИЕ';
+        btn.classList.toggle('done',open);
+      };
+      btn.addEventListener('click',()=>{ open=!open; if(open){sfx.reveal();haptic.ok();}else{sfx.pop();haptic.tap();} draw(); });
+      ctrls.append(btn);
+      draw();
+    }
+  },
+  {
+    chip:'ШАГ 4 · СОБИРАЕМ ЦЕЛОЕ', title:'Умножаем на знаменатель',
+    text:'В книге <b>4</b> таких части, а каждая — по 12 страниц. Значит, вся книга: 12 · 4. Это и есть умножение на <b>знаменатель</b>.',
+    rule:'',
+    demo:'🏗️ СОБИРАЕМ КНИГУ', badge:'последний шаг',
+    build(svg,calc,note,ctrls){
+      let open=false;
+      const btn=document.createElement('button');
+      btn.className='btn reveal-btn';
+      const draw=()=>{
+        svg.innerHTML=partBar({d:4,n:open?4:3,color:open?'#4ADE80':'#FF6B6B',
+          cells:open?['12','12','12','12']:['12','12','12','?'],
+          top:{a:0,b:4,label:open?'вся книга = 48 страниц':'4 части по 12 страниц'},
+          bottom:{a:0,b:4,label:open?'ОТВЕТ: 48 страниц':'? страниц'},
+          caption:open?'12 · 4 = 48 страниц':'умножаем одну часть на 4'});
+        calc.innerHTML=open?CALC('12 · 4 = <b>48</b> страниц','mint'):'<div class="calc-hidden">12 · 4 = ?</div>';
+        note.className='demo-note'+(open?' good':'');
+        note.innerHTML=open
+          ? 'Ответ найден: в книге <b>48 страниц</b>. Он больше 36 — как и должно быть, ведь целое больше своей части!'
+          : 'Одна часть — 12 страниц, а частей всего 4. Умножаем и получаем целое. Жми!';
+        btn.textContent=open?'✅ ОТВЕТ: 48 СТРАНИЦ':'🔍 СОБРАТЬ ЦЕЛОЕ';
+        btn.classList.toggle('done',open);
+      };
+      btn.addEventListener('click',()=>{ open=!open; if(open){sfx.reveal();haptic.ok();}else{sfx.pop();haptic.tap();} draw(); });
+      ctrls.append(btn);
+      draw();
+    }
+  },
+  {
+    chip:'ШАГ 5 · ПРОВЕРКА', title:'Идём в обратную сторону',
+    text:'Проверим себя: найдём <b>3/4 от 48</b>. Если получится 36 — задача решена верно. Делим целое на знаменатель и умножаем на числитель.',
+    rule:'Проверка всегда обратная: целое : знаменатель · числитель = наша часть.',
+    demo:'✔️ ПРОВЕРЯЕМ ОТВЕТ', badge:'обратный ход',
+    build(svg,calc,note,ctrls){
+      let open=false;
+      const btn=document.createElement('button');
+      btn.className='btn reveal-btn';
+      const draw=()=>{
+        svg.innerHTML=partBar({d:4,n:3,color:'#FEF08A',cells:['12','12','12','12'],
+          top:{a:0,b:3,label:open?'36 — сошлось! ✓':'3/4 от 48 = ?'},
+          bottom:{a:0,b:4,label:'48 страниц — целое'},
+          caption:open?'48 : 4 · 3 = 36 ✓':'найдём 3/4 от 48'});
+        calc.innerHTML=open?CALC('48 : 4 · 3 = <b>36</b> ✓','mint'):'<div class="calc-hidden">48 : 4 · 3 = ?</div>';
+        note.className='demo-note'+(open?' good':'');
+        note.innerHTML=open
+          ? 'Получилось ровно 36 — как в условии! Значит, ответ <b>48 страниц</b> верный. Так проверяют любую такую задачу.'
+          : 'Целое 48 делим на 4 (одна часть) и берём 3 части. Должно получиться 36 из условия.';
+        btn.textContent=open?'✅ ПРОВЕРКА ПРОЙДЕНА':'🔍 ПРОВЕРИТЬ';
+        btn.classList.toggle('done',open);
+      };
+      btn.addEventListener('click',()=>{ open=!open; if(open){sfx.reveal();haptic.ok();}else{sfx.pop();haptic.tap();} draw(); });
+      ctrls.append(btn);
+      draw();
+    }
+  },
+  {
+    chip:'ШАГ 6 · ПРАВИЛО', title:'Правило и тренажёр',
+    text:'Чтобы найти число по его части и дроби, надо эту часть <b>разделить на числитель</b> и <b>умножить на знаменатель</b>. Покрути числа — схема и решение пересчитаются сами!',
+    rule:'ЧИСЛО = ЧАСТЬ : ЧИСЛИТЕЛЬ · ЗНАМЕНАТЕЛЬ',
+    demo:'🎛️ ТРЕНАЖЁР', badge:'свои числа',
+    build(svg,calc,note,ctrls){
+      let d=4,n=3,P=36;
+      const draw=()=>{
+        const one=P/n, whole=one*d;
+        const cells=[]; for(let i=0;i<d;i++) cells.push(one);
+        svg.innerHTML=partBar({d:d,n:n,color:'#4ECDC4',cells:cells,
+          top:{a:0,b:n,label:P+' — известная часть'},
+          bottom:{a:0,b:d,label:whole+' — всё число'},
+          caption:n+'/'+d+' числа равны '+P});
+        calc.innerHTML=CALC(P+' : '+n+' · '+d+' = <b>'+whole+'</b>');
+        note.className='demo-note good';
+        note.innerHTML='Одна доля: '+P+' : '+n+' = <b>'+one+'</b>. Всего долей '+d+', значит целое: '+one+' · '+d+' = <b>'+whole+'</b>. Проверка: '+whole+' : '+d+' · '+n+' = '+P+' ✓.';
+      };
+      const sD=stepper('Знаменатель · всего долей',d,2,8,v=>{
+        d=v; sN.setMax(d-1); if(n>d-1) sN.setValue(d-1);
+        sP.setStep(n); sP.setMin(n); sP.setMax(n*12); sP.setValue(Math.min(n*12,Math.max(n,Math.round(P/n)*n)));
+        draw();
+      },'#4ECDC4');
+      const sN=stepper('Числитель · взяли долей',n,1,d-1,v=>{
+        n=v; sP.setStep(n); sP.setMin(n); sP.setMax(n*12); sP.setValue(Math.min(n*12,Math.max(n,Math.round(P/n)*n)));
+        draw();
+      },'#FF6B6B');
+      const sP=stepper('Известная часть',P,n,n*12,v=>{P=v;draw();},'#FEF08A',n);
+      ctrls.append(sD.el,sN.el,sP.el);
+      const go=document.createElement('button');
+      go.className='btn reveal-btn done';
+      go.textContent='✏️ ПОНЯТНО — К ПРАКТИКЕ!';
+      go.addEventListener('click',()=>{ lessonNext(); });
+      ctrls.append(go);
+      draw();
+    }
+  }
+];
+
+/* ===================== СОСТОЯНИЕ ===================== */
+const GOOD_TITLES=['ВЕРНО! 🎯','ТОЧНО В ЦЕЛЬ! 🏹','КРАСАВЧИК! 💪','МОЗГ-ШТУРМ! 🧠'];
+const BAD_TITLES=['ПОЧТИ! 🙈','УПС, МИМО! 🌀','НЕ БЕДА! 🛠️'];
+const FIX_GOOD=['ИСПРАВЛЕНО! ✅','ОШИБКА ПОБЕЖДЕНА! 💪','БЫЛО — СПЛЫЛО! 🧽'];
+const FIX_BAD=['ЕЩЁ КРУГ! 🔁','ПОКА НЕ ВЫШЛО 🌀'];
+const LETTERS=['А','Б','В','Г'];
+const REDUCED=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DESKTOP=window.matchMedia&&window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+let state='splash', mode='main';
+let deck=QUESTIONS.slice();
+let qi=0,score=0,streak=0,maxStreak=0,correctCount=0;
+let locked=false,sheetOpen=false;
+let answersLog=new Array(N).fill(null);
+let lastInfo={ok:false,pts:0,mult:1,lost:0};
+let mistakes=[],mistakeTotal=0,fixedTotal=0;
+let fixQueue=[],fixTotal=0,fixDone=0;
+let lessonStep=0,lessonDone=false;
+let toastTimer=0;
+
+/* ===================== DOM ===================== */
+const $=id=>document.getElementById(id);
+const app=$('app');
+const screens={splash:$('screen-splash'),lesson:$('screen-lesson'),game:$('screen-game'),final:$('screen-final')};
+const answersEl=$('answers'),qcard=$('qcard'),qMeta=$('qMeta'),qText=$('qText'),qSvg=$('qSvg'),
+      segsEl=$('segs'),qCount=$('qCount'),hudScore=$('hudScore'),hudTitle=$('hudTitle'),
+      comboBadge=$('comboBadge'),fixChip=$('fixChip'),hintBtn=$('hintBtn'),hintBox=$('hintBox'),exitFixBtn=$('exitFixBtn'),
+      scrim=$('scrim'),sheet=$('sheet'),sheetHead=$('sheetHead'),sheetTitle=$('sheetTitle'),sheetPts=$('sheetPts'),
+      sheetCorrectRow=$('sheetCorrectRow'),sheetCorrectVal=$('sheetCorrectVal'),sheetLabel=$('sheetLabel'),
+      sheetExplain=$('sheetExplain'),nextBtn=$('nextBtn'),
+      replayBtn=$('replayBtn'),sendBtn=$('sendBtn'),fixBtn=$('fixBtn'),lessonAgainBtn=$('lessonAgainBtn'),
+      finalTitle=$('finalTitle'),finalQuip=$('finalQuip'),finalScore=$('finalScore'),finalMax=$('finalMax'),
+      statAcc=$('statAcc'),statCombo=$('statCombo'),statCorrect=$('statCorrect'),statCorrectLabel=$('statCorrectLabel'),
+      fixBanner=$('fixBanner'),trophyWrap=$('trophyWrap'),toastEl=$('toast'),lessonBadge=$('lessonBadge'),
+      lessonSegs=$('lessonSegs'),lessonStepChip=$('lessonStepChip'),lessonTitle=$('lessonTitle'),
+      theoryCard=$('theoryCard'),theoryChip=$('theoryChip'),theoryTitle=$('theoryTitle'),theoryText=$('theoryText'),
+      ruleChip=$('ruleChip'),demoTitle=$('demoTitle'),demoBadge=$('demoBadge'),demoSvg=$('demoSvg'),
+      demoCalc=$('demoCalc'),demoNote=$('demoNote'),demoCtrls=$('demoCtrls'),lessonScroll=$('lessonScroll'),
+      lessonBackBtn=$('lessonBackBtn'),lessonNextBtn=$('lessonNextBtn'),lessonExitBtn=$('lessonExitBtn');
+const soundBtns=[$('soundBtnSplash'),$('soundBtnLesson'),$('soundBtnGame'),$('soundBtnFinal')];
+const confetti=new Confetti($('confetti'),app);
+const SEND_LABEL='ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩';
+
+const HERO=svgOpen(340,208)+
+  '<rect x="20" y="4" width="300" height="28" rx="10" fill="#FEF08A" stroke="#000" stroke-width="3"/>'+
+  '<text x="170" y="23" font-size="12.5" text-anchor="middle">часть : числитель · знаменатель</text>'+
+  '<g transform="translate(0,44)">'+
+    partBarG({d:4,n:3,color:'#FF6B6B',cells:['12','12','12','?'],
+      top:{a:0,b:3,label:'36 страниц'},
+      bottom:{a:0,b:4,label:'48 страниц — вся книга'}})+
+  '</g>'+
+  '<path d="M30 186 v14 M23 193 h14" stroke="#FB923C" stroke-width="3" stroke-linecap="round"/>'+
+  '<polygon points="310,185 313,193 321,193 315,198 317,206 310,201 303,206 305,198 299,193 307,193" fill="#FF6B6B" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>'+
+  '<text x="170" y="200" font-size="14" text-anchor="middle">36 : 3 · 4 = 48</text></svg>';
+$('heroSvg').innerHTML=HERO;
+
+/* ===================== УТИЛИТЫ ===================== */
+function shuffle(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function showScreen(name){state=name;for(const k in screens)screens[k].classList.toggle('active',k===name);}
+function toast(msg,dur){clearTimeout(toastTimer);toastEl.textContent=msg;toastEl.classList.add('show');toastTimer=setTimeout(()=>toastEl.classList.remove('show'),dur||2400);}
+function updateSoundIcons(){const icon=sfx.enabled?'🔊':'🔇';soundBtns.forEach(b=>{b.textContent=icon;b.setAttribute('aria-pressed',String(sfx.enabled));});}
+function toggleSound(){const on=sfx.toggle();try{localStorage.setItem('frac_whole_sound',on?'1':'0');}catch(e){}updateSoundIcons();haptic.tap();toast(on?'Звук включён 🔊':'Звук выключен 🔇',1400);}
+function updateScore(){hudScore.textContent='⭐ '+score;hudScore.classList.remove('bump');void hudScore.offsetWidth;hudScore.classList.add('bump');}
+function updateCombo(){if(mode==='main'&&streak>=2){comboBadge.hidden=false;comboBadge.textContent='ОГОНЬ! x'+Math.min(streak,3)+' 🔥';}else comboBadge.hidden=true;}
+function floatPts(text){const el=document.createElement('span');el.className='float-pts';el.textContent=text;screens.game.appendChild(el);setTimeout(()=>el.remove(),850);}
+function jolt(){if(REDUCED)return;app.classList.remove('jolt');void app.offsetWidth;app.classList.add('jolt');setTimeout(()=>app.classList.remove('jolt'),350);}
+
+/* ===================== РАЗБОР ===================== */
+function renderLesson(){
+  const st=LESSON[lessonStep];
+  lessonTitle.textContent='🔍 РАЗБОР · ШАГ '+(lessonStep+1)+'/'+LESSON.length;
+  lessonStepChip.textContent=(lessonStep+1)+'/'+LESSON.length;
+  lessonSegs.innerHTML='';
+  for(let i=0;i<LESSON.length;i++){const s=document.createElement('span');s.className='seg'+(i<lessonStep?' ok':i===lessonStep?' cur':'');lessonSegs.appendChild(s);}
+  theoryChip.textContent=st.chip;
+  theoryTitle.textContent=st.title;
+  theoryText.innerHTML=st.text;
+  if(st.rule){ruleChip.hidden=false;ruleChip.innerHTML='📌 '+st.rule;}else ruleChip.hidden=true;
+  demoTitle.textContent=st.demo;
+  demoBadge.textContent=st.badge;
+  demoSvg.innerHTML='';demoCalc.innerHTML='';demoCtrls.innerHTML='';demoNote.innerHTML='';demoNote.className='demo-note';
+  st.build(demoSvg,demoCalc,demoNote,demoCtrls);
+  theoryCard.classList.remove('enter');void theoryCard.offsetWidth;theoryCard.classList.add('enter');
+  lessonBackBtn.textContent=lessonStep===0?'◀ МЕНЮ':'◀ НАЗАД';
+  lessonNextBtn.textContent=lessonStep===LESSON.length-1?'К ПРАКТИКЕ! 🚀':'ДАЛЬШЕ ➔';
+  lessonNextBtn.classList.toggle('finish',lessonStep===LESSON.length-1);
+  lessonScroll.scrollTop=0;
+}
+function openLesson(){confetti.stop();lessonStep=0;showScreen('lesson');renderLesson();}
+function lessonNext(){
+  if(state!=='lesson')return;
+  if(lessonStep<LESSON.length-1){lessonStep++;renderLesson();}
+  else{lessonDone=true;haptic.ok();sfx.fix();toast('Разбор пройден! Теперь сам 🚀');initGame(true);}
+}
+function lessonBack(){if(lessonStep===0)showScreen('splash');else{lessonStep--;renderLesson();}}
+
+/* ===================== ПРАКТИКА ===================== */
+function renderProgress(){
+  segsEl.innerHTML='';
+  if(mode==='fix'){
+    for(let i=0;i<fixTotal;i++){const s=document.createElement('span');s.className='seg'+(i<fixDone?' ok':i===fixDone?' cur':'');segsEl.appendChild(s);}
+    qCount.textContent=Math.min(fixDone+1,fixTotal)+'/'+fixTotal;
+    fixChip.textContent='✅ '+fixDone+'/'+fixTotal;
+  }else{
+    for(let i=0;i<N;i++){const s=document.createElement('span');s.className='seg'+(answersLog[i]==='ok'?' ok':answersLog[i]==='bad'?' bad':i===qi?' cur':'');segsEl.appendChild(s);}
+    qCount.textContent=(qi+1)+'/'+N;
+  }
+}
+function initGame(firstPlay){
+  confetti.stop();mode='main';
+  deck=firstPlay?QUESTIONS.slice():shuffle(QUESTIONS);
+  qi=0;score=0;streak=0;maxStreak=0;correctCount=0;
+  answersLog=new Array(N).fill(null);
+  mistakes=[];mistakeTotal=0;fixedTotal=0;fixQueue=[];fixTotal=0;fixDone=0;
+  sheetOpen=false;sheet.classList.remove('open');scrim.classList.remove('open');
+  hudScore.textContent='⭐ 0';
+  sendBtn.disabled=false;sendBtn.classList.remove('sent');sendBtn.textContent=SEND_LABEL;
+  showScreen('game');renderQuestion();
+}
+function currentQ(){return mode==='fix'?QUESTIONS[fixQueue[0].idx]:deck[qi];}
+function renderQuestion(){
+  const q=currentQ();locked=false;
+  hudTitle.textContent=mode==='fix'?'🛠️ РАЗБОР ОШИБОК':'✏️ ПРАКТИКА · ЧИСЛО ПО ЧАСТИ';
+  exitFixBtn.hidden=mode!=='fix';fixChip.hidden=mode!=='fix';
+  let meta='';
+  if(mode==='fix')meta+='<span class="chip orange">🛠️ ОШИБКА '+Math.min(fixDone+1,fixTotal)+'/'+fixTotal+'</span><span class="chip bad prev-wrong">✗ было: '+fixQueue[0].wrong+'</span>';
+  else meta+='<span class="chip">ЗАДАЧА '+(qi+1)+'/'+N+'</span>';
+  meta+='<span class="chip lav">'+q.cat+'</span>';
+  qMeta.innerHTML=meta;qText.innerHTML=q.text;
+  hintBtn.hidden=mode!=='fix';hintBtn.setAttribute('aria-expanded','false');hintBtn.textContent='💡 ПОДСКАЗКА';
+  hintBox.hidden=true;hintBox.textContent=q.hint;
+  if(q.svg){qSvg.hidden=false;qSvg.innerHTML=q.svg;}else{qSvg.hidden=true;qSvg.innerHTML='';}
+  answersEl.className='answers'+(q.layout==='list'?' single':'');answersEl.innerHTML='';
+  shuffle(q.options).forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='btn ans';b.innerHTML=opt.h;b.dataset.ok=opt.ok?'1':'0';
+    if(q.layout==='list')b.dataset.letter=LETTERS[i];
+    b.addEventListener('click',()=>onAnswer(b));answersEl.appendChild(b);
+  });
+  qcard.classList.remove('enter');void qcard.offsetWidth;qcard.classList.add('enter');
+  renderProgress();updateCombo();
+  const qw=screens.game.querySelector('.qwrap');if(qw)qw.scrollTop=0;
+  if(DESKTOP&&answersEl.firstChild)answersEl.firstChild.focus({preventScroll:true});
+}
+function onAnswer(btn){
+  if(locked||state!=='game')return;
+  locked=true;answersEl.classList.add('locked');
+  const ok=btn.dataset.ok==='1';
+  Array.prototype.forEach.call(answersEl.children,b=>{
+    b.disabled=true;
+    if(b.dataset.ok==='1')b.classList.add('correct');
+    else if(b===btn)b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  if(mode==='fix'){
+    const item=fixQueue[0];
+    if(ok){
+      fixQueue.shift();mistakes=mistakes.filter(m=>m.idx!==item.idx);fixedTotal++;fixDone++;score+=FIX_PTS;
+      lastInfo={ok:true,pts:FIX_PTS,mult:1,lost:0};haptic.ok();sfx.fix();floatPts('+'+FIX_PTS+' 🛠️');
+    }else{
+      item.wrong=btn.innerHTML;fixQueue.push(fixQueue.shift());
+      lastInfo={ok:false,pts:0,mult:1,lost:0};haptic.err();sfx.wrong();jolt();
+    }
+  }else{
+    const lost=streak;
+    if(ok){
+      streak++;maxStreak=Math.max(maxStreak,streak);
+      const mult=Math.min(streak,3),pts=100*mult;
+      score+=pts;correctCount++;answersLog[qi]='ok';
+      lastInfo={ok:true,pts,mult,lost:0};haptic.ok();sfx.correct();if(mult>=2)sfx.combo();
+      floatPts('+'+pts+(mult>1?' 🔥':' ⭐'));
+    }else{
+      streak=0;answersLog[qi]='bad';
+      mistakes.push({idx:deck[qi]._idx,wrong:btn.innerHTML});mistakeTotal++;
+      lastInfo={ok:false,pts:0,mult:1,lost};haptic.err();sfx.wrong();jolt();
+    }
+  }
+  updateScore();updateCombo();renderProgress();
+  setTimeout(openSheet,480);
+}
+function openSheet(){
+  if(state!=='game')return;
+  const q=currentQ(),info=lastInfo;
+  sheetHead.className='sheet-head '+(info.ok?'good':'bad');
+  if(mode==='fix'){
+    sheetTitle.textContent=info.ok?FIX_GOOD[Math.floor(Math.random()*FIX_GOOD.length)]:FIX_BAD[Math.floor(Math.random()*FIX_BAD.length)];
+    sheetLabel.textContent='🛠️ РАЗБОР ОШИБКИ';
+    sheetPts.textContent=info.ok?'+'+FIX_PTS+' ⭐ · ошибка исправлена!':'+0 ⭐ · задача вернётся ещё раз';
+    sheetPts.className='chip sheet-pts '+(info.ok?'mint':'');
+    sheetExplain.innerHTML=q.explain+(info.ok?'':'<br><b>Эта задача вернётся ещё раз — ты справишься! 💪</b>');
+    nextBtn.textContent=fixQueue.length===0?'К РЕЗУЛЬТАТАМ 🏁':'ДАЛЬШЕ ➔';
+  }else{
+    sheetTitle.textContent=info.ok?GOOD_TITLES[Math.floor(Math.random()*GOOD_TITLES.length)]:BAD_TITLES[Math.floor(Math.random()*BAD_TITLES.length)];
+    sheetLabel.textContent='🚀 РАЗБОР ПОЛЁТОВ';
+    sheetPts.textContent=info.ok?'+'+info.pts+' ⭐'+(info.mult>1?' · комбо x'+info.mult+' 🔥':''):'+0 ⭐'+(info.lost>=2?' · серия сгорела 💨':'')+' · задача уйдёт в разбор 🛠️';
+    sheetPts.className='chip sheet-pts '+(info.ok?(info.mult>1?'orange':'yellow'):'');
+    sheetExplain.innerHTML=q.explain;
+    nextBtn.textContent=qi===N-1?'К ФИНАЛУ 🏁':'ДАЛЬШЕ ➔';
+  }
+  if(info.ok)sheetCorrectRow.hidden=true;
+  else{sheetCorrectRow.hidden=false;sheetCorrectVal.innerHTML=q.ans;}
+  sheet.classList.add('open');scrim.classList.add('open');sheetOpen=true;
+  setTimeout(()=>nextBtn.focus({preventScroll:true}),360);
+}
+function next(){
+  if(!sheetOpen)return;
+  sheetOpen=false;sheet.classList.remove('open');scrim.classList.remove('open');
+  if(mode==='fix'){
+    if(fixQueue.length===0)setTimeout(()=>showFinal(true),240);
+    else setTimeout(renderQuestion,170);
+  }else{
+    qi++;
+    if(qi>=N)setTimeout(()=>showFinal(false),240);
+    else setTimeout(renderQuestion,170);
+  }
+}
+function startFix(){
+  if(mistakes.length===0)return;
+  confetti.stop();mode='fix';
+  fixQueue=mistakes.map(m=>({idx:m.idx,wrong:m.wrong}));
+  fixTotal=fixQueue.length;fixDone=0;sheetOpen=false;
+  showScreen('game');renderQuestion();
+  toast('Исправь ошибки — и они превратятся в очки! 🛠️');
+}
+function exitFix(){mode='main';showFinal(false);toast('Вернёмся к ошибкам позже 🛠️');}
+function countUp(el,to,dur){
+  const start=performance.now();
+  function step(t){const p=Math.min(1,(t-start)/dur);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+function showFinal(celebrateFix){
+  showScreen('final');
+  const remaining=mistakes.length,allFixed=mistakeTotal>0&&remaining===0;
+  const acc=Math.round(correctCount/N*100);
+  let title,quip;
+  if(allFixed){title='Укротитель ошибок 🛠️';quip='Ты вернулся к своим ошибкам и победил их все — вот это характер чемпиона!';}
+  else if(correctCount===N){title='Повелитель целого 👑';quip='Идеально! Все 8 задач решены. Из любой части ты достанешь целое!';}
+  else if(correctCount>=6){title='Математический ниндзя 🥷';quip='Мощно! Разбери оставшиеся ошибки — и корона Повелителя целого твоя.';}
+  else if(correctCount>=4){title='Искатель целого 🔎';quip='Хороший разгон! Загляни в «Работу над ошибками»: там подсказки и второй шанс.';}
+  else{title='Новичок-исследователь 🌱';quip='Отличное начало! Пройди разбор ещё раз: часть : числитель · знаменатель.';}
+  finalTitle.textContent=title;finalQuip.textContent=quip;finalMax.textContent='/ '+MAX_SCORE;
+  lessonBadge.hidden=!lessonDone;
+  statAcc.textContent=acc+'%';
+  statCombo.textContent='x'+Math.max(1,Math.min(maxStreak,3))+(maxStreak>=2?' 🔥':'');
+  if(mistakeTotal>0){statCorrect.textContent=fixedTotal+'/'+mistakeTotal;statCorrectLabel.textContent='ИСПРАВЛЕНО';}
+  else{statCorrect.textContent=correctCount+'/'+N;statCorrectLabel.textContent='ВЕРНЫХ';}
+  if(remaining>0){fixBtn.hidden=false;fixBtn.textContent=(fixedTotal>0?'ДОИСПРАВИТЬ ОШИБКИ 🛠️ · ':'РАБОТА НАД ОШИБКАМИ 🛠️ · ')+remaining;}
+  else fixBtn.hidden=true;
+  if(allFixed){fixBanner.hidden=false;fixBanner.textContent='🛠️ Все '+mistakeTotal+' ошибок исправлены — красавчик!';}
+  else if(mistakeTotal===0){fixBanner.hidden=false;fixBanner.textContent='✨ Ни одной ошибки — идеальная практика!';}
+  else fixBanner.hidden=true;
+  sendBtn.disabled=false;sendBtn.classList.remove('sent');sendBtn.textContent=SEND_LABEL;
+  countUp(finalScore,score,800);
+  trophyWrap.classList.remove('pop');void trophyWrap.offsetWidth;trophyWrap.classList.add('pop');
+  sfx.fanfare();haptic.ok();
+  if(celebrateFix)toast('Все ошибки исправлены! 🎉');
+  if((score>MAX_SCORE*.5||celebrateFix||allFixed)&&!REDUCED)confetti.start();
+}
+function sendResult(){
+  const payload=JSON.stringify({score,maxScore:MAX_SCORE,topic:TOPIC,grade:GRADE,mistakes:mistakeTotal,fixed:fixedTotal,lesson:lessonDone});
+  try{
+    if(tg&&typeof tg.sendData==='function'){
+      tg.sendData(payload);sendBtn.disabled=true;sendBtn.classList.add('sent');sendBtn.textContent='ОТПРАВЛЕНО ✅';
+      haptic.ok();toast('Результат отправлен боту! 📨');
+    }else toast('Демо-режим: открой квиз через бота 🤖');
+  }catch(e){toast('Не получилось отправить 😔 Запусти квиз из бота');}
+}
+
+/* ===================== СОБЫТИЯ ===================== */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b||b.disabled)return;
+  if(b.classList.contains('ans')||b.classList.contains('sound-btn')||b.classList.contains('reveal-btn'))return;
+  haptic.tap();sfx.pop();
+});
+soundBtns.forEach(b=>b.addEventListener('click',toggleSound));
+$('lessonStartBtn').addEventListener('click',()=>{sfx.unlock();openLesson();});
+$('skipBtn').addEventListener('click',()=>{sfx.unlock();initGame(true);});
+lessonNextBtn.addEventListener('click',lessonNext);
+lessonBackBtn.addEventListener('click',lessonBack);
+lessonExitBtn.addEventListener('click',()=>showScreen('splash'));
+nextBtn.addEventListener('click',next);
+replayBtn.addEventListener('click',()=>initGame(false));
+fixBtn.addEventListener('click',startFix);
+exitFixBtn.addEventListener('click',exitFix);
+sendBtn.addEventListener('click',sendResult);
+lessonAgainBtn.addEventListener('click',openLesson);
+hintBtn.addEventListener('click',()=>{
+  const open=hintBox.hidden;hintBox.hidden=!open;
+  hintBtn.setAttribute('aria-expanded',String(open));
+  hintBtn.textContent=open?'💡 СПРЯТАТЬ ПОДСКАЗКУ':'💡 ПОДСКАЗКА';
+});
+document.addEventListener('keydown',e=>{
+  if(state==='game'&&!locked&&!sheetOpen&&['1','2','3','4'].indexOf(e.key)!==-1){
+    const b=answersEl.children[+e.key-1];if(b)b.click();
+  }
+});
+
+/* ===================== СТАРТ ===================== */
+updateSoundIcons();
+showScreen('splash');
+</script>
+</body>
+</html>
