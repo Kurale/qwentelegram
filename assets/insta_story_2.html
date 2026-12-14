@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>
+  /* Сторис 2: «Как начать?» — шаги + CTA, 1080x1920.
+     Ключевой контент в зоне y≈260..1660. */
+  :root{
+    --cream:#FFFDF7; --ink:#000; --white:#FFF;
+    --yellow:#FEF08A; --mint:#A7F3D0; --lav:#DDD6FE;
+    --red:#FF6B6B; --cyan:#4ECDC4; --orange:#FB923C;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden}
+  body{
+    position:relative;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);
+    background:var(--cream);
+    background-image:
+      linear-gradient(rgba(0,0,0,.07) 2px,transparent 2px),
+      linear-gradient(90deg,rgba(0,0,0,.07) 2px,transparent 2px);
+    background-size:44px 44px;
+  }
+  .blob{position:absolute;border-radius:50%}
+  .blob.b1{width:620px;height:620px;right:-220px;top:-180px;background:var(--mint);opacity:.5}
+  .blob.b2{width:560px;height:560px;left:-240px;bottom:-200px;background:var(--yellow);opacity:.5}
+
+  .badge{
+    position:absolute;left:84px;top:300px;display:inline-flex;align-items:center;gap:12px;
+    background:var(--lav);border:4px solid var(--ink);border-radius:16px;
+    box-shadow:8px 8px 0 var(--ink);padding:10px 22px;
+    font-size:32px;font-weight:800;letter-spacing:.5px;transform:rotate(-1.5deg);
+  }
+  .title-wrap{position:absolute;left:84px;top:440px;transform:rotate(-2deg)}
+  .title{
+    display:inline-block;background:var(--yellow);border:6px solid var(--ink);
+    border-radius:28px;box-shadow:14px 14px 0 var(--ink);
+    padding:16px 44px 26px;font-size:110px;font-weight:900;letter-spacing:-2px;line-height:1;
+  }
+
+  .step{position:absolute;left:84px;width:840px;display:flex;align-items:center;gap:26px;
+    background:var(--white);border:5px solid var(--ink);border-radius:24px;
+    box-shadow:12px 12px 0 var(--ink);padding:28px 32px;}
+  .step .num{
+    flex:0 0 96px;height:96px;display:flex;align-items:center;justify-content:center;
+    font-size:56px;font-weight:900;border:4px solid var(--ink);border-radius:50%;
+    background:var(--yellow);
+  }
+  .step:nth-of-type(2) .num{background:var(--mint)}
+  .step:nth-of-type(3) .num{background:var(--lav)}
+  .step .txt .name{font-size:40px;font-weight:900;letter-spacing:-.5px;line-height:1.25}
+  .step .txt .dsc{margin-top:8px;font-size:28px;font-weight:700;opacity:.7;line-height:1.3}
+  .s1{top:830px;transform:rotate(-1deg)}
+  .s2{top:1060px;transform:rotate(1deg)}
+  .s3{top:1290px;transform:rotate(-1deg)}
+
+  .cta{
+    position:absolute;left:84px;top:1560px;display:inline-flex;align-items:center;gap:16px;
+    background:var(--ink);color:var(--cream);border-radius:18px;
+    padding:18px 32px;font-size:38px;font-weight:800;transform:rotate(-1deg);
+    box-shadow:10px 10px 0 rgba(0,0,0,.18);
+  }
+  .cta .play{color:var(--yellow);font-size:42px}
+
+  .card{position:absolute;display:flex;align-items:center;justify-content:center;
+    background:var(--white);border:5px solid var(--ink);border-radius:22px;font-weight:900;}
+  .c1{width:120px;height:120px;right:110px;top:440px;transform:rotate(-9deg);background:var(--cyan);font-size:68px;box-shadow:9px 9px 0 var(--ink)}
+  .c2{width:110px;height:110px;right:290px;top:610px;transform:rotate(10deg);background:var(--red);color:var(--white);font-size:60px;box-shadow:8px 8px 0 var(--ink)}
+  .c3{width:120px;height:120px;right:100px;top:1560px;transform:rotate(8deg);background:var(--mint);font-size:66px;box-shadow:9px 9px 0 var(--ink)}
+</style>
+</head>
+<body>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+
+  <div class="badge">🧩 Ручка решает · Telegram</div>
+
+  <div class="title-wrap">
+    <div class="title">Как начать?</div>
+  </div>
+
+  <div class="step s1">
+    <div class="num">1</div>
+    <div class="txt">
+      <div class="name">Открой бота</div>
+      <div class="dsc">@RuchkaReshaet_bot — по ссылке или по нику в поиске</div>
+    </div>
+  </div>
+
+  <div class="step s2">
+    <div class="num">2</div>
+    <div class="txt">
+      <div class="name">Тапни «Открыть каталог»</div>
+      <div class="dsc">кнопка меню — интерактивы откроются прямо в Telegram</div>
+    </div>
+  </div>
+
+  <div class="step s3">
+    <div class="num">3</div>
+    <div class="txt">
+      <div class="name">Выбери тему и решай!</div>
+      <div class="dsc">дроби, деление, смешанные числа — новые темы каждую неделю</div>
+    </div>
+  </div>
+
+  <div class="cta"><span class="play">▶</span> t.me/RuchkaReshaet_bot</div>
+
+  <div class="card c1">¾</div>
+  <div class="card c2">÷</div>
+  <div class="card c3">√</div>
+</body>
+</html>

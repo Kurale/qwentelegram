@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>
+  /* Сторис 1: «Что внутри?» — описание продукта, 1080x1920.
+     Ключевой контент в зоне y≈260..1660 (не перекрывается UI Инсты). */
+  :root{
+    --cream:#FFFDF7; --ink:#000; --white:#FFF;
+    --yellow:#FEF08A; --mint:#A7F3D0; --lav:#DDD6FE;
+    --red:#FF6B6B; --cyan:#4ECDC4; --orange:#FB923C;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden}
+  body{
+    position:relative;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);
+    background:var(--cream);
+    background-image:
+      linear-gradient(rgba(0,0,0,.07) 2px,transparent 2px),
+      linear-gradient(90deg,rgba(0,0,0,.07) 2px,transparent 2px);
+    background-size:44px 44px;
+  }
+  .blob{position:absolute;border-radius:50%}
+  .blob.b1{width:600px;height:600px;right:-220px;top:-200px;background:var(--yellow);opacity:.5}
+  .blob.b2{width:560px;height:560px;left:-240px;bottom:-220px;background:var(--mint);opacity:.45}
+
+  .badge{
+    position:absolute;left:84px;top:300px;display:inline-flex;align-items:center;gap:12px;
+    background:var(--lav);border:4px solid var(--ink);border-radius:16px;
+    box-shadow:8px 8px 0 var(--ink);padding:10px 22px;
+    font-size:32px;font-weight:800;letter-spacing:.5px;transform:rotate(-1.5deg);
+  }
+  .title-wrap{position:absolute;left:84px;top:440px;transform:rotate(-2deg)}
+  .title{
+    display:inline-block;background:var(--yellow);border:6px solid var(--ink);
+    border-radius:28px;box-shadow:14px 14px 0 var(--ink);
+    padding:16px 44px 26px;font-size:110px;font-weight:900;letter-spacing:-2px;line-height:1;
+  }
+
+  .feat{position:absolute;left:84px;width:840px;display:flex;align-items:center;gap:26px;
+    background:var(--white);border:5px solid var(--ink);border-radius:24px;
+    box-shadow:12px 12px 0 var(--ink);padding:30px 32px;}
+  .feat .ico{
+    flex:0 0 96px;height:96px;display:flex;align-items:center;justify-content:center;
+    font-size:52px;font-weight:900;border:4px solid var(--ink);border-radius:18px;
+    background:var(--mint);
+  }
+  .feat:nth-of-type(odd) .ico{background:var(--lav)}
+  .feat .txt .name{font-size:42px;font-weight:900;letter-spacing:-.5px}
+  .feat .txt .dsc{margin-top:8px;font-size:29px;font-weight:700;opacity:.7;line-height:1.3}
+  .f1{top:830px;transform:rotate(-1deg)}
+  .f2{top:1090px;transform:rotate(1deg)}
+  .f3{top:1350px;transform:rotate(-1deg)}
+
+  .next{
+    position:absolute;left:84px;top:1640px;font-size:36px;font-weight:800;opacity:.65;
+    transform:rotate(-1deg);
+  }
+  .next b{background:var(--mint);border:3px solid var(--ink);border-radius:10px;padding:2px 14px;box-shadow:4px 4px 0 var(--ink);white-space:nowrap}
+
+  .card{position:absolute;display:flex;align-items:center;justify-content:center;
+    background:var(--white);border:5px solid var(--ink);border-radius:22px;font-weight:900;}
+  .c1{width:120px;height:120px;right:110px;top:440px;transform:rotate(9deg);background:var(--cyan);font-size:68px;box-shadow:9px 9px 0 var(--ink)}
+  .c2{width:110px;height:110px;right:280px;top:600px;transform:rotate(-10deg);background:var(--red);color:var(--white);font-size:60px;box-shadow:8px 8px 0 var(--ink)}
+  .c3{width:120px;height:120px;right:90px;top:1580px;transform:rotate(8deg);background:var(--yellow);font-size:68px;box-shadow:9px 9px 0 var(--ink)}
+</style>
+</head>
+<body>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+
+  <div class="badge">🧩 Ручка решает · Telegram</div>
+
+  <div class="title-wrap">
+    <div class="title">Что внутри?</div>
+  </div>
+
+  <div class="feat f1">
+    <div class="ico">÷</div>
+    <div class="txt">
+      <div class="name">Квизы-тренажёры</div>
+      <div class="dsc">вопросы, варианты ответов, мгновенная проверка</div>
+    </div>
+  </div>
+
+  <div class="feat f2">
+    <div class="ico">¾</div>
+    <div class="txt">
+      <div class="name">Уроки + практика</div>
+      <div class="dsc">короткая теория с примерами, потом задачи</div>
+    </div>
+  </div>
+
+  <div class="feat f3">
+    <div class="ico">✓</div>
+    <div class="txt">
+      <div class="name">Разбор ошибок</div>
+      <div class="dsc">режим «исправь сам» и конфетти 🎉</div>
+    </div>
+  </div>
+
+  <div class="next">Как начать — <b>листай →</b></div>
+
+  <div class="card c1">½</div>
+  <div class="card c2">×</div>
+  <div class="card c3">π</div>
+</body>
+</html>
