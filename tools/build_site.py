@@ -146,6 +146,12 @@ GRADE_TEMPLATE = """<div class="grade-sec" style="animation-delay:{delay}ms">
   {note}
 </div>"""
 
+GAME_TEMPLATE = """<div class="grade-sec" style="animation-delay:{delay}ms">
+  <div class="grade-head">🎮 ИГРЫ</div>
+  {cards}
+  {note}
+</div>"""
+
 CARD_TEMPLATE = (
     '<a class="card" href="{href}">'
     '<span class="ico">{icon}</span>'
@@ -157,10 +163,11 @@ CARD_TEMPLATE = (
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 TOPIC_RE = re.compile(r"const\s+TOPIC\s*=\s*'([^']+)'")
 GRADE_RE = re.compile(r"GRADE\s*=\s*(\d+)")
+CATEGORY_RE = re.compile(r"const\s+CATEGORY\s*=\s*'([^']+)'")
 
 # Иконка подбирается по ключевым словам в теме/имени файла
 ICONS = [
-    ("дроб", "🍕"), ("делен", "➗"), ("умнож", "✖️"),
+    ("ягодн", "🫐"), ("дроб", "🍕"), ("делен", "➗"), ("умнож", "✖️"),
     ("слож", "➕"), ("вычит", "➖"), ("квадр", "📐"),
     ("процен", "💯"), ("геометр", "📏"), ("задач", "🧠"),
     ("тест", "🎯"), ("квиз", "🎯"), ("игр", "🎲"),
@@ -193,8 +200,13 @@ def extract_grade(text: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def pick_icon(topic: str, stem: str) -> str:
-    low = (topic + " " + stem).lower()
+def extract_category(text: str) -> str:
+    m = CATEGORY_RE.search(text)
+    return m.group(1).strip().lower() if m and m.group(1).strip() else "quiz"
+
+
+def pick_icon(topic: str, stem: str, title: str = "") -> str:
+    low = (topic + " " + title + " " + stem).lower()
     for key, icon in ICONS:
         if key in low:
             return icon
@@ -245,25 +257,34 @@ def main() -> int:
         title = extract_title(text, src.stem)
         topic = extract_topic(text, title, src.stem)
         grade = extract_grade(text)
+        category = extract_category(text)
         grade_s = f"{grade} класс" if grade else "школьникам"
-        descr = (
-            f"Интерактивный тренажёр по математике: {topic} · {grade_s}. "
-            "Уроки и практика с разбором ошибок — открывай прямо в Telegram."
-        )
+        if category == "game":
+            descr = f"Математическая игра: {topic} — играй прямо в Telegram."
+        else:
+            descr = (
+                f"Интерактивный тренажёр по математике: {topic} · {grade_s}. "
+                "Уроки и практика с разбором ошибок — открывай прямо в Telegram."
+            )
         dest.write_text(inject_og(text, og_metas(title, descr, src.name)), encoding="utf-8")
         pages.append({
             "filename": src.name,
             "title": title,
             "topic": topic,
             "grade": grade,
-            "icon": pick_icon(topic, src.stem),
+            "category": category,
+            "icon": pick_icon(topic, src.stem, title),
         })
-        print(f"  + {src.name} (тема: {topic}, класс: {pages[-1]['grade']})")
+        print(f"  + {src.name} (тема: {topic}, класс: {grade}, категория: {category})")
 
     if pages:
         by_grade: dict[int | str, list[dict]] = {}
+        games: list[dict] = []
         for p in pages:
-            by_grade.setdefault(p["grade"] if p["grade"] else "?", []).append(p)
+            if p["category"] == "game":
+                games.append(p)
+            else:
+                by_grade.setdefault(p["grade"] if p["grade"] else "?", []).append(p)
         sections = []
         for i, (grade, items) in enumerate(
             sorted(by_grade.items(), key=lambda kv: (isinstance(kv[0], str), kv[0]))
@@ -285,6 +306,19 @@ def main() -> int:
                         if isinstance(grade, int) and grade in GRADE_NOTES else ""
                     ),
                 )
+            )
+        if games:
+            cards = "\n    ".join(
+                CARD_TEMPLATE.format(
+                    href=html.escape(p["filename"]),
+                    icon=p["icon"],
+                    title=html.escape(p["title"]),
+                    topic=html.escape(p["topic"]),
+                )
+                for p in sorted(games, key=lambda p: p["topic"].lower())
+            )
+            sections.append(
+                GAME_TEMPLATE.format(cards=cards, delay=len(sections) * 60, note="")
             )
         sections_html = "\n  ".join(sections)
     else:
