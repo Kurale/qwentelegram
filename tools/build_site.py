@@ -40,7 +40,7 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
 <title>Интерактивы · Математика</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Интерактивы · Математика · Ручка решает">
-<meta property="og:description" content="Каталог тренажёров и уроков по математике: дроби, деление, смешанные числа. Играй прямо в Telegram.">
+<meta property="og:description" content="Каталог тренажёров и уроков по математике: дроби, деление, смешанные числа, единицы площади. Играй прямо в Telegram.">
 <meta property="og:url" content="{base_url}/">
 <meta property="og:image" content="{og_image}">
 <meta property="og:image:width" content="1200">
@@ -105,6 +105,12 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
     padding:16px;font-weight:800;opacity:.65;text-align:center;
   }}
   .hint{{margin-top:8px;font-size:11.5px;font-weight:700;opacity:.5;line-height:1.5;text-align:center}}
+  .grade-note{{
+    width:max-content;max-width:100%;margin:6px auto 0;text-align:center;
+    font-size:11px;font-weight:800;color:#166534;
+    background:var(--mint);border:2px solid #000;border-radius:10px;
+    padding:4px 12px;box-shadow:2px 2px 0 #000;
+  }}
   @keyframes fadeUp{{from{{opacity:0;transform:translateY(10px)}}to{{opacity:1;transform:none}}}}
 </style>
 </head>
@@ -137,6 +143,7 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
 GRADE_TEMPLATE = """<div class="grade-sec" style="animation-delay:{delay}ms">
   <div class="grade-head">🎓 {grade} КЛАСС</div>
   {cards}
+  {note}
 </div>"""
 
 CARD_TEMPLATE = (
@@ -159,6 +166,9 @@ ICONS = [
     ("тест", "🎯"), ("квиз", "🎯"), ("игр", "🎲"),
 ]
 DEFAULT_ICON = "🧩"
+
+# Сноска под секцией класса в каталоге (класс без записи — без сноски)
+GRADE_NOTES = {4: "🌱 Новинка: первые задачи для 4 класса!"}
 
 
 def extract_title(text: str, filename: str) -> str:
@@ -268,7 +278,13 @@ def main() -> int:
                 for p in sorted(items, key=lambda p: p["topic"].lower())
             )
             sections.append(
-                GRADE_TEMPLATE.format(grade=grade, cards=cards, delay=i * 60)
+                GRADE_TEMPLATE.format(
+                    grade=grade, cards=cards, delay=i * 60,
+                    note=(
+                        f'<div class="grade-note">{GRADE_NOTES[grade]}</div>'
+                        if isinstance(grade, int) and grade in GRADE_NOTES else ""
+                    ),
+                )
             )
         sections_html = "\n  ".join(sections)
     else:

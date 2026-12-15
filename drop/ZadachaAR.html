@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF7">
+<title>Ар и гектар — единицы площади | 4 класс</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --cream:#FFFDF7; --yellow:#FEF08A; --mint:#A7F3D0; --lav:#DDD6FE;
+    --pink:#FF6B6B; --cyan:#4ECDC4; --orange:#FB923C; --green:#4ADE80; --red:#F87171;
+    --ink:#000000;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background:var(--cream);
+    background-image:radial-gradient(rgba(0,0,0,.08) 1.6px, transparent 1.7px);
+    background-size:20px 20px;
+    user-select:none; -webkit-user-select:none;
+    overflow:hidden;
+    touch-action:manipulation;
+  }
+  #app{
+    position:relative;
+    width:100%; max-width:480px;
+    height:100dvh;
+    margin:0 auto;
+    overflow:hidden;
+    background:var(--cream);
+    background-image:radial-gradient(rgba(0,0,0,.08) 1.6px, transparent 1.7px);
+    background-size:20px 20px;
+  }
+  @media (min-width:520px){
+    #app{ border-left:3px solid var(--ink); border-right:3px solid var(--ink); }
+  }
+
+  /* ===== ЭКРАНЫ ===== */
+  .screen{
+    position:absolute; inset:0;
+    display:none; flex-direction:column;
+    padding:14px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .screen.active{ display:flex; }
+
+  /* ===== БАЗОВЫЕ ЭЛЕМЕНТЫ ===== */
+  .card{
+    background:#FFFFFF;
+    border:3px solid var(--ink);
+    border-radius:16px;
+    box-shadow:5px 5px 0 var(--ink);
+    padding:16px;
+  }
+  .btn{
+    display:block;
+    border:3px solid var(--ink);
+    border-radius:12px;
+    box-shadow:5px 5px 0 var(--ink);
+    background:#FFFFFF;
+    color:var(--ink);
+    font-family:inherit;
+    font-weight:800;
+    font-size:17px;
+    padding:14px 16px;
+    cursor:pointer;
+    transition:all .08s ease;
+  }
+  .btn:active{ transform:translate(4px,4px); box-shadow:1px 1px 0 var(--ink); }
+  .btn-yellow{ background:var(--yellow); }
+  .btn-mint{ background:var(--mint); }
+  .btn-pink{ background:var(--pink); }
+  .btn-share{ background:var(--lav); font-size:15px; padding:13px; }
+  .w100{ width:100%; }
+  .icon-btn{
+    width:46px; height:46px; flex:0 0 46px;
+    display:grid; place-items:center;
+    border:3px solid var(--ink); border-radius:12px;
+    background:#FFFFFF; box-shadow:5px 5px 0 var(--ink);
+    font-size:20px; cursor:pointer; padding:0;
+    transition:all .08s ease;
+  }
+  .icon-btn:active{ transform:translate(4px,4px); box-shadow:1px 1px 0 var(--ink); }
+  .link-btn{
+    background:none; border:none; padding:8px;
+    font-family:inherit; font-weight:800; font-size:14px;
+    text-decoration:underline; cursor:pointer; color:var(--ink);
+  }
+  .chip{
+    display:inline-block;
+    background:#FFFFFF;
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:3px 3px 0 var(--ink);
+    padding:5px 10px;
+    font-size:12px; font-weight:800; letter-spacing:.4px;
+  }
+  .svg-box{
+    border:3px solid var(--ink); border-radius:12px;
+    background:var(--cream);
+    padding:6px;
+  }
+  .svg-box svg{ display:block; width:100%; height:auto; }
+  svg text{ font-family:inherit; }
+
+  /* ===== СТАРТ ===== */
+  .splash-top{ display:flex; justify-content:space-between; align-items:center; }
+  .grade-badge{
+    display:inline-block;
+    background:var(--lav);
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:4px 4px 0 var(--ink);
+    padding:7px 14px;
+    font-weight:900; font-size:14px; letter-spacing:1.5px;
+    transform:rotate(-3deg);
+  }
+  .splash-inner{
+    flex:1; min-height:0; overflow-y:auto;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; text-align:center; padding:8px 4px;
+  }
+  .mascot{ width:clamp(150px,44vw,205px); }
+  .mascot svg{ display:block; width:100%; height:auto; }
+  .title{ margin:2px 0 0; font-size:clamp(30px,8.5vw,42px); font-weight:900; letter-spacing:1px; }
+  .title .hl{
+    display:inline-block;
+    background:var(--yellow);
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:5px 5px 0 var(--ink);
+    padding:2px 14px;
+    transform:rotate(-1.5deg);
+  }
+  .subtitle{ margin:4px 0 0; font-size:15px; font-weight:800; color:#333; }
+  .challenge{ background:var(--yellow); font-size:15px; font-weight:700; line-height:1.45; text-align:left; }
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .btn-start{
+    margin-top:12px;
+    font-size:20px; padding:18px;
+    animation:pulseBtn 1.5s ease-in-out infinite;
+  }
+  .btn-start:active{ animation:none; transform:translate(4px,4px); box-shadow:1px 1px 0 var(--ink); }
+  @keyframes pulseBtn{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.04); } }
+
+  /* ===== ТЕОРИЯ ===== */
+  .theory-head{ display:flex; align-items:center; gap:10px; }
+  .theory-head h2{ flex:1; margin:0; font-size:21px; font-weight:900; letter-spacing:.5px; }
+  .theory-scroll{
+    flex:1; min-height:0; overflow-y:auto;
+    display:flex; flex-direction:column; gap:16px;
+    padding:12px 8px 18px 4px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .theory-scroll h3{ margin:0 0 8px; font-size:17px; font-weight:900; }
+  .theory-scroll p{ margin:8px 0 0; font-size:14.5px; font-weight:600; line-height:1.5; }
+  .t-yellow{ background:var(--yellow); }
+  .t-lav{ background:var(--lav); }
+  .t-mint{ background:var(--mint); }
+  .formula{
+    margin-top:10px;
+    background:var(--mint);
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:4px 4px 0 var(--ink);
+    padding:10px; text-align:center;
+    font-size:20px; font-weight:900; letter-spacing:.5px;
+  }
+  .rule{
+    background:#FFFFFF;
+    border:3px solid var(--ink); border-radius:12px;
+    padding:10px 12px; margin-top:10px;
+    font-size:14px; font-weight:700; line-height:1.45;
+  }
+  .rule .dir{
+    display:inline-block;
+    background:var(--cyan);
+    border:3px solid var(--ink); border-radius:12px;
+    padding:2px 8px; margin-bottom:6px;
+    font-weight:900; font-size:13px;
+  }
+  .rule .ex{
+    display:block; margin-top:6px;
+    font-weight:900; font-size:15px;
+    background:var(--yellow);
+    border:3px solid var(--ink); border-radius:12px;
+    padding:6px 8px; text-align:center;
+  }
+  .step{ display:flex; gap:10px; align-items:flex-start; margin-top:10px; }
+  .step .num{
+    flex:0 0 30px; width:30px; height:30px;
+    display:grid; place-items:center;
+    background:var(--orange);
+    border:3px solid var(--ink); border-radius:12px;
+    font-weight:900; font-size:15px;
+    box-shadow:2px 2px 0 var(--ink);
+  }
+  .step p{ margin:2px 0 0; font-size:14.5px; font-weight:700; line-height:1.4; }
+  .answer-pill{
+    margin-top:12px;
+    background:var(--yellow);
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:4px 4px 0 var(--ink);
+    padding:9px 12px; text-align:center;
+    font-size:16px; font-weight:900;
+  }
+  .theory-cta{ margin-top:10px; font-size:18px; padding:16px; }
+
+  /* ===== КВИЗ: ШАПКА ===== */
+  .hud{ display:flex; align-items:center; gap:8px; }
+  .progress{ flex:1; display:flex; gap:4px; height:22px; }
+  .seg{
+    flex:1;
+    background:#FFFFFF;
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:2px 2px 0 var(--ink);
+    transition:background .2s;
+  }
+  .seg.current{ background:var(--yellow); animation:segPulse .6s ease-in-out infinite alternate; }
+  .seg.done{ background:var(--green); }
+  .seg.miss{ background:var(--red); }
+  @keyframes segPulse{ from{ transform:scale(1); } to{ transform:scale(1.12); } }
+  .score-chip{
+    position:relative;
+    min-width:76px; text-align:center;
+    background:#FFFFFF;
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:3px 3px 0 var(--ink);
+    padding:8px 8px;
+    font-size:15px; font-weight:900; white-space:nowrap;
+  }
+  #scorePop{
+    position:absolute; right:2px; top:-18px;
+    font-size:13px; font-weight:900; color:var(--orange);
+    opacity:0; pointer-events:none;
+  }
+  #scorePop.fly{ animation:flyUp .9s ease-out; }
+  @keyframes flyUp{
+    0%{ opacity:0; transform:translateY(6px); }
+    20%{ opacity:1; }
+    100%{ opacity:0; transform:translateY(-18px); }
+  }
+  .subhud{
+    display:flex; justify-content:space-between; align-items:center;
+    min-height:34px; margin:10px 2px 6px;
+  }
+  #counter{ font-size:13px; font-weight:800; color:#444; letter-spacing:.4px; }
+  .combo{
+    background:var(--orange);
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:3px 3px 0 var(--ink);
+    padding:4px 10px;
+    font-size:13px; font-weight:900;
+    opacity:0; transform:scale(.5);
+    transition:opacity .2s, transform .2s;
+    pointer-events:none;
+  }
+  .combo.show{ opacity:1; transform:scale(1); animation:comboPulse .6s ease-in-out infinite alternate; }
+  @keyframes comboPulse{
+    from{ transform:scale(1) rotate(-2deg); }
+    to{ transform:scale(1.09) rotate(2deg); }
+  }
+
+  /* ===== КВИЗ: ВОПРОС ===== */
+  .quiz-scroll{
+    flex:1; min-height:0; overflow-y:auto;
+    padding:4px 8px 18px 2px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .q-card.anim{ animation:slideIn .35s cubic-bezier(.2,.9,.3,1.15); }
+  @keyframes slideIn{
+    from{ opacity:0; transform:translateX(70px); }
+    to{ opacity:1; transform:none; }
+  }
+  .q-chip{
+    display:inline-block;
+    background:var(--lav);
+    border:3px solid var(--ink); border-radius:12px;
+    padding:3px 9px;
+    font-size:11px; font-weight:900; letter-spacing:1px;
+  }
+  .q-text{ margin:10px 0 12px; font-size:19px; font-weight:800; line-height:1.35; }
+  .answers{ margin-top:14px; }
+  .answers.grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .answers.list{ display:flex; flex-direction:column; gap:10px; }
+  .ans{
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:5px 5px 0 var(--ink);
+    background:#FFFFFF; color:var(--ink);
+    font-family:inherit; font-weight:800; font-size:17px;
+    padding:14px 10px; min-height:58px;
+    cursor:pointer; transition:all .08s ease;
+  }
+  .answers.list .ans{ font-size:16px; text-align:left; padding:14px; }
+  .ans:active{ transform:translate(4px,4px); box-shadow:1px 1px 0 var(--ink); }
+  .ans:disabled{ cursor:default; }
+  .ans.dim{ opacity:.5; }
+  .ans.correct{ background:var(--green) !important; opacity:1; }
+  .ans.wrong{ background:var(--red) !important; opacity:1; animation:shake .4s; }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-7px); }
+    40%{ transform:translateX(6px); }
+    60%{ transform:translateX(-4px); }
+    80%{ transform:translateX(3px); }
+  }
+
+  /* ===== ШТОРКА ФИДБЕКА ===== */
+  #scrim{
+    position:absolute; inset:0; z-index:40;
+    background:rgba(0,0,0,.35);
+    opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  #scrim.show{ opacity:1; pointer-events:auto; }
+  #sheet{
+    position:absolute; z-index:45;
+    left:12px; right:12px;
+    bottom:calc(12px + env(safe-area-inset-bottom));
+    background:#FFFFFF;
+    border:3px solid var(--ink); border-radius:16px;
+    box-shadow:6px 6px 0 var(--ink);
+    padding:16px;
+    max-height:62%; overflow-y:auto;
+    transform:translateY(calc(100% + 60px));
+    transition:transform .32s cubic-bezier(.2,.9,.25,1.12);
+  }
+  #sheet.open{ transform:translateY(0); }
+  .sheet-head{ display:flex; align-items:center; gap:12px; }
+  .sheet-ico{
+    flex:0 0 44px; width:44px; height:44px;
+    display:grid; place-items:center;
+    border:3px solid var(--ink); border-radius:12px;
+    font-size:22px; box-shadow:3px 3px 0 var(--ink);
+    background:var(--yellow);
+  }
+  #sheet.ok .sheet-ico{ background:var(--green); }
+  #sheet.bad .sheet-ico{ background:var(--red); }
+  #sheetTitle{ margin:0; font-size:18px; font-weight:900; }
+  #sheetRight{
+    margin-top:10px;
+    background:var(--yellow);
+    border:3px solid var(--ink); border-radius:12px;
+    padding:8px 10px;
+    font-size:14px; font-weight:800;
+  }
+  #sheetExplain{ margin:10px 0 14px; font-size:15px; font-weight:600; line-height:1.45; }
+
+  /* ===== ФИНАЛ ===== */
+  .final-top{ display:flex; justify-content:flex-end; }
+  .final-scroll{
+    flex:1; min-height:0; overflow-y:auto;
+    display:flex; flex-direction:column; align-items:center;
+    gap:14px; text-align:center;
+    padding:8px 8px 18px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .trophy{
+    width:110px; height:110px;
+    display:grid; place-items:center;
+    font-size:60px;
+    background:var(--yellow);
+    border:3px solid var(--ink); border-radius:16px;
+    box-shadow:6px 6px 0 var(--ink);
+    transform:rotate(-4deg);
+    animation:bounceIn .6s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes bounceIn{
+    0%{ transform:scale(.3) rotate(-14deg); opacity:0; }
+    60%{ transform:scale(1.15) rotate(2deg); opacity:1; }
+    100%{ transform:scale(1) rotate(-4deg); opacity:1; }
+  }
+  #fTitle{ margin:0; font-size:26px; font-weight:900; line-height:1.15; }
+  .f-sub{ margin:0; font-size:14px; font-weight:700; color:#444; }
+  .stats{ display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; }
+  .stat{
+    border:3px solid var(--ink); border-radius:12px;
+    box-shadow:4px 4px 0 var(--ink);
+    padding:10px 6px;
+  }
+  .stat b{ display:block; font-size:22px; font-weight:900; }
+  .stat span{ font-size:10.5px; font-weight:800; letter-spacing:.6px; color:#333; }
+  .s-yellow{ background:var(--yellow); }
+  .s-mint{ background:var(--mint); }
+  .s-lav{ background:var(--lav); }
+  .s-cyan{ background:var(--cyan); }
+
+  /* ===== КОНФЕТТИ И ТОСТ ===== */
+  #confetti{
+    position:absolute; inset:0; z-index:55;
+    width:100%; height:100%;
+    pointer-events:none;
+  }
+  #toast{
+    position:absolute; z-index:60;
+    left:50%; bottom:calc(90px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(20px);
+    background:#000; color:var(--cream);
+    border:3px solid #000; border-radius:12px;
+    padding:10px 16px;
+    font-size:14px; font-weight:700; text-align:center;
+    max-width:85%;
+    opacity:0; pointer-events:none;
+    transition:all .25s;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= ЭКРАН 1: СТАРТ ================= -->
+  <section id="screen-splash" class="screen active">
+    <div class="splash-top">
+      <span class="grade-badge">4 КЛАСС</span>
+      <button class="icon-btn sound-btn" type="button" aria-label="Включить или выключить звук">🔊</button>
+    </div>
+    <div class="splash-inner">
+      <div class="mascot" aria-hidden="true">
+        <svg viewBox="0 0 220 172" xmlns="http://www.w3.org/2000/svg">
+          <line x1="50" y1="18" x2="170" y2="18" stroke="#000" stroke-width="3"/>
+          <line x1="50" y1="13" x2="50" y2="23" stroke="#000" stroke-width="3"/>
+          <line x1="170" y1="13" x2="170" y2="23" stroke="#000" stroke-width="3"/>
+          <text x="110" y="12" font-size="12" font-weight="800" fill="#000" text-anchor="middle">10 м</text>
+          <g transform="rotate(8 179 16)">
+            <rect x="150" y="4" width="58" height="24" rx="8" fill="#4ADE80" stroke="#000" stroke-width="3"/>
+            <text x="179" y="21" font-size="14" font-weight="900" fill="#000" text-anchor="middle">1 а</text>
+          </g>
+          <line x1="50" y1="92" x2="30" y2="78" stroke="#000" stroke-width="3"/>
+          <circle cx="28" cy="76" r="5" fill="#FB923C" stroke="#000" stroke-width="3"/>
+          <line x1="170" y1="84" x2="192" y2="66" stroke="#000" stroke-width="3"/>
+          <circle cx="194" cy="64" r="5" fill="#FB923C" stroke="#000" stroke-width="3"/>
+          <rect x="78" y="146" width="18" height="12" rx="4" fill="#FB923C" stroke="#000" stroke-width="3"/>
+          <rect x="124" y="146" width="18" height="12" rx="4" fill="#FB923C" stroke="#000" stroke-width="3"/>
+          <rect x="50" y="26" width="120" height="120" rx="12" fill="#A7F3D0" stroke="#000" stroke-width="3"/>
+          <circle cx="88" cy="78" r="8" fill="#000"/>
+          <circle cx="132" cy="78" r="8" fill="#000"/>
+          <circle cx="90" cy="75" r="2.5" fill="#FFF"/>
+          <circle cx="134" cy="75" r="2.5" fill="#FFF"/>
+          <circle cx="76" cy="96" r="6" fill="#FF6B6B" opacity=".55"/>
+          <circle cx="144" cy="96" r="6" fill="#FF6B6B" opacity=".55"/>
+          <path d="M92 104 Q110 120 128 104" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1 class="title"><span class="hl">АР И ГЕКТАР</span></h1>
+      <p class="subtitle">1 а = 100 м² &nbsp;•&nbsp; 1 га = 100 а</p>
+      <div class="card challenge">📖 Сначала короткая теория с разбором, потом <b>6 задач</b>. Набери <b>1500 очков</b> и забери звание <b>Повелителя соток</b>!</div>
+      <div class="chips">
+        <span class="chip">🧮 6 задач</span>
+        <span class="chip">🔥 комбо x3</span>
+        <span class="chip">🏆 титул</span>
+      </div>
+    </div>
+    <button id="btnStart" class="btn btn-pink btn-start w100" type="button">ПОЕХАЛИ! 🚀</button>
+  </section>
+
+  <!-- ================= ЭКРАН 2: ТЕОРИЯ ================= -->
+  <section id="screen-theory" class="screen">
+    <div class="theory-head">
+      <button id="btnBack" class="icon-btn" type="button" aria-label="Назад">⬅️</button>
+      <h2>ТЕОРИЯ 📖</h2>
+      <button class="icon-btn sound-btn" type="button" aria-label="Включить или выключить звук">🔊</button>
+    </div>
+    <div class="theory-scroll">
+
+      <div class="card t-yellow">
+        <h3>Что такое ар?</h3>
+        <p>Огороды, дачные участки и небольшие поля удобно измерять в <b>арах</b>. Ар — это площадь квадрата со стороной <b>10 м</b>. В народе ар называют <b>соткой</b>, потому что в нём ровно сто квадратных метров. Коротко пишут: <b>а</b>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Почему ар — это сотка?</h3>
+        <div class="svg-box" aria-hidden="true">
+          <svg viewBox="0 0 320 236" xmlns="http://www.w3.org/2000/svg">
+            <text x="165" y="14" font-size="13" font-weight="800" fill="#000" text-anchor="middle">10 м</text>
+            <line x1="80" y1="20" x2="250" y2="20" stroke="#000" stroke-width="3"/>
+            <line x1="80" y1="15" x2="80" y2="25" stroke="#000" stroke-width="3"/>
+            <line x1="250" y1="15" x2="250" y2="25" stroke="#000" stroke-width="3"/>
+            <text x="62" y="111" font-size="13" font-weight="800" fill="#000" text-anchor="middle" transform="rotate(-90 62 111)">10 м</text>
+            <line x1="70" y1="26" x2="70" y2="196" stroke="#000" stroke-width="3"/>
+            <line x1="65" y1="26" x2="75" y2="26" stroke="#000" stroke-width="3"/>
+            <line x1="65" y1="196" x2="75" y2="196" stroke="#000" stroke-width="3"/>
+            <rect x="80" y="26" width="170" height="170" fill="#FEF08A" stroke="#000" stroke-width="3"/>
+            <rect x="80" y="26" width="17" height="17" fill="#4ECDC4" stroke="#000" stroke-width="2"/>
+            <g stroke="#000" stroke-width="1.5" opacity=".2">
+              <line x1="97" y1="26" x2="97" y2="196"/><line x1="114" y1="26" x2="114" y2="196"/>
+              <line x1="131" y1="26" x2="131" y2="196"/><line x1="148" y1="26" x2="148" y2="196"/>
+              <line x1="165" y1="26" x2="165" y2="196"/><line x1="182" y1="26" x2="182" y2="196"/>
+              <line x1="199" y1="26" x2="199" y2="196"/><line x1="216" y1="26" x2="216" y2="196"/>
+              <line x1="233" y1="26" x2="233" y2="196"/>
+              <line x1="80" y1="43" x2="250" y2="43"/><line x1="80" y1="60" x2="250" y2="60"/>
+              <line x1="80" y1="77" x2="250" y2="77"/><line x1="80" y1="94" x2="250" y2="94"/>
+              <line x1="80" y1="111" x2="250" y2="111"/><line x1="80" y1="128" x2="250" y2="128"/>
+              <line x1="80" y1="145" x2="250" y2="145"/><line x1="80" y1="162" x2="250" y2="162"/>
+              <line x1="80" y1="179" x2="250" y2="179"/>
+            </g>
+            <rect x="80" y="26" width="170" height="170" fill="none" stroke="#000" stroke-width="3"/>
+            <text x="165" y="106" font-size="26" font-weight="900" fill="#000" text-anchor="middle">1 а</text>
+            <text x="165" y="134" font-size="15" font-weight="800" fill="#000" text-anchor="middle">= 100 м²</text>
+            <text x="160" y="222" font-size="11" font-weight="700" fill="#555" text-anchor="middle">10 × 10 = 100 клеток, каждая клетка — 1 м²</text>
+          </svg>
+        </div>
+        <div class="formula">1 а = 100 м²</div>
+        <p>Считаем площадь квадрата: <b>10 × 10 = 100 м²</b>. Вот откуда взялось народное имя «сотка»!</p>
+      </div>
+
+      <div class="card t-lav">
+        <h3>Ар и гектар — соседи</h3>
+        <div class="svg-box" aria-hidden="true">
+          <svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg">
+            <text x="175" y="16" font-size="13" font-weight="800" fill="#000" text-anchor="middle">100 м</text>
+            <text x="78" y="104" font-size="13" font-weight="800" fill="#000" text-anchor="middle" transform="rotate(-90 78 104)">100 м</text>
+            <rect x="95" y="24" width="160" height="160" fill="#FEF08A" stroke="#000" stroke-width="3"/>
+            <rect x="95" y="24" width="16" height="16" fill="#4ECDC4" stroke="#000" stroke-width="2"/>
+            <g stroke="#000" stroke-width="1.5" opacity=".25">
+              <line x1="111" y1="24" x2="111" y2="184"/><line x1="127" y1="24" x2="127" y2="184"/>
+              <line x1="143" y1="24" x2="143" y2="184"/><line x1="159" y1="24" x2="159" y2="184"/>
+              <line x1="175" y1="24" x2="175" y2="184"/><line x1="191" y1="24" x2="191" y2="184"/>
+              <line x1="207" y1="24" x2="207" y2="184"/><line x1="223" y1="24" x2="223" y2="184"/>
+              <line x1="239" y1="24" x2="239" y2="184"/>
+              <line x1="95" y1="40" x2="255" y2="40"/><line x1="95" y1="56" x2="255" y2="56"/>
+              <line x1="95" y1="72" x2="255" y2="72"/><line x1="95" y1="88" x2="255" y2="88"/>
+              <line x1="95" y1="104" x2="255" y2="104"/><line x1="95" y1="120" x2="255" y2="120"/>
+              <line x1="95" y1="136" x2="255" y2="136"/><line x1="95" y1="152" x2="255" y2="152"/>
+              <line x1="95" y1="168" x2="255" y2="168"/>
+            </g>
+            <rect x="95" y="24" width="160" height="160" fill="none" stroke="#000" stroke-width="3"/>
+            <text x="175" y="98" font-size="22" font-weight="900" fill="#000" text-anchor="middle">1 га</text>
+            <text x="175" y="124" font-size="15" font-weight="800" fill="#000" text-anchor="middle">= 100 а</text>
+            <text x="160" y="202" font-size="11" font-weight="700" fill="#555" text-anchor="middle">Одна клетка — 1 а: 10 м × 10 м = 100 м²</text>
+          </svg>
+        </div>
+        <div class="formula">1 га = 100 а = 10 000 м²</div>
+        <div class="rule">
+          <span class="dir">а ↔ м²</span><br>
+          В метры — умножай на 100: припиши <b>2 нуля</b>. Обратно — дели на 100: убери 2 нуля.
+          <span class="ex">7 а = 700 м²</span>
+          <span class="ex">500 м² = 5 а</span>
+        </div>
+        <div class="rule">
+          <span class="dir">га ↔ а</span><br>
+          В ары — умножай на 100. Обратно — дели на 100.
+          <span class="ex">2 га = 200 а</span>
+          <span class="ex">400 а = 4 га</span>
+        </div>
+      </div>
+
+      <div class="card t-mint">
+        <span class="q-chip">РАЗБОР ЗАДАЧИ</span>
+        <p style="margin-top:10px;">Площадка для воркаута имеет форму прямоугольника: длина <b>20 м</b>, ширина <b>15 м</b>. Найди её площадь в арах.</p>
+        <div class="svg-box" style="margin-top:10px;" aria-hidden="true">
+          <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+            <text x="160" y="20" font-size="15" font-weight="800" fill="#000" text-anchor="middle">20 м</text>
+            <rect x="60" y="30" width="200" height="150" fill="#4ECDC4" stroke="#000" stroke-width="3"/>
+            <line x1="80" y1="150" x2="240" y2="150" stroke="#000" stroke-width="2" opacity=".35"/>
+            <line x1="120" y1="150" x2="120" y2="92" stroke="#000" stroke-width="3"/>
+            <line x1="200" y1="150" x2="200" y2="92" stroke="#000" stroke-width="3"/>
+            <line x1="118" y1="92" x2="202" y2="92" stroke="#000" stroke-width="4"/>
+            <line x1="270" y1="30" x2="270" y2="180" stroke="#000" stroke-width="3"/>
+            <line x1="265" y1="30" x2="275" y2="30" stroke="#000" stroke-width="3"/>
+            <line x1="265" y1="180" x2="275" y2="180" stroke="#000" stroke-width="3"/>
+            <text x="293" y="110" font-size="13" font-weight="800" fill="#000" text-anchor="middle">15 м</text>
+          </svg>
+        </div>
+        <div class="step"><span class="num">1</span><p>Находишь площадь в квадратных метрах: <b>20 × 15 = 300 м²</b>.</p></div>
+        <div class="step"><span class="num">2</span><p>Переводишь в ары — убираешь 2 нуля: <b>300 ÷ 100 = 3 а</b>.</p></div>
+        <div class="answer-pill">Ответ: 3 а ✅</div>
+      </div>
+
+    </div>
+    <button id="btnToQuiz" class="btn btn-yellow theory-cta w100" type="button">К ПРАКТИКЕ! ✏️</button>
+  </section>
+
+  <!-- ================= ЭКРАН 3: КВИЗ ================= -->
+  <section id="screen-quiz" class="screen">
+    <div class="hud">
+      <button class="icon-btn sound-btn" type="button" aria-label="Включить или выключить звук">🔊</button>
+      <div class="progress" id="progress" aria-label="Прогресс"></div>
+      <div class="score-chip">⭐ <span id="score">0</span><span id="scorePop"></span></div>
+    </div>
+    <div class="subhud">
+      <span id="counter">Задача 1 из 6</span>
+      <span id="combo" class="combo">🔥 ОГОНЬ! x2</span>
+    </div>
+    <div class="quiz-scroll" id="quizScroll">
+      <div class="card q-card" id="qCard"></div>
+      <div class="answers grid" id="answers"></div>
+    </div>
+  </section>
+
+  <!-- ================= ЭКРАН 4: ФИНАЛ ================= -->
+  <section id="screen-final" class="screen">
+    <div class="final-top">
+      <button class="icon-btn sound-btn" type="button" aria-label="Включить или выключить звук">🔊</button>
+    </div>
+    <div class="final-scroll">
+      <div class="trophy" id="fEmoji">🏆</div>
+      <h2 id="fTitle">Повелитель соток</h2>
+      <p id="fSub" class="f-sub">Отличная работа!</p>
+      <div class="stats">
+        <div class="stat s-yellow"><b id="fScore">0</b><span>ОЧКИ</span></div>
+        <div class="stat s-mint"><b id="fAcc">0%</b><span>ТОЧНОСТЬ</span></div>
+        <div class="stat s-lav"><b id="fCombo">x1</b><span>МАКС. КОМБО</span></div>
+        <div class="stat s-cyan"><b id="fCorrect">0/6</b><span>ВЕРНЫХ ОТВЕТОВ</span></div>
+      </div>
+      <button id="btnReplay" class="btn btn-yellow w100" type="button">ИГРАТЬ ЕЩЁ РАЗ 🔄</button>
+      <button id="btnSend" class="btn btn-mint w100" type="button">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+      <button class="btn btn-share w100" id="shareBtn" type="button">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ 📢</button>
+      <button id="btnTheoryAgain" class="link-btn" type="button">📖 Повторить теорию</button>
+    </div>
+  </section>
+
+  <!-- ================= ШТОРКА, КОНФЕТТИ, ТОСТ ================= -->
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-live="polite">
+    <div class="sheet-head">
+      <div class="sheet-ico" id="sheetIco">✅</div>
+      <h3 id="sheetTitle">Верно!</h3>
+    </div>
+    <div id="sheetRight">Правильный ответ</div>
+    <p id="sheetExplain">Объяснение</p>
+    <button id="btnNext" class="btn btn-yellow w100" type="button">ДАЛЬШЕ ➔</button>
+  </div>
+  <canvas id="confetti"></canvas>
+  <div id="toast"></div>
+
+</div>
+
+<script>
+'use strict';
+
+/* ================= TELEGRAM API ================= */
+const tg = window.Telegram?.WebApp ?? null;
+try{
+  tg?.ready();
+  tg?.expand();
+  tg?.setHeaderColor?.('#FFFDF7');
+  tg?.setBackgroundColor?.('#FFFDF7');
+  tg?.disableVerticalSwipes?.();
+}catch(e){}
+
+function haptic(kind){
+  try{
+    if(kind === 'light' || kind === 'medium' || kind === 'heavy'){
+      tg?.HapticFeedback?.impactOccurred(kind);
+    }else{
+      tg?.HapticFeedback?.notificationOccurred(kind);
+    }
+  }catch(e){}
+}
+
+const TOPIC = 'Ар и гектар. Единицы площади';
+const GRADE = 4;
+const TOTAL = 6;
+const MAX_SCORE = 1500;
+
+/* ================= ЗВУКОВОЙ ДВИЖОК ================= */
+class SoundFX{
+  constructor(){ this.ctx = null; this.enabled = true; }
+  unlock(){
+    try{
+      if(!this.ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if(AC){ this.ctx = new AC(); }
+      }
+      if(this.ctx && this.ctx.state === 'suspended'){ this.ctx.resume(); }
+    }catch(e){}
+  }
+  tone(freq, opt){
+    if(!this.enabled || !this.ctx) return;
+    const o = opt || {};
+    const type = o.type || 'sine';
+    const dur = o.dur || 0.15;
+    const vol = o.vol || 0.18;
+    const when = o.when || 0;
+    const slide = o.slide || 0;
+    try{
+      const t = this.ctx.currentTime + when;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if(slide){ osc.frequency.exponentialRampToValueAtTime(Math.max(slide, 1), t + dur); }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.06);
+    }catch(e){}
+  }
+  pop(){ this.tone(520, { type:'square', dur:0.09, vol:0.10, slide:880 }); }
+  correct(){
+    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+      this.tone(f, { type:'triangle', dur:0.16, vol:0.16, when:i * 0.085 });
+    });
+  }
+  wrong(){
+    this.tone(260, { type:'sawtooth', dur:0.32, vol:0.12, slide:80 });
+    this.tone(130, { type:'sine', dur:0.40, vol:0.12, when:0.04, slide:55 });
+  }
+  fanfare(){
+    const seq = [
+      [392.00, 0.00, 0.13], [523.25, 0.12, 0.13], [659.25, 0.24, 0.13],
+      [783.99, 0.36, 0.26], [659.25, 0.58, 0.12], [783.99, 0.72, 0.40]
+    ];
+    seq.forEach(n => this.tone(n[0], { type:'triangle', dur:n[2], vol:0.16, when:n[1] }));
+    [523.25, 659.25, 783.99, 1046.50].forEach(f => {
+      this.tone(f, { type:'sine', dur:0.75, vol:0.07, when:1.0 });
+    });
+  }
+}
+const sound = new SoundFX();
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden){ try{ sound.ctx?.resume(); }catch(e){} }
+});
+
+/* ================= БРУТАЛИСТСКОЕ КОНФЕТТИ ================= */
+class Confetti{
+  constructor(cv){
+    this.cv = cv;
+    this.ctx = cv.getContext('2d');
+    this.parts = [];
+    this.raf = 0;
+    this.running = false;
+    this.w = 0; this.h = 0;
+  }
+  resize(){
+    const r = this.cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.cv.width = r.width * dpr;
+    this.cv.height = r.height * dpr;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.w = r.width; this.h = r.height;
+  }
+  start(){
+    this.resize();
+    this.parts = [];
+    const colors = ['#FF6B6B', '#4ECDC4', '#FB923C', '#4ADE80', '#FEF08A', '#DDD6FE'];
+    for(let i = 0; i < 140; i++){
+      this.parts.push({
+        x: Math.random() * this.w,
+        y: -20 - Math.random() * this.h * 0.6,
+        s: 7 + Math.random() * 8,
+        vx: (Math.random() - .5) * 1.6,
+        vy: 2 + Math.random() * 2.6,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - .5) * .18,
+        color: colors[i % colors.length],
+        tri: Math.random() < .4
+      });
+    }
+    this.running = true;
+    cancelAnimationFrame(this.raf);
+    const loop = () => {
+      if(!this.running) return;
+      this.ctx.clearRect(0, 0, this.w, this.h);
+      let alive = false;
+      for(const p of this.parts){
+        p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.rot += p.vr;
+        if(p.y < this.h + 30) alive = true;
+        this.ctx.save();
+        this.ctx.translate(p.x, p.y);
+        this.ctx.rotate(p.rot);
+        this.ctx.fillStyle = p.color;
+        this.ctx.strokeStyle = '#000';
+        this.ctx.lineWidth = 2.5;
+        if(p.tri){
+          this.ctx.beginPath();
+          this.ctx.moveTo(0, -p.s / 1.4);
+          this.ctx.lineTo(p.s / 1.4, p.s / 1.6);
+          this.ctx.lineTo(-p.s / 1.4, p.s / 1.6);
+          this.ctx.closePath();
+          this.ctx.fill();
+          this.ctx.stroke();
+        }else{
+          this.ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s);
+          this.ctx.strokeRect(-p.s / 2, -p.s / 2, p.s, p.s);
+        }
+        this.ctx.restore();
+      }
+      if(alive){ this.raf = requestAnimationFrame(loop); }
+      else{ this.stop(); }
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  stop(){
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+    this.ctx.clearRect(0, 0, this.w, this.h);
+  }
+}
+const confetti = new Confetti(document.getElementById('confetti'));
+window.addEventListener('resize', () => { if(confetti.running) confetti.resize(); });
+
+/* ================= SVG-СХЕМЫ ВОПРОСОВ ================= */
+const SVGS = {
+  sq: `<svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">
+    <text x="161" y="16" font-size="15" font-weight="900" fill="#000" text-anchor="middle">? м</text>
+    <text x="97" y="86" font-size="15" font-weight="900" fill="#000" text-anchor="end">? м</text>
+    <rect x="105" y="26" width="112" height="112" fill="#FEF08A" stroke="#000" stroke-width="3"/>
+    <text x="161" y="88" font-size="18" font-weight="900" fill="#000" text-anchor="middle">S = 1 а</text>
+    <polygon points="255,38 260,50 273,50 263,58 267,71 255,63 243,71 247,58 237,50 250,50" fill="#FF6B6B" stroke="#000" stroke-width="3"/>
+    <circle cx="55" cy="120" r="9" fill="#4ECDC4" stroke="#000" stroke-width="3"/>
+  </svg>`,
+  compound: `<svg viewBox="0 0 320 128" xmlns="http://www.w3.org/2000/svg">
+    <text x="160" y="18" font-size="15" font-weight="900" fill="#000" text-anchor="middle">4 а 60 м²</text>
+    <rect x="20" y="30" width="48" height="48" fill="#A7F3D0" stroke="#000" stroke-width="3"/>
+    <rect x="74" y="30" width="48" height="48" fill="#A7F3D0" stroke="#000" stroke-width="3"/>
+    <rect x="128" y="30" width="48" height="48" fill="#A7F3D0" stroke="#000" stroke-width="3"/>
+    <rect x="182" y="30" width="48" height="48" fill="#A7F3D0" stroke="#000" stroke-width="3"/>
+    <text x="44" y="59" font-size="12" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="98" y="59" font-size="12" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="152" y="59" font-size="12" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="206" y="59" font-size="12" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="235" y="59" font-size="14" font-weight="900" fill="#000" text-anchor="middle">+</text>
+    <rect x="240" y="30" width="56" height="48" fill="#DDD6FE" stroke="#000" stroke-width="3"/>
+    <text x="268" y="59" font-size="11" font-weight="800" fill="#000" text-anchor="middle">60 м²</text>
+    <text x="160" y="112" font-size="16" font-weight="900" fill="#000" text-anchor="middle">? м²</text>
+  </svg>`,
+  green9: `<svg viewBox="0 0 320 196" xmlns="http://www.w3.org/2000/svg">
+    <text x="160" y="18" font-size="16" font-weight="900" fill="#000" text-anchor="middle">900 м²</text>
+    <circle cx="285" cy="22" r="10" fill="#FB923C" stroke="#000" stroke-width="3"/>
+    <line x1="285" y1="4" x2="285" y2="8" stroke="#000" stroke-width="3"/>
+    <line x1="303" y1="22" x2="307" y2="22" stroke="#000" stroke-width="3"/>
+    <line x1="298" y1="9" x2="295" y2="12" stroke="#000" stroke-width="3"/>
+    <rect x="85" y="26" width="150" height="150" fill="#A7F3D0" stroke="#000" stroke-width="3"/>
+    <g stroke="#000" stroke-width="2">
+      <line x1="135" y1="26" x2="135" y2="176"/><line x1="185" y1="26" x2="185" y2="176"/>
+      <line x1="85" y1="76" x2="235" y2="76"/><line x1="85" y1="126" x2="235" y2="126"/>
+    </g>
+    <text x="110" y="55" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="160" y="55" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="210" y="55" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="110" y="105" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="160" y="105" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="210" y="105" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="110" y="155" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="160" y="155" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="210" y="155" font-size="11" font-weight="800" fill="#000" text-anchor="middle">1 а</text>
+    <text x="160" y="192" font-size="16" font-weight="900" fill="#000" text-anchor="middle">? а</text>
+  </svg>`,
+  lawn: `<svg viewBox="0 0 320 132" xmlns="http://www.w3.org/2000/svg">
+    <text x="156" y="22" font-size="15" font-weight="800" fill="#000" text-anchor="middle">80 м</text>
+    <rect x="20" y="32" width="272" height="46" fill="#4ADE80" stroke="#000" stroke-width="3"/>
+    <g stroke="#000" stroke-width="2" opacity=".35">
+      <line x1="45" y1="70" x2="45" y2="62"/><line x1="52" y1="70" x2="52" y2="64"/>
+      <line x1="95" y1="70" x2="95" y2="62"/><line x1="102" y1="70" x2="102" y2="64"/>
+      <line x1="230" y1="70" x2="230" y2="62"/><line x1="237" y1="70" x2="237" y2="64"/>
+      <line x1="265" y1="70" x2="265" y2="62"/><line x1="272" y1="70" x2="272" y2="64"/>
+    </g>
+    <line x1="172" y1="44" x2="172" y2="36" stroke="#000" stroke-width="2.5"/>
+    <circle cx="172" cy="33" r="3" fill="#FF6B6B" stroke="#000" stroke-width="2"/>
+    <rect x="150" y="44" width="44" height="22" rx="6" fill="#FB923C" stroke="#000" stroke-width="3"/>
+    <circle cx="162" cy="53" r="2" fill="#000"/>
+    <circle cx="182" cy="53" r="2" fill="#000"/>
+    <circle cx="160" cy="68" r="6" fill="#FFFDF7" stroke="#000" stroke-width="3"/>
+    <circle cx="184" cy="68" r="6" fill="#FFFDF7" stroke="#000" stroke-width="3"/>
+    <line x1="300" y1="32" x2="300" y2="78" stroke="#000" stroke-width="3"/>
+    <line x1="295" y1="32" x2="305" y2="32" stroke="#000" stroke-width="3"/>
+    <line x1="295" y1="78" x2="305" y2="78" stroke="#000" stroke-width="3"/>
+    <text x="300" y="96" font-size="13" font-weight="800" fill="#000" text-anchor="middle">5 м</text>
+    <text x="20" y="124" font-size="10" font-weight="700" fill="#666">схема не в масштабе</text>
+  </svg>`,
+  park: `<svg viewBox="0 0 320 152" xmlns="http://www.w3.org/2000/svg">
+    <text x="160" y="16" font-size="14" font-weight="900" fill="#000" text-anchor="middle">Парк: 5 га</text>
+    <rect x="20" y="24" width="280" height="104" fill="#A7F3D0" stroke="#000" stroke-width="3"/>
+    <rect x="36" y="42" width="90" height="70" fill="#FEF08A" stroke="#000" stroke-width="3"/>
+    <text x="81" y="62" font-size="12" font-weight="800" fill="#000" text-anchor="middle">Клумбы</text>
+    <circle cx="57" cy="80" r="5" fill="#FF6B6B" stroke="#000" stroke-width="2"/>
+    <circle cx="81" cy="80" r="5" fill="#FF6B6B" stroke="#000" stroke-width="2"/>
+    <circle cx="105" cy="80" r="5" fill="#FF6B6B" stroke="#000" stroke-width="2"/>
+    <text x="81" y="103" font-size="12" font-weight="800" fill="#000" text-anchor="middle">120 а</text>
+    <text x="218" y="72" font-size="13" font-weight="800" fill="#000" text-anchor="middle">Газоны</text>
+    <text x="218" y="92" font-size="14" font-weight="900" fill="#000" text-anchor="middle">? а</text>
+    <text x="20" y="146" font-size="10" font-weight="700" fill="#666">схема не в масштабе</text>
+  </svg>`
+};
+
+/* ================= ВОПРОСЫ ================= */
+const QUESTIONS = [
+  {
+    chip: 'ЕДИНИЦЫ ПЛОЩАДИ',
+    text: 'Площадь какого квадрата равна 1 ару (сотке)?',
+    svg: 'sq',
+    layout: 'list',
+    opts: [
+      { t: 'Со стороной 10 м', ok: true },
+      { t: 'Со стороной 100 м', ok: false },
+      { t: 'Со стороной 1 м', ok: false },
+      { t: 'Со стороной 1000 м', ok: false }
+    ],
+    explain: 'Ар — это квадрат со стороной 10 м: 10 × 10 = 100 м². За сто квадратных метров ар и прозвали соткой. А 100 м — это сторона целого гектара!'
+  },
+  {
+    chip: 'А ➜ М²',
+    text: 'Дачный участок занимает 4 а 60 м². Сколько это квадратных метров?',
+    svg: 'compound',
+    layout: 'grid',
+    opts: [
+      { t: '460 м²', ok: true },
+      { t: '4 060 м²', ok: false },
+      { t: '4 600 м²', ok: false },
+      { t: '46 м²', ok: false }
+    ],
+    explain: '4 а — это 400 м², прибавь ещё 60 м²: 400 + 60 = 460 м². Каждый ар даёт ровно сотню метров, не больше!'
+  },
+  {
+    chip: 'М² ➜ А',
+    text: 'Фермерская теплица занимает 900 м². Сколько это аров?',
+    svg: 'green9',
+    layout: 'grid',
+    opts: [
+      { t: '9 а', ok: true },
+      { t: '90 а', ok: false },
+      { t: '900 а', ok: false },
+      { t: '9 000 а', ok: false }
+    ],
+    explain: 'Из м² в ары — дели на 100, то есть убери два нуля: 900 м² = 9 а. На схеме как раз 9 клеток по 1 а!'
+  },
+  {
+    chip: 'ПЛОЩАДЬ ПРЯМОУГОЛЬНИКА',
+    text: 'Робот-газонокосилка обслуживает прямоугольный газон: длина 80 м, ширина 5 м. Найди площадь газона в арах.',
+    svg: 'lawn',
+    layout: 'grid',
+    opts: [
+      { t: '4 а', ok: true },
+      { t: '40 а', ok: false },
+      { t: '400 а', ok: false },
+      { t: '4 000 а', ok: false }
+    ],
+    explain: 'Сначала находишь площадь в метрах: 80 × 5 = 400 м². Потом убираешь два нуля и получаешь 4 а. Не забудь перевести единицы!'
+  },
+  {
+    chip: 'ГА ➜ А',
+    text: 'Заповедный луг занимает 7 га. Сколько это аров?',
+    svg: null,
+    layout: 'grid',
+    opts: [
+      { t: '700 а', ok: true },
+      { t: '70 а', ok: false },
+      { t: '7 000 а', ok: false },
+      { t: '70 000 а', ok: false }
+    ],
+    explain: 'В одном гектаре 100 аров: 7 × 100 = 700 а. Число 70 000 — это квадратные метры, не перепутай единицы!'
+  },
+  {
+    chip: 'ЗАДАЧА В ДВА ДЕЙСТВИЯ',
+    text: 'Парк занимает 5 га. Клумбы — 120 а, а остальное — газоны. Сколько аров занимают газоны?',
+    svg: 'park',
+    layout: 'grid',
+    opts: [
+      { t: '380 а', ok: true },
+      { t: '480 а', ok: false },
+      { t: '70 а', ok: false },
+      { t: '380 га', ok: false }
+    ],
+    explain: 'Переведи весь парк в ары: 5 га = 500 а. Вычти клумбы: 500 − 120 = 380 а — столько занимают газоны.'
+  }
+];
+
+/* ================= СОСТОЯНИЕ И DOM ================= */
+const $ = id => document.getElementById(id);
+const progressEl = $('progress');
+const scoreEl = $('score');
+const scorePopEl = $('scorePop');
+const comboEl = $('combo');
+const counterEl = $('counter');
+const qCardEl = $('qCard');
+const answersEl = $('answers');
+const quizScrollEl = $('quizScroll');
+const scrimEl = $('scrim');
+const sheetEl = $('sheet');
+const sheetIcoEl = $('sheetIco');
+const sheetTitleEl = $('sheetTitle');
+const sheetRightEl = $('sheetRight');
+const sheetExplainEl = $('sheetExplain');
+const btnNextEl = $('btnNext');
+const toastEl = $('toast');
+const startBtn = $('btnStart');
+const backBtn = $('btnBack');
+const toQuizBtn = $('btnToQuiz');
+const replayBtn = $('btnReplay');
+const sendBtn = $('btnSend');
+const shareBtn = $('shareBtn');
+const theoryAgainBtn = $('btnTheoryAgain');
+
+const segs = [];
+for(let i = 0; i < TOTAL; i++){
+  const s = document.createElement('div');
+  s.className = 'seg';
+  progressEl.appendChild(s);
+  segs.push(s);
+}
+
+let state = null;
+let locked = false;
+let toastTimer = 0;
+
+function shuffle(a){
+  const arr = a.slice();
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildDeck(){
+  return shuffle(QUESTIONS).map(q => ({
+    chip: q.chip,
+    text: q.text,
+    svg: q.svg,
+    layout: q.layout,
+    explain: q.explain,
+    opts: shuffle(q.opts.map(o => ({ t: o.t, ok: o.ok })))
+  }));
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.toggle('active', s.id === id);
+  });
+}
+
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+}
+
+function updateSoundIcons(){
+  document.querySelectorAll('.sound-btn').forEach(b => {
+    b.textContent = sound.enabled ? '🔊' : '🔇';
+    b.setAttribute('aria-pressed', String(sound.enabled));
+  });
+}
+
+/* ================= ИГРОВОЙ ПРОЦЕСС ================= */
+function startQuiz(){
+  state = {
+    deck: buildDeck(),
+    qi: 0,
+    score: 0,
+    streak: 0,
+    maxMult: 1,
+    correct: 0,
+    results: []
+  };
+  scoreEl.textContent = '0';
+  comboEl.classList.remove('show');
+  closeSheet();
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = state.deck[state.qi];
+  locked = false;
+  counterEl.textContent = 'Задача ' + (state.qi + 1) + ' из ' + TOTAL;
+  segs.forEach((s, i) => {
+    s.className = 'seg' + (i < state.qi ? (state.results[i] ? ' done' : ' miss') : (i === state.qi ? ' current' : ''));
+  });
+  qCardEl.classList.remove('anim');
+  void qCardEl.offsetWidth;
+  qCardEl.innerHTML =
+    '<span class="q-chip">' + q.chip + '</span>' +
+    '<p class="q-text">' + q.text + '</p>' +
+    (q.svg ? '<div class="svg-box" aria-hidden="true">' + SVGS[q.svg] + '</div>' : '');
+  qCardEl.classList.add('anim');
+  answersEl.className = 'answers ' + (q.layout === 'list' ? 'list' : 'grid');
+  answersEl.innerHTML = '';
+  q.opts.forEach(o => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ans';
+    b.textContent = o.t;
+    b.addEventListener('click', () => choose(b, o));
+    answersEl.appendChild(b);
+  });
+  quizScrollEl.scrollTop = 0;
+}
+
+function popScore(pts){
+  scorePopEl.classList.remove('fly');
+  void scorePopEl.offsetWidth;
+  scorePopEl.textContent = '+' + pts;
+  scorePopEl.classList.add('fly');
+}
+
+function choose(btn, opt){
+  if(locked) return;
+  locked = true;
+  const q = state.deck[state.qi];
+  const buttons = Array.from(answersEl.children);
+  buttons.forEach(b => {
+    b.disabled = true;
+    if(b !== btn) b.classList.add('dim');
+  });
+  if(opt.ok){
+    btn.classList.add('correct');
+    state.streak++;
+    const mult = Math.min(state.streak, 3);
+    const pts = 100 * mult;
+    state.score += pts;
+    state.correct++;
+    state.maxMult = Math.max(state.maxMult, mult);
+    state.results.push(true);
+    scoreEl.textContent = String(state.score);
+    popScore(pts);
+    if(mult >= 2){
+      comboEl.textContent = '🔥 ОГОНЬ! x' + mult;
+      comboEl.classList.add('show');
+    }
+    segs[state.qi].className = 'seg done';
+    sound.correct();
+    haptic('success');
+    openSheet(true, pts, q);
+  }else{
+    btn.classList.add('wrong');
+    const rightIdx = q.opts.findIndex(o => o.ok);
+    buttons[rightIdx].classList.remove('dim');
+    buttons[rightIdx].classList.add('correct');
+    state.streak = 0;
+    state.results.push(false);
+    comboEl.classList.remove('show');
+    segs[state.qi].className = 'seg miss';
+    sound.wrong();
+    haptic('error');
+    openSheet(false, 0, q);
+  }
+}
+
+function openSheet(ok, pts, q){
+  sheetEl.classList.remove('ok', 'bad');
+  sheetEl.classList.add(ok ? 'ok' : 'bad');
+  sheetIcoEl.textContent = ok ? '✅' : '🧐';
+  sheetTitleEl.textContent = ok ? ('Верно! +' + pts + ' очков') : 'Разбор полётов 🛠️';
+  if(ok){
+    sheetRightEl.style.display = 'none';
+  }else{
+    sheetRightEl.style.display = 'block';
+    sheetRightEl.textContent = 'Правильный ответ: ' + q.opts.find(o => o.ok).t;
+  }
+  sheetExplainEl.textContent = q.explain;
+  btnNextEl.textContent = (state.qi === TOTAL - 1) ? 'К РЕЗУЛЬТАТАМ 🏁' : 'ДАЛЬШЕ ➔';
+  scrimEl.classList.add('show');
+  sheetEl.classList.add('open');
+}
+
+function closeSheet(){
+  sheetEl.classList.remove('open');
+  scrimEl.classList.remove('show');
+}
+
+btnNextEl.addEventListener('click', () => {
+  closeSheet();
+  if(state.qi === TOTAL - 1){
+    finish();
+  }else{
+    state.qi++;
+    renderQuestion();
+  }
+});
+
+/* ================= ФИНАЛ ================= */
+function verdict(acc){
+  if(acc === 100) return { e:'👑', t:'Повелитель соток', s:'Идеально! Сотки и гектары у тебя в кармане.' };
+  if(acc >= 70)  return { e:'🥷', t:'Математический ниндзя', s:'Мощно! Ещё чуть-чуть — и корона твоя.' };
+  if(acc >= 40)  return { e:'🧭', t:'Смелый землемер', s:'Хороший старт! Повтори теорию — и вперёд за короной.' };
+  return { e:'🌱', t:'Новичок-исследователь', s:'Не сдавайся! Загляни в теорию и попробуй ещё раз.' };
+}
+
+function finish(){
+  const acc = Math.round(state.correct / TOTAL * 100);
+  const v = verdict(acc);
+  $('fEmoji').textContent = v.e;
+  $('fTitle').textContent = v.t;
+  $('fSub').textContent = v.s;
+  $('fScore').textContent = String(state.score);
+  $('fAcc').textContent = acc + '%';
+  $('fCombo').textContent = 'x' + state.maxMult;
+  $('fCorrect').textContent = state.correct + '/' + TOTAL;
+  showScreen('screen-final');
+  haptic('success');
+  setTimeout(() => sound.fanfare(), 150);
+  if(acc > 50){ setTimeout(() => confetti.start(), 250); }
+}
+
+replayBtn.addEventListener('click', () => {
+  confetti.stop();
+  startQuiz();
+});
+
+sendBtn.addEventListener('click', () => {
+  const payload = JSON.stringify({
+    score: state.score,
+    maxScore: MAX_SCORE,
+    topic: TOPIC,
+    grade: GRADE
+  });
+  let sent = false;
+  try{
+    if(tg && typeof tg.sendData === 'function'){
+      tg.sendData(payload);
+      sent = true;
+    }
+  }catch(e){}
+  if(sent){
+    showToast('Результат отправлен боту! 📩');
+  }else if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(payload)
+      .then(() => showToast('Результат скопирован — отправь его боту! 📋'))
+      .catch(() => showToast('Бот доступен внутри Telegram 🤖'));
+  }else{
+    showToast('Бот доступен внутри Telegram 🤖');
+  }
+});
+
+/* ================= ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ ================= */
+function shareResult(){
+  const url = 'https://t.me/RuchkaReshaet_bot?startapp=play';
+  const text = `Набрал ${state.score} из ${MAX_SCORE} очков в «${TOPIC}» (${GRADE} класс) 🧩 Побьёшь мой рекорд?`;
+  const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) +
+                   '&text=' + encodeURIComponent(text);
+  try{
+    if(tg && tg.openTelegramLink){
+      tg.openTelegramLink(shareUrl);
+    }else if(navigator.share){
+      navigator.share({ title: TOPIC, text: text, url: url });
+    }else{
+      navigator.clipboard.writeText(text + ' ' + url);
+      showToast('Ссылка скопирована 📋');
+    }
+  }catch(e){
+    showToast('Не получилось поделиться 😔');
+  }
+}
+shareBtn.addEventListener('click', shareResult);
+
+theoryAgainBtn.addEventListener('click', () => {
+  confetti.stop();
+  showScreen('screen-theory');
+});
+
+/* ================= НАВИГАЦИЯ И ЗВУК ================= */
+startBtn.addEventListener('click', () => {
+  sound.unlock();
+  showScreen('screen-theory');
+});
+
+backBtn.addEventListener('click', () => {
+  showScreen('screen-splash');
+});
+
+toQuizBtn.addEventListener('click', () => {
+  sound.unlock();
+  startQuiz();
+});
+
+document.querySelectorAll('.sound-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    sound.enabled = !sound.enabled;
+    if(sound.enabled){ sound.unlock(); }
+    updateSoundIcons();
+  });
+});
+
+/* Тактильный отклик и «поп» для всех обычных кнопок */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if(b && !b.classList.contains('ans')){
+    haptic('light');
+    sound.pop();
+  }
+});
+
+updateSoundIcons();
+</script>
+</body>
+</html>
