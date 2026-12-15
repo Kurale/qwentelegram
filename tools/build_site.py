@@ -80,6 +80,14 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
     margin-bottom:12px;
   }}
   .grade-sec{{margin-bottom:24px;animation:fadeUp .4s both}}
+  .grade-sum{{
+    list-style:none;display:flex;align-items:center;gap:8px;
+    cursor:pointer;margin-bottom:12px;-webkit-tap-highlight-color:transparent;
+  }}
+  .grade-sum::-webkit-details-marker{{display:none}}
+  .grade-sum .grade-head{{margin-bottom:0}}
+  .chev{{font-size:15px;font-weight:900;opacity:.35;transition:transform .18s ease}}
+  details[open]>.grade-sum .chev{{transform:rotate(180deg)}}
   .card{{
     display:flex;align-items:center;gap:12px;text-decoration:none;color:#000;
     background:var(--white);border:3px solid #000;border-radius:16px;
@@ -140,17 +148,17 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
 </html>
 """
 
-GRADE_TEMPLATE = """<div class="grade-sec" style="animation-delay:{delay}ms">
-  <div class="grade-head">🎓 {grade} КЛАСС</div>
+GRADE_TEMPLATE = """<details class="grade-sec" style="animation-delay:{delay}ms" open>
+  <summary class="grade-sum"><span class="grade-head">🎓 {grade} КЛАСС</span><span class="chev">▾</span></summary>
   {cards}
   {note}
-</div>"""
+</details>"""
 
-GAME_TEMPLATE = """<div class="grade-sec" style="animation-delay:{delay}ms">
-  <div class="grade-head">🎮 ИГРЫ</div>
+GAME_TEMPLATE = """<details class="grade-sec" style="animation-delay:{delay}ms" open>
+  <summary class="grade-sum"><span class="grade-head">🎮 ИГРЫ</span><span class="chev">▾</span></summary>
   {cards}
   {note}
-</div>"""
+</details>"""
 
 CARD_TEMPLATE = (
     '<a class="card" href="{href}">'
