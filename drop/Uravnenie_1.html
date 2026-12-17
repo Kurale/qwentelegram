@@ -509,11 +509,7 @@ function updateHeader(){
   if(S.screen==='result')   p = 100;
   $('#pBar').style.width = p+'%';
   $('#hBack').classList.toggle('hidden', S.screen==='theory');
-  try{
-    if(tg && tg.BackButton){
-      if(S.screen==='theory') tg.BackButton.hide(); else tg.BackButton.show();
-    }
-  }catch(e){}
+  try{ if(tg && tg.BackButton) tg.BackButton.show(); }catch(e){}
 }
 function syncFooter(){
   btnSub.classList.add('hidden');
@@ -570,7 +566,7 @@ btnMain.addEventListener('click',()=>{
 });
 btnSub.addEventListener('click',()=>go('theory'));
 $('#hBack').addEventListener('click',goBack);
-try{ if(tg && tg.BackButton) tg.BackButton.onClick(goBack); }catch(e){}
+try{ if(tg && tg.BackButton) tg.BackButton.onClick(function(){ location.href='index.html'; }); }catch(e){}
 
 render();
 </script>

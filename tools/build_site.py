@@ -136,6 +136,7 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
     tg.setHeaderColor && tg.setHeaderColor('#DDD6FE');
     tg.setBackgroundColor && tg.setBackgroundColor('#DDD6FE');
     tg.disableVerticalSwipes && tg.disableVerticalSwipes();
+    tg.BackButton && tg.BackButton.hide(); /* каталог — корень: кнопки «Назад» быть не должно */
   }}
   // Активная карточка — при возврате назад подсветим, откуда ушли
   document.querySelectorAll('.card').forEach(a => {{
@@ -245,6 +246,27 @@ def inject_og(page: str, metas: str) -> str:
     return page[:idx] + metas + page[idx:]
 
 
+# Системная кнопка «Назад» в шапке Telegram: всегда видима, ведёт в каталог.
+# Страницы со своей логикой BackButton (содержат "BackButton") не трогаем —
+# так будущие самостоятельные страницы получают кнопку автоматически.
+BACK_SNIPPET = """<script>
+(function(){
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if(!tg || !tg.BackButton) return;
+  try{ tg.BackButton.onClick(function(){ location.href = 'index.html'; }); }catch(e){}
+  try{ tg.BackButton.show(); }catch(e){}
+})();
+</script>
+"""
+
+
+def inject_back(page: str) -> str:
+    if "BackButton" in page or "</body>" not in page.lower():
+        return page
+    idx = page.lower().index("</body>")
+    return page[:idx] + BACK_SNIPPET + page[idx:]
+
+
 def main() -> int:
     if not DROP.exists():
         print(f"[!] Папка {DROP} не найдена")
@@ -275,7 +297,10 @@ def main() -> int:
                 f"Интерактивный тренажёр по математике: {topic} · {grade_s}. "
                 "Уроки и практика с разбором ошибок — открывай прямо в Telegram."
             )
-        dest.write_text(inject_og(text, og_metas(title, descr, src.name)), encoding="utf-8")
+        dest.write_text(
+            inject_back(inject_og(text, og_metas(title, descr, src.name))),
+            encoding="utf-8",
+        )
         pages.append({
             "filename": src.name,
             "title": title,

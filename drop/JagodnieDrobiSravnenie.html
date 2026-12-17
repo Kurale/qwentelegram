@@ -795,7 +795,7 @@ function showScreen(name) {
   $('#scr-start').classList.toggle('hidden', name !== 'start');
   $('#scr-game').classList.toggle('hidden', name !== 'game');
   $('#btnPause').classList.toggle('hidden', name !== 'game');
-  tgCall(t => { if (!t.BackButton) return; if (name === 'game') t.BackButton.show(); else t.BackButton.hide(); });
+  tgCall(t => { if (!t.BackButton) return; t.BackButton.show(); });
 }
 function sheetOpen() { return sheetEl.classList.contains('on'); }
 function openSheet(html, cb, dismiss) {
@@ -1220,7 +1220,7 @@ tgCall(t => {
   t.BackButton.onClick(() => {
     if (sheetOpen()) { if (S.sheetDismiss) closeSheet(); return; }
     if (ovIsOpen()) { if (S.ovDismiss) { S.paused = false; closeOverlay(); } return; }
-    if (S.screen === 'game') openPause();
+    location.href = 'index.html';
   });
 });
 

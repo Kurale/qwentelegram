@@ -718,7 +718,7 @@ function showScreen(name){
   $('#btnPause').classList.toggle('hidden',name!=='game');
   tgCall(t=>{
     if(!t.BackButton||!(t.isVersionAtLeast&&t.isVersionAtLeast('6.1')))return;
-    if(name==='game')t.BackButton.show();else t.BackButton.hide();
+    t.BackButton.show();
   });
 }
 function openOverlay(html,dismiss){
@@ -1260,7 +1260,7 @@ tgCall(t=>{
   if(!t.BackButton||!(t.isVersionAtLeast&&t.isVersionAtLeast('6.1')))return;
   t.BackButton.onClick(()=>{
     if(ovIsOpen()){if(S.ovDismiss){S.paused=false;closeOverlay();}return;}
-    if(S.screen==='game')openPause();
+    location.href='index.html';
   });
 });
 
