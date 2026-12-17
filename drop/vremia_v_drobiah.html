@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF7">
+<title>Время в дробях — 5 класс</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#FFFDF7; --white:#FFFFFF; --yellow:#FEF08A; --mint:#A7F3D0; --lav:#DDD6FE;
+    --pink:#FF6B6B; --cyan:#4ECDC4; --orange:#FB923C; --green:#4ADE80; --red:#F87171;
+    --ink:#000000;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; height:100dvh; overflow:hidden;
+    background:var(--bg);
+    background-image:radial-gradient(rgba(0,0,0,.09) 1.4px, transparent 1.4px);
+    background-size:18px 18px;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    display:flex; justify-content:center;
+    user-select:none; -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  #app{
+    position:relative; width:100%; max-width:480px; height:100dvh;
+    overflow:hidden; display:flex; flex-direction:column;
+  }
+  @media (min-width:520px){
+    #app{border-left:3px solid var(--ink); border-right:3px solid var(--ink);}
+  }
+
+  /* ---------- SCREENS ---------- */
+  .screen{
+    position:absolute; inset:0; display:flex; flex-direction:column; gap:12px;
+    padding:14px 14px calc(14px + env(safe-area-inset-bottom));
+    overflow-y:auto; overflow-x:hidden;
+    opacity:0; visibility:hidden; pointer-events:none; transform:translateX(26px);
+    transition:opacity .25s ease, transform .25s ease, visibility .25s;
+  }
+  .screen.active{opacity:1; visibility:visible; pointer-events:auto; transform:none;}
+
+  /* ---------- NEOBRUTAL BASE ---------- */
+  .btn{
+    border:3px solid var(--ink); border-radius:12px; background:var(--white);
+    box-shadow:5px 5px 0 var(--ink);
+    font-family:inherit; font-weight:800; color:var(--ink);
+    cursor:pointer; transition:all .08s ease; touch-action:manipulation;
+  }
+  .btn:active{transform:translate(4px,4px); box-shadow:1px 1px 0 var(--ink);}
+  .btn:focus-visible{outline:3px dashed var(--ink); outline-offset:3px;}
+  .icon-btn{width:46px; height:46px; flex:none; display:grid; place-items:center; font-size:20px; padding:0;}
+  .badge{
+    display:inline-block; border:3px solid var(--ink); border-radius:12px;
+    padding:4px 10px; font-weight:900; box-shadow:3px 3px 0 var(--ink); background:var(--white);
+  }
+
+  /* ---------- SPLASH ---------- */
+  .splash{justify-content:center; align-items:center; text-align:center; gap:14px;}
+  .splash .sndBtn{position:absolute; top:14px; right:14px;}
+  .splash .shareTop{position:absolute; top:14px; left:14px; background:var(--lav);}
+  .grade-badge{
+    background:var(--lav); border:3px solid var(--ink); border-radius:12px;
+    padding:6px 14px; font-weight:900; font-size:14px; letter-spacing:1px;
+    box-shadow:4px 4px 0 var(--ink); transform:rotate(-2deg);
+  }
+  .title{margin:0; font-size:30px; font-weight:900; line-height:1.12; letter-spacing:.5px;}
+  .title .hl{
+    display:inline-block; background:var(--yellow); border:3px solid var(--ink);
+    border-radius:12px; padding:2px 10px; box-shadow:4px 4px 0 var(--ink); transform:rotate(-1deg);
+  }
+  .hero{width:min(300px,82vw);}
+  .hero svg{width:100%; height:auto; display:block;}
+  .challenge{
+    background:var(--mint); border:3px solid var(--ink); border-radius:16px;
+    box-shadow:5px 5px 0 var(--ink); padding:12px 14px; font-size:15px; font-weight:700; line-height:1.4;
+  }
+  .bob{width:100%; animation:bob 1.5s ease-in-out infinite;}
+  .btn-start{width:100%; background:var(--pink); font-size:21px; padding:17px 10px; letter-spacing:1px;}
+  .hint{font-size:12px; font-weight:700; opacity:.65;}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+  /* ---------- HUD ---------- */
+  .hud{display:flex; align-items:center; gap:10px; flex:none;}
+  .segs{flex:1; display:flex; gap:5px;}
+  .seg{flex:1; height:16px; border:3px solid var(--ink); border-radius:12px; background:var(--white); transition:background .2s;}
+  .seg.now{background:var(--lav); animation:blink 1s ease-in-out infinite;}
+  .seg.ok{background:var(--green);}
+  .seg.bad{background:var(--red);}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
+  .score{
+    background:var(--yellow); border:3px solid var(--ink); border-radius:12px;
+    padding:8px 10px; font-weight:900; font-size:15px; min-width:78px; text-align:center;
+    box-shadow:3px 3px 0 var(--ink); flex:none;
+  }
+  .score.bump{animation:bump .3s ease;}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .subhud{display:flex; justify-content:space-between; align-items:center; height:32px; flex:none;}
+  .topic-tag{
+    font-size:12px; font-weight:800; background:var(--white); border:3px solid var(--ink);
+    border-radius:12px; padding:3px 9px; box-shadow:3px 3px 0 var(--ink);
+  }
+  .combo{
+    background:var(--orange); border:3px solid var(--ink); border-radius:12px;
+    padding:3px 10px; font-weight:900; font-size:13px; box-shadow:3px 3px 0 var(--ink);
+    visibility:hidden; animation:pulse .7s ease-in-out infinite;
+  }
+  .combo.on{visibility:visible;}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+
+  /* ---------- THEORY ---------- */
+  .tdots{flex:1; display:flex; justify-content:center; gap:8px;}
+  .tdot{width:16px; height:16px; border:3px solid var(--ink); border-radius:12px; background:var(--white);}
+  .tdot.on{background:var(--orange);}
+  .btn-skip{font-size:13px; padding:10px 10px; flex:none;}
+  .tcard{
+    background:var(--white); border:3px solid var(--ink); border-radius:16px;
+    box-shadow:5px 5px 0 var(--ink); padding:16px; display:flex; flex-direction:column; gap:12px;
+  }
+  .tcard.anim{animation:slideIn .35s ease;}
+  .ttag{align-self:flex-start; background:var(--cyan); border:3px solid var(--ink); border-radius:12px; padding:3px 10px; font-weight:900; font-size:12px; box-shadow:3px 3px 0 var(--ink);}
+  .ttitle{margin:0; font-size:22px; font-weight:900; line-height:1.15;}
+  .ttext{margin:0; font-size:15.5px; font-weight:600; line-height:1.4;}
+  .chips{display:flex; flex-direction:column; gap:8px;}
+  .chip{border:3px solid var(--ink); border-radius:12px; padding:8px 12px; font-weight:800; font-size:16px; box-shadow:3px 3px 0 var(--ink);}
+  .c-yellow{background:var(--yellow);} .c-mint{background:var(--mint);} .c-lav{background:var(--lav);}
+  .steps{display:flex; flex-direction:column; gap:8px;}
+  .step{display:flex; align-items:center; gap:10px; font-size:16px; font-weight:800; background:var(--bg); border:3px solid var(--ink); border-radius:12px; padding:8px 10px; box-shadow:3px 3px 0 var(--ink);}
+  .step b{flex:none; width:28px; height:28px; display:grid; place-items:center; background:var(--pink); border:3px solid var(--ink); border-radius:12px; font-size:14px;}
+  .btn-next{background:var(--yellow); font-size:18px; padding:14px; width:100%; flex:none; letter-spacing:.5px;}
+
+  /* ---------- QUIZ ---------- */
+  .qcard{
+    background:var(--white); border:3px solid var(--ink); border-radius:16px;
+    box-shadow:5px 5px 0 var(--ink); padding:14px; display:flex; flex-direction:column; gap:10px; flex:none;
+  }
+  .qcard.anim{animation:slideIn .35s ease;}
+  .qnum{align-self:flex-start; background:var(--cyan); border:3px solid var(--ink); border-radius:12px; padding:3px 10px; font-weight:900; font-size:12px; box-shadow:3px 3px 0 var(--ink);}
+  .qtext{margin:0; font-size:19px; font-weight:800; line-height:1.3;}
+  .svgbox{background:var(--bg); border:3px solid var(--ink); border-radius:12px; padding:6px; display:flex; justify-content:center;}
+  .qsvg{width:100%; height:auto; max-height:168px; display:block;}
+  .qsvg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-weight:800; fill:#000;}
+  @keyframes slideIn{from{transform:translateX(70px); opacity:0}to{transform:translateX(0); opacity:1}}
+
+  .answers{display:grid; grid-template-columns:1fr 1fr; gap:12px; flex:none; padding-bottom:6px;}
+  .answers.single{grid-template-columns:1fr;}
+  .ans{min-height:64px; font-size:22px; padding:10px; display:grid; place-items:center;}
+  .answers.anim .ans{animation:slideIn .3s ease both;}
+  .answers.anim .ans:nth-child(2){animation-delay:.06s;}
+  .answers.anim .ans:nth-child(3){animation-delay:.12s;}
+  .answers.anim .ans:nth-child(4){animation-delay:.18s;}
+  .answers.locked .ans{pointer-events:none;}
+  .ans.dim{opacity:.5;}
+  .ans.correct{background:var(--green); animation:popIn .3s ease;}
+  .ans.wrong{background:var(--red); animation:shake .4s ease;}
+  @keyframes popIn{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  /* stacked fractions */
+  .fr{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; font-size:.74em; margin:0 3px;}
+  .fr b{padding:0 6px; font-weight:900;}
+  .fr b:last-child{border-top:3px solid var(--ink);}
+
+  /* ---------- BOTTOM SHEET ---------- */
+  #backdrop{position:absolute; inset:0; background:rgba(0,0,0,.32); opacity:0; pointer-events:none; transition:opacity .25s; z-index:40;}
+  #backdrop.show{opacity:1; pointer-events:auto;}
+  #sheet{
+    position:absolute; left:0; right:0; bottom:0; z-index:50;
+    background:var(--white); border-top:3px solid var(--ink); border-radius:16px 16px 0 0;
+    box-shadow:0 -5px 0 var(--ink);
+    padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:10px;
+    transform:translateY(112%); transition:transform .3s cubic-bezier(.2,.9,.3,1.08);
+    max-height:62%; overflow-y:auto;
+  }
+  #sheet.show{transform:translateY(0);}
+  .vrow{display:flex; align-items:center; gap:10px;}
+  .vicon{width:44px; height:44px; flex:none; border:3px solid var(--ink); border-radius:12px; display:grid; place-items:center; font-size:22px; box-shadow:3px 3px 0 var(--ink); background:var(--green);}
+  #sheet.bad .vicon{background:var(--red);}
+  .vtitle{font-size:20px; font-weight:900; letter-spacing:.5px;}
+  .pts{margin-left:auto; background:var(--yellow); border:3px solid var(--ink); border-radius:12px; padding:4px 10px; font-weight:900; font-size:14px; box-shadow:3px 3px 0 var(--ink); flex:none;}
+  .corrline{background:var(--mint); border:3px solid var(--ink); border-radius:12px; padding:8px 12px; font-weight:800; font-size:15px; box-shadow:3px 3px 0 var(--ink);}
+  .vtext{margin:0; font-size:15.5px; font-weight:600; line-height:1.45;}
+  .comboline{font-size:13.5px; font-weight:800; border:3px solid var(--ink); border-radius:12px; padding:6px 10px; box-shadow:3px 3px 0 var(--ink);}
+  .comboline.fire{background:var(--orange);}
+  .comboline.lost{background:var(--lav);}
+
+  /* ---------- FINAL ---------- */
+  .final{justify-content:center; gap:14px;}
+  .final-card{
+    background:var(--white); border:3px solid var(--ink); border-radius:16px;
+    box-shadow:5px 5px 0 var(--ink); padding:18px 16px; text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .ficon{width:76px; height:76px; border:3px solid var(--ink); border-radius:16px; background:var(--yellow); display:grid; place-items:center; font-size:40px; box-shadow:4px 4px 0 var(--ink); animation:pulse 1.2s ease-in-out infinite;}
+  .ftitle{margin:4px 0 0; font-size:23px; font-weight:900; line-height:1.15;}
+  .fsub{margin:0; font-size:14px; font-weight:600; opacity:.8; line-height:1.35;}
+  .fscore{font-size:36px; font-weight:900; margin-top:4px;}
+  .fof{font-size:13px; font-weight:700; opacity:.6;}
+  .fstats{display:flex; gap:10px; width:100%; margin-top:8px;}
+  .fstat{flex:1; border:3px solid var(--ink); border-radius:12px; padding:8px 4px; box-shadow:3px 3px 0 var(--ink); display:flex; flex-direction:column; gap:2px;}
+  .fstat b{font-size:18px; font-weight:900;}
+  .fstat span{font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.4px;}
+  .btn-replay{background:var(--cyan); font-size:17px; padding:15px; width:100%; flex:none;}
+  .btn-share{background:var(--lav); font-size:16px; padding:14px; width:100%; flex:none;}
+  .btn-send{background:var(--yellow); font-size:15px; padding:14px; width:100%; flex:none;}
+
+  #confetti{position:absolute; inset:0; z-index:60; pointer-events:none;}
+  #toast{
+    position:absolute; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
+    background:var(--white); border:3px solid var(--ink); border-radius:12px; box-shadow:4px 4px 0 var(--ink);
+    padding:10px 14px; font-size:13.5px; font-weight:800; max-width:88%; text-align:center;
+    opacity:0; pointer-events:none; transition:all .25s ease; z-index:70;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @media (max-height:640px){
+    .title{font-size:26px;}
+    .hero{width:min(230px,70vw);}
+    .qtext{font-size:18px;}
+    .qsvg{max-height:140px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01s !important; transition-duration:.01s !important;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ЭКРАН 1: СТАРТ -->
+  <section id="splash" class="screen splash active">
+    <button type="button" class="btn icon-btn shareTop" id="shareSplashBtn" aria-label="Поделиться тренажёром">📤</button>
+    <button type="button" class="btn icon-btn sndBtn" aria-label="Звук вкл/выкл">🔊</button>
+    <div class="grade-badge">5 КЛАСС • УРОК</div>
+    <h1 class="title">ВРЕМЯ<br><span class="hl">В ДРОБЯХ</span></h1>
+    <div class="hero" id="heroBox"></div>
+    <div class="challenge">🛰️ Космостанция «Хронос» ждёт героя!<br><b>3 шага теории + 6 задач.</b><br>Набери <b>150 ⭐</b> и стань Повелителем времени!</div>
+    <div class="bob"><button type="button" id="startBtn" class="btn btn-start">ПОЕХАЛИ! 🚀</button></div>
+    <div class="hint">🔊 Звук и вибрация включены</div>
+  </section>
+
+  <!-- ЭКРАН 2: ТЕОРИЯ -->
+  <section id="theory" class="screen">
+    <div class="hud">
+      <button type="button" class="btn icon-btn sndBtn" aria-label="Звук вкл/выкл">🔊</button>
+      <div class="tdots" id="tdots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>
+      <button type="button" id="skipBtn" class="btn btn-skip">К задачам ⏭</button>
+    </div>
+    <div class="tcard" id="tcard"></div>
+    <button type="button" id="theoryNext" class="btn btn-next">ПОНЯТНО ➔</button>
+  </section>
+
+  <!-- ЭКРАН 3: ПРАКТИКА -->
+  <section id="quiz" class="screen">
+    <div class="hud">
+      <button type="button" class="btn icon-btn sndBtn" aria-label="Звук вкл/выкл">🔊</button>
+      <div class="segs" id="segs"></div>
+      <div class="score" id="score">⭐ 0</div>
+    </div>
+    <div class="subhud">
+      <span class="topic-tag">⏱️ Время и дроби</span>
+      <span class="combo" id="combo">🔥 ОГОНЬ! x2</span>
+    </div>
+    <div class="qcard" id="qcard">
+      <span class="qnum" id="qnum">ЗАДАЧА 1/6</span>
+      <p class="qtext" id="qtext"></p>
+      <div class="svgbox" id="svgbox"></div>
+    </div>
+    <div class="answers" id="answers"></div>
+  </section>
+
+  <!-- ЭКРАН 4: ФИНАЛ -->
+  <section id="final" class="screen final">
+    <div class="final-card">
+      <div class="ficon" id="ficon">👑</div>
+      <h2 class="ftitle" id="ftitle"></h2>
+      <p class="fsub" id="fsub"></p>
+      <div class="fscore" id="fscore">⭐ 0</div>
+      <div class="fof" id="fof">из 150 очков</div>
+      <div class="fstats">
+        <div class="fstat c-mint"><b id="facc">0%</b><span>точность</span></div>
+        <div class="fstat c-yellow"><b id="fcombo">x0</b><span>макс. комбо</span></div>
+        <div class="fstat c-lav"><b id="fright">0/6</b><span>верных</span></div>
+      </div>
+    </div>
+    <button type="button" id="replayBtn" class="btn btn-replay">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
+    <button type="button" id="shareBtn" class="btn btn-share">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ 📤</button>
+    <button type="button" id="sendBtn" class="btn btn-send">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+  </section>
+
+  <!-- ШТОРКА ФИДБЕКА -->
+  <div id="backdrop"></div>
+  <div id="sheet" role="dialog" aria-live="polite">
+    <div class="vrow">
+      <div class="vicon" id="vicon">🎯</div>
+      <div class="vtitle" id="vtitle">ВЕРНО!</div>
+      <div class="pts" id="vpts">+10 ⭐</div>
+    </div>
+    <div class="corrline" id="corrline" hidden></div>
+    <p class="vtext" id="vtext"></p>
+    <div class="comboline" id="comboline" hidden></div>
+    <button type="button" id="nextBtn" class="btn btn-next">ДАЛЬШЕ ➔</button>
+  </div>
+
+  <canvas id="confetti"></canvas>
+  <div id="toast"></div>
+</div>
+
+<script>
+"use strict";
+
+/* ================= ДАННЫЕ УРОКА ================= */
+const GRADE = 5;
+const CATEGORY = 'lesson';
+const TOPIC = 'Единицы времени в дробях';
+const BASE_PTS = 10;
+const COMBO_CAP = 3;
+
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+try { tg && tg.ready(); } catch(e){}
+try { tg && tg.expand(); } catch(e){}
+try { tg && tg.setBackgroundColor('#FFFDF7'); } catch(e){}
+try { tg && tg.setHeaderColor('#FFFDF7'); } catch(e){}
+try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}
+
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+/* ================= ЗВУКОВОЙ ДВИЖОК ================= */
+class SoundFX {
+  constructor(){ this.enabled = true; this.ctx = null; }
+  unlock(){
+    if(!this.ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(AC){ try{ this.ctx = new AC(); }catch(e){ this.ctx = null; } }
+    }
+    if(this.ctx && this.ctx.state === 'suspended'){ this.ctx.resume().catch(()=>{}); }
+  }
+  tone(freq, opt){
+    if(!this.enabled || !this.ctx) return;
+    opt = opt || {};
+    const t = opt.t || 0, d = opt.d || 0.12, type = opt.type || 'square', v = opt.v || 0.15, slide = opt.slide || null;
+    if(this.ctx.state === 'suspended'){ this.ctx.resume().catch(()=>{}); }
+    const now = this.ctx.currentTime + t;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, now);
+    if(slide){ o.frequency.exponentialRampToValueAtTime(slide, now + d); }
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(v, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(now); o.stop(now + d + 0.06);
+  }
+  pop(){ this.tone(520, {d:.06, type:'triangle', v:.12, slide:880}); }
+  slide(){ this.tone(380, {d:.12, type:'sine', v:.1, slide:760}); }
+  correct(){
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f,i)=> this.tone(f, {t:i*0.085, d:.18, type:'square', v:.1}));
+    this.tone(1318.5, {t:.34, d:.2, type:'triangle', v:.07});
+  }
+  wrong(){
+    this.tone(170, {d:.34, type:'triangle', v:.2, slide:60});
+    this.tone(330, {d:.2, type:'sawtooth', v:.05, slide:95});
+  }
+  fanfare(){
+    const mel = [[0,392],[0.12,523.25],[0.24,659.25],[0.36,783.99],[0.54,1046.5]];
+    mel.forEach(n => this.tone(n[1], {t:n[0], d:.16, type:'square', v:.11}));
+    [523.25,659.25,783.99,1046.5].forEach(f => this.tone(f, {t:.54, d:.55, type:'triangle', v:.07}));
+    this.tone(1568, {t:.72, d:.3, type:'sine', v:.06});
+  }
+}
+const sfx = new SoundFX();
+
+function haptic(kind){
+  try{
+    if(kind === 'light'){ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); }
+    else { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind); }
+  }catch(e){}
+}
+function tap(){ sfx.pop(); haptic('light'); }
+
+/* ================= УТИЛИТЫ ================= */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+function fracHTML(str){
+  return String(str).replace(/(\d+)\/(\d+)/g, '<span class="fr"><b>$1</b><b>$2</b></span>');
+}
+function reAnim(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2400);
+}
+
+/* ================= ПОДЕЛИТЬСЯ ================= */
+function doShare(text){
+  tap();
+  const url = location.href;
+  const tgLink = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+  try{
+    if(tg && tg.openTelegramLink){ tg.openTelegramLink(tgLink); return; }
+  }catch(e){}
+  if(navigator.share){
+    navigator.share({ title: 'Время в дробях', text: text, url: url }).catch(function(){});
+    return;
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text + ' ' + url)
+      .then(function(){ toast('Скопировано! Отправь другу 📋'); })
+      .catch(function(){ toast('Поделись ссылкой из адресной строки 😉'); });
+    return;
+  }
+  toast('Поделись ссылкой из адресной строки 😉');
+}
+
+/* ================= SVG-СХЕМЫ (НЕОБРУТАЛИЗМ) ================= */
+function wrapSVG(inner, h){
+  return '<svg class="qsvg" viewBox="0 0 320 ' + h + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + inner + '</svg>';
+}
+function shadowRect(x, y, w, h, fill, rx){
+  rx = rx == null ? 10 : rx;
+  return '<rect x="' + (x+4) + '" y="' + (y+4) + '" width="' + w + '" height="' + h + '" rx="' + rx + '" fill="#000"/>' +
+         '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '" fill="' + fill + '" stroke="#000" stroke-width="3"/>';
+}
+function clipRect(id, x, y, w, h, rx){
+  return '<clipPath id="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '"/></clipPath>';
+}
+function plus(x, y, c){
+  return '<path d="M' + (x-6) + ' ' + y + ' H' + (x+6) + ' M' + x + ' ' + (y-6) + ' V' + (y+6) + '" stroke="' + c + '" stroke-width="3" stroke-linecap="round"/>';
+}
+function pieSectors(nFill, fill, rest){
+  let s = '';
+  for(let i = 0; i < 24; i++){
+    const a1 = (i*15 - 90) * Math.PI/180, a2 = ((i+1)*15 - 90) * Math.PI/180;
+    const x1 = (160 + 60*Math.cos(a1)).toFixed(2), y1 = (82 + 60*Math.sin(a1)).toFixed(2);
+    const x2 = (160 + 60*Math.cos(a2)).toFixed(2), y2 = (82 + 60*Math.sin(a2)).toFixed(2);
+    s += '<path d="M160 82 L' + x1 + ' ' + y1 + ' A60 60 0 0 1 ' + x2 + ' ' + y2 + ' Z" fill="' + (i < nFill ? fill : rest) + '" stroke="#000" stroke-width="3"/>';
+  }
+  return s;
+}
+
+const SVG = {
+  hero(){
+    let ticks = '';
+    for(let i = 0; i < 12; i++){
+      const a = (i*30 - 90) * Math.PI/180;
+      ticks += '<line x1="' + (160+46*Math.cos(a)).toFixed(1) + '" y1="' + (86+46*Math.sin(a)).toFixed(1) +
+               '" x2="' + (160+52*Math.cos(a)).toFixed(1) + '" y2="' + (86+52*Math.sin(a)).toFixed(1) + '" stroke="#000" stroke-width="3"/>';
+    }
+    return wrapSVG(
+      '<ellipse cx="160" cy="92" rx="112" ry="30" fill="none" stroke="#000" stroke-width="10" transform="rotate(-14 160 92)"/>' +
+      '<ellipse cx="160" cy="92" rx="112" ry="30" fill="none" stroke="#FB923C" stroke-width="4" transform="rotate(-14 160 92)"/>' +
+      '<circle cx="164" cy="90" r="56" fill="#000"/><circle cx="160" cy="86" r="56" fill="#FEF08A" stroke="#000" stroke-width="3"/>' +
+      ticks +
+      '<line x1="160" y1="86" x2="196" y2="65" stroke="#000" stroke-width="5" stroke-linecap="round"/>' +
+      '<line x1="160" y1="86" x2="136" y2="72" stroke="#000" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle cx="160" cy="86" r="6" fill="#FF6B6B" stroke="#000" stroke-width="3"/>' +
+      plus(36,30,'#4ECDC4') + plus(288,40,'#FF6B6B') + plus(52,152,'#FB923C') + plus(276,150,'#4ECDC4') +
+      '<circle cx="300" cy="18" r="6" fill="#DDD6FE" stroke="#000" stroke-width="3"/>' +
+      '<circle cx="22" cy="118" r="5" fill="#A7F3D0" stroke="#000" stroke-width="3"/>', 180);
+  },
+  ladder(){
+    const boxes = [['1 сут','#FEF08A'],['1 ч','#A7F3D0'],['1 мин','#DDD6FE'],['1 с','#FF6B6B']];
+    const xs = [8, 88, 168, 248];
+    let s = '<defs><marker id="arrL" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L8 4.5 L0 9 Z" fill="#000"/></marker></defs>';
+    boxes.forEach((b,i)=>{
+      s += shadowRect(xs[i], 14, 64, 42, b[1], 10);
+      s += '<text x="' + (xs[i]+32) + '" y="41" text-anchor="middle" font-size="15">' + b[0] + '</text>';
+    });
+    const nums = [24, 60, 60];
+    for(let i = 0; i < 3; i++){
+      const x1 = xs[i]+32, x2 = xs[i+1]+32, mx = (x1+x2)/2;
+      s += '<path d="M' + x1 + ' 62 Q' + mx + ' 112 ' + x2 + ' 62" fill="none" stroke="#000" stroke-width="3" marker-end="url(#arrL)"/>' +
+           '<circle cx="' + mx + '" cy="88" r="15" fill="#FFF" stroke="#000" stroke-width="3"/>' +
+           '<text x="' + mx + '" y="93" text-anchor="middle" font-size="13">' + nums[i] + '</text>';
+    }
+    return wrapSVG(s, 120);
+  },
+  daybar(){
+    const cw = 286/24;
+    let s = '<defs>' + clipRect('dbClip', 17, 37, 286, 34, 7) + '</defs>' + shadowRect(14, 34, 292, 40, '#FFF', 10);
+    s += '<g clip-path="url(#dbClip)"><rect x="17" y="37" width="' + cw.toFixed(2) + '" height="34" fill="#FF6B6B"/>';
+    for(let i = 1; i < 24; i++){
+      const x = (17 + i*cw).toFixed(2);
+      s += '<line x1="' + x + '" y1="37" x2="' + x + '" y2="71" stroke="#000" stroke-width="2"/>';
+    }
+    s += '</g><text x="17" y="26" font-size="12">1 час ↓</text><text x="160" y="102" text-anchor="middle" font-size="14">1 сутки = 24 часа</text>';
+    return wrapSVG(s, 116);
+  },
+  choco(){
+    let s = '<defs>' + clipRect('chClip', 28, 28, 264, 104, 8) + '</defs>' +
+            '<text x="160" y="18" text-anchor="middle" font-size="13">6 часов — целый ряд</text>' +
+            '<rect x="32" y="32" width="264" height="104" rx="8" fill="#000"/><g clip-path="url(#chClip)">';
+    for(let r = 0; r < 4; r++){
+      for(let c = 0; c < 6; c++){
+        s += '<rect x="' + (28+c*44) + '" y="' + (28+r*26) + '" width="44" height="26" fill="' + (r===0 ? '#FB923C' : '#DDD6FE') + '" stroke="#000" stroke-width="3"/>';
+      }
+    }
+    s += '</g><rect x="28" y="28" width="264" height="104" rx="8" fill="none" stroke="#000" stroke-width="3"/>' +
+         '<text x="160" y="152" text-anchor="middle" font-size="14">6 из 24 — это 1/4 шоколадки</text>';
+    return wrapSVG(s, 160);
+  },
+  clock(){
+    let s = '<circle cx="164" cy="89" r="62" fill="#000"/><circle cx="160" cy="85" r="62" fill="#FFF" stroke="#000" stroke-width="3"/>';
+    for(let i = 0; i < 60; i++){
+      const a = (i*6 - 90) * Math.PI/180, maj = i % 5 === 0;
+      const r1 = i === 0 ? 44 : (maj ? 47 : 52), r2 = 58;
+      const x1 = (160+r1*Math.cos(a)).toFixed(1), y1 = (85+r1*Math.sin(a)).toFixed(1);
+      const x2 = (160+r2*Math.cos(a)).toFixed(1), y2 = (85+r2*Math.sin(a)).toFixed(1);
+      s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (i===0 ? '#FF6B6B' : '#000') + '" stroke-width="' + (i===0 ? 5 : (maj ? 3 : 2)) + '"/>';
+    }
+    s += '<path d="M160 85 L160 35 A50 50 0 0 1 165.23 35.27 Z" fill="#FF6B6B" stroke="#000" stroke-width="2"/>' +
+         '<circle cx="160" cy="85" r="5" fill="#FEF08A" stroke="#000" stroke-width="3"/>' +
+         shadowRect(212, 8, 94, 28, '#FEF08A', 8) +
+         '<text x="259" y="27" text-anchor="middle" font-size="13">1 минута</text>' +
+         '<line x1="212" y1="24" x2="168" y2="36" stroke="#000" stroke-width="2"/>' +
+         '<text x="160" y="164" text-anchor="middle" font-size="13">1 час = 60 минут</text>';
+    return wrapSVG(s, 172);
+  },
+  pie8(){
+    let s = '<circle cx="164" cy="86" r="60" fill="#000"/>' + pieSectors(8, '#4ECDC4', '#FFFDF7') +
+            '<circle cx="160" cy="82" r="60" fill="none" stroke="#000" stroke-width="3"/>' +
+            shadowRect(230, 6, 84, 28, '#FEF08A', 8) +
+            '<text x="272" y="25" text-anchor="middle" font-size="13">8 часов</text>' +
+            '<line x1="234" y1="34" x2="216" y2="57" stroke="#000" stroke-width="2"/>' +
+            plus(28,26,'#FB923C') + plus(30,132,'#4ECDC4') + plus(292,134,'#FF6B6B') +
+            '<text x="160" y="164" text-anchor="middle" font-size="13">1 сутки = 24 часа</text>';
+    return wrapSVG(s, 172);
+  },
+  bars90(){
+    let s = '<defs>' + clipRect('b90c', 23, 95, 274, 30, 7) + '</defs>' +
+            '<text x="20" y="22" font-size="12">1-й час</text>' +
+            shadowRect(196, 4, 116, 24, '#FEF08A', 8) +
+            '<text x="254" y="21" text-anchor="middle" font-size="12">всего 90 мин</text>' +
+            shadowRect(20, 30, 280, 36, '#A7F3D0', 10);
+    for(let i = 1; i < 6; i++){
+      const x = (20 + i*280/6).toFixed(2);
+      s += '<line x1="' + x + '" y1="30" x2="' + x + '" y2="66" stroke="#000" stroke-width="2"/>';
+    }
+    s += '<text x="160" y="53" text-anchor="middle" font-size="14">60 мин</text><text x="20" y="86" font-size="12">2-й час</text>' +
+         shadowRect(20, 92, 280, 36, '#FFF', 10) +
+         '<g clip-path="url(#b90c)"><rect x="23" y="95" width="137" height="30" fill="#FB923C"/></g>';
+    for(let i = 1; i < 6; i++){
+      const x = (20 + i*280/6).toFixed(2);
+      s += '<line x1="' + x + '" y1="92" x2="' + x + '" y2="128" stroke="#000" stroke-width="2"/>';
+    }
+    s += '<text x="90" y="115" text-anchor="middle" font-size="14">30 мин</text>' +
+         '<text x="230" y="114" text-anchor="middle" font-size="11" opacity="0.5">пусто</text>' +
+         '<text x="160" y="152" text-anchor="middle" font-size="14">90 мин = 60 мин + 30 мин</text>';
+    return wrapSVG(s, 160);
+  },
+  drone(){
+    let s = '<defs>' + clipRect('drC', 23, 101, 274, 24, 7) + '</defs>' +
+            shadowRect(20, 98, 280, 30, '#FFF', 10) +
+            '<g clip-path="url(#drC)"><rect x="23" y="101" width="90.33" height="24" fill="#DDD6FE"/></g>';
+    for(let i = 1; i < 12; i++){
+      const x = (20 + i*280/12).toFixed(2);
+      s += '<line x1="' + x + '" y1="98" x2="' + x + '" y2="128" stroke="#000" stroke-width="2"/>';
+    }
+    s += '<line x1="113.33" y1="98" x2="113.33" y2="76" stroke="#000" stroke-width="3"/>' +
+         '<line x1="20" y1="98" x2="20" y2="64" stroke="#000" stroke-width="3"/><path d="M20 64 L42 71 L20 78 Z" fill="#4ADE80" stroke="#000" stroke-width="2"/>' +
+         '<line x1="300" y1="98" x2="300" y2="64" stroke="#000" stroke-width="3"/><path d="M300 64 L278 71 L300 78 Z" fill="#FFF" stroke="#000" stroke-width="2"/>' +
+         '<circle cx="99" cy="44" r="8" fill="#FEF08A" stroke="#000" stroke-width="3"/><circle cx="127" cy="44" r="8" fill="#FEF08A" stroke="#000" stroke-width="3"/>' +
+         '<line x1="99" y1="52" x2="107" y2="58" stroke="#000" stroke-width="3"/><line x1="127" y1="52" x2="119" y2="58" stroke="#000" stroke-width="3"/>' +
+         '<rect x="103" y="56" width="20" height="12" rx="5" fill="#FF6B6B" stroke="#000" stroke-width="3"/>' +
+         shadowRect(152, 32, 96, 26, '#FEF08A', 8) +
+         '<text x="200" y="50" text-anchor="middle" font-size="13">20 секунд</text>' +
+         '<line x1="152" y1="45" x2="136" y2="46" stroke="#000" stroke-width="2"/>' +
+         '<text x="160" y="150" text-anchor="middle" font-size="13">1 минута = 60 секунд</text>';
+    return wrapSVG(s, 158);
+  },
+  pie12(){
+    let s = '<circle cx="164" cy="86" r="60" fill="#000"/>' + pieSectors(12, '#FEF08A', '#DDD6FE') +
+            '<circle cx="160" cy="82" r="60" fill="none" stroke="#000" stroke-width="3"/>';
+    for(let k = 0; k < 8; k++){
+      const a = k*45 * Math.PI/180;
+      s += '<line x1="' + (192+15*Math.cos(a)).toFixed(1) + '" y1="' + (82+15*Math.sin(a)).toFixed(1) +
+           '" x2="' + (192+21*Math.cos(a)).toFixed(1) + '" y2="' + (82+21*Math.sin(a)).toFixed(1) + '" stroke="#000" stroke-width="3"/>';
+    }
+    s += '<circle cx="192" cy="82" r="11" fill="#FB923C" stroke="#000" stroke-width="3"/>' +
+         '<path d="M133 68 A14 14 0 1 0 133 96 A18 18 0 0 1 133 68 Z" fill="#FFF" stroke="#000" stroke-width="3"/>' +
+         '<text x="192" y="122" text-anchor="middle" font-size="12">12 ч</text>' +
+         '<text x="128" y="122" text-anchor="middle" font-size="12">12 ч</text>' +
+         '<text x="160" y="164" text-anchor="middle" font-size="13">12 часов в тени из 24</text>';
+    return wrapSVG(s, 172);
+  },
+  battery(){
+    let s = '<defs>' + clipRect('btC', 28, 52, 244, 48, 8) + '</defs>' +
+            shadowRect(24, 48, 252, 56, '#FFF', 12) +
+            '<rect x="276" y="64" width="14" height="24" rx="4" fill="#FEF08A" stroke="#000" stroke-width="3"/><g clip-path="url(#btC)">';
+    for(let i = 0; i < 12; i++){
+      s += '<rect x="' + (28 + i*20.545).toFixed(2) + '" y="52" width="18" height="48" rx="4" fill="' + (i < 9 ? '#4ADE80' : '#FFF') + '" stroke="#000" stroke-width="2"/>';
+    }
+    s += '</g>' + shadowRect(118, 6, 84, 26, '#FEF08A', 8) +
+         '<text x="160" y="24" text-anchor="middle" font-size="13">45 минут</text>' +
+         '<text x="160" y="136" text-anchor="middle" font-size="13">1 час = 60 минут</text>';
+    return wrapSVG(s, 148);
+  }
+};
+
+/* ================= ТЕОРИЯ ================= */
+const THEORY = [
+  {
+    tag: 'ШАГ 1 ИЗ 3', title: 'Лестница времени', svg: 'ladder', btn: 'ПОНЯТНО ➔',
+    body: '<p class="ttext">Время живёт на ступеньках. Шаг вниз — и единица становится меньше: сначала в 24 раза, потом в 60 и ещё раз в 60.</p>' +
+          '<div class="chips"><div class="chip c-yellow">1 сутки = 24 часа</div><div class="chip c-mint">1 час = 60 минут</div><div class="chip c-lav">1 минута = 60 секунд</div></div>'
+  },
+  {
+    tag: 'ШАГ 2 ИЗ 3', title: 'Малыш — это дробь!', svg: 'daybar', btn: 'ДАЛЬШЕ ➔',
+    body: '<p class="ttext">Чтобы узнать, какую часть меньшая единица составляет от большей, поставь наверх 1, а вниз — сколько таких малышей помещается в большой.</p>' +
+          '<div class="chips"><div class="chip c-yellow">1 ч = 1/24 суток</div><div class="chip c-mint">1 мин = 1/60 часа</div><div class="chip c-lav">1 с = 1/60 минуты</div></div>' +
+          '<p class="ttext">Запомни знаменатели: <b>24, 60, 60</b> — как на лестнице!</p>'
+  },
+  {
+    tag: 'ШАГ 3 ИЗ 3', title: 'Пример: 6 часов', svg: 'choco', btn: 'К ПРАКТИКЕ 🚀',
+    body: '<div class="steps"><div class="step"><b>1</b><span>Пишем дробь: 6/24</span></div><div class="step"><b>2</b><span>Сокращаем на 6: 6/24 = 1/4</span></div></div>' +
+          '<p class="ttext">Ответ: 6 ч = 1/4 суток. А если малышей больше, чем вмещает большая единица (как 90 минут в часе), дробь будет больше 1 — это нормально!</p>'
+  }
+];
+let tSlide = 0;
+
+function renderTheory(i){
+  tSlide = i;
+  const t = THEORY[i];
+  const card = $('tcard');
+  card.innerHTML = '<span class="ttag">' + t.tag + '</span><h2 class="ttitle">' + t.title + '</h2>' +
+                   '<div class="svgbox">' + SVG[t.svg]() + '</div>' + fracHTML(t.body);
+  $('theoryNext').textContent = t.btn;
+  const dots = $('tdots').children;
+  for(let k = 0; k < dots.length; k++){ dots[k].classList.toggle('on', k <= i); }
+  reAnim(card, 'anim');
+}
+
+/* ================= ВОПРОСЫ ПРАКТИКИ ================= */
+const QUESTIONS = [
+  {
+    text: 'Маячок робота Тик-Така горит ровно 1 минуту. Какую часть часа он светит?',
+    svg: 'clock', correct: '1/60', options: ['1/60','1/100','1/24','60'],
+    explain: 'В часе 60 минут, поэтому 1 минута — это 1/60 часа. Число 60 ставим вниз, в знаменатель!'
+  },
+  {
+    text: 'Спутник снимает облака 8 часов подряд. Какую часть суток занимает съёмка?',
+    svg: 'pie8', correct: '1/3', options: ['1/3','1/4','1/2','1/8'],
+    explain: 'Пишем 8/24 и сокращаем на 8 — получается 1/3. Спутник снимает треть суток!'
+  },
+  {
+    text: 'Батарея Тик-Така заряжается 90 минут. Сколько это часов? Ответь дробью.',
+    svg: 'bars90', correct: '3/2', options: ['3/2','2/3','9/10','1/2'],
+    explain: '90/60 сокращаем на 30 и получаем 3/2 — это 1 целый час и ещё половина. Дробь больше 1, ведь зарядка длится дольше часа!'
+  },
+  {
+    text: 'Дрон-разведчик разгонялся 20 секунд. Какую часть минуты длился разгон?',
+    svg: 'drone', correct: '1/3', options: ['1/3','1/5','3','1/2'],
+    explain: '20/60 сокращаем на 20 — выходит 1/3 минуты. Ответ 3 — это перевёрнутая дробь, не попадись!'
+  },
+  {
+    text: 'Станция «Хронос» находится в тени планеты 12 часов. Какую часть суток это время?',
+    svg: 'pie12', correct: '1/2', options: ['1/2','1/12','2','1/4'],
+    explain: '12/24 = 1/2, ведь 12 — половина от 24. Станция в тени ровно полсуток!'
+  },
+  {
+    text: 'Тик-Так обновляет карту звёзд 45 минут. Какую часть часа занимает обновление?',
+    svg: 'battery', correct: '3/4', options: ['3/4','4/3','9/20','1/4'],
+    explain: '45/60 сокращаем на 15 — получается 3/4 часа. Помни: четверть часа — это 15 минут, а не 45!'
+  }
+];
+
+const MAXSCORE = (function(){
+  let streak = 0, total = 0;
+  for(let i = 0; i < QUESTIONS.length; i++){
+    streak++;
+    total += BASE_PTS * Math.min(streak, COMBO_CAP);
+  }
+  return total;
+})();
+
+const state = { list: [], idx: 0, score: 0, streak: 0, maxMult: 0, right: 0, locked: false, results: [] };
+
+/* ================= HUD ================= */
+function buildSegs(){
+  const box = $('segs');
+  box.innerHTML = '';
+  for(let i = 0; i < QUESTIONS.length; i++){
+    const d = document.createElement('div');
+    d.className = 'seg';
+    box.appendChild(d);
+  }
+}
+function renderSegs(){
+  const segs = $('segs').children;
+  for(let i = 0; i < segs.length; i++){
+    segs[i].className = 'seg' + (state.results[i] === 'ok' ? ' ok' : state.results[i] === 'bad' ? ' bad' : (i === state.idx ? ' now' : ''));
+  }
+}
+function updateHUD(){
+  $('score').textContent = '⭐ ' + state.score;
+  const combo = $('combo');
+  if(state.streak >= 2){
+    combo.textContent = '🔥 ОГОНЬ! x' + Math.min(state.streak, COMBO_CAP);
+    combo.classList.add('on');
+  } else {
+    combo.classList.remove('on');
+  }
+}
+
+/* ================= ИГРОВОЙ ЦИКЛ ================= */
+function resetQuiz(){
+  state.list = shuffle(QUESTIONS.map(function(q, i){ return i; })).map(function(i){
+    const q = QUESTIONS[i];
+    return {
+      text: q.text, svg: q.svg, correct: q.correct, explain: q.explain,
+      opts: shuffle(q.options).map(function(v){ return { v: v, ok: v === q.correct }; })
+    };
+  });
+  state.idx = 0; state.score = 0; state.streak = 0; state.maxMult = 0; state.right = 0; state.locked = false;
+  state.results = new Array(QUESTIONS.length).fill(null);
+}
+function beginQuiz(){
+  stopConfetti();
+  resetQuiz();
+  show('quiz');
+  renderQuestion();
+}
+function renderQuestion(){
+  const q = state.list[state.idx];
+  state.locked = false;
+  $('qnum').textContent = 'ЗАДАЧА ' + (state.idx + 1) + '/' + state.list.length;
+  $('qtext').textContent = q.text;
+  $('svgbox').innerHTML = SVG[q.svg]();
+  const grid = $('answers');
+  grid.innerHTML = '';
+  grid.classList.toggle('single', q.opts.some(function(o){ return o.v.length > 7; }));
+  grid.classList.remove('locked');
+  q.opts.forEach(function(o){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn ans';
+    b.innerHTML = fracHTML(o.v);
+    b.addEventListener('click', function(){ answer(b, o); });
+    grid.appendChild(b);
+  });
+  renderSegs();
+  updateHUD();
+  reAnim($('qcard'), 'anim');
+  reAnim(grid, 'anim');
+}
+function answer(btn, o){
+  if(state.locked) return;
+  state.locked = true;
+  tap();
+  const q = state.list[state.idx];
+  const grid = $('answers');
+  grid.classList.add('locked');
+  const buttons = grid.querySelectorAll('.ans');
+  let hadCombo = state.streak >= 2;
+  let pts = 0, mult = 0;
+
+  if(o.ok){
+    state.streak++;
+    mult = Math.min(state.streak, COMBO_CAP);
+    pts = BASE_PTS * mult;
+    state.score += pts;
+    state.right++;
+    state.maxMult = Math.max(state.maxMult, mult);
+    state.results[state.idx] = 'ok';
+    btn.classList.add('correct');
+    buttons.forEach(function(b){ if(b !== btn) b.classList.add('dim'); });
+    sfx.correct();
+    haptic('success');
+  } else {
+    state.streak = 0;
+    state.results[state.idx] = 'bad';
+    btn.classList.add('wrong');
+    buttons.forEach(function(b, i){
+      if(q.opts[i].ok){ b.classList.add('correct'); }
+      else if(b !== btn){ b.classList.add('dim'); }
+    });
+    sfx.wrong();
+    haptic('error');
+  }
+
+  $('score').textContent = '⭐ ' + state.score;
+  reAnim($('score'), 'bump');
+  renderSegs();
+  updateHUD();
+  fillSheet(o.ok, pts, mult, q, hadCombo);
+  setTimeout(openSheet, 450);
+}
+function fillSheet(ok, pts, mult, q, hadCombo){
+  const sheet = $('sheet');
+  sheet.classList.toggle('good', ok);
+  sheet.classList.toggle('bad', !ok);
+  $('vicon').textContent = ok ? '🎯' : '🙈';
+  $('vtitle').textContent = ok ? 'ВЕРНО!' : 'УПС, МИМО!';
+  $('vpts').textContent = '+' + pts + ' ⭐';
+  const corr = $('corrline');
+  corr.hidden = ok;
+  if(!ok){ corr.innerHTML = 'Правильный ответ: ' + fracHTML(q.correct); }
+  $('vtext').innerHTML = fracHTML(q.explain);
+  const cl = $('comboline');
+  if(ok && mult >= 2){
+    cl.hidden = false;
+    cl.className = 'comboline fire';
+    cl.textContent = '🔥 Серия x' + mult + '! Очки умножаются — не останавливайся!';
+  } else if(!ok && hadCombo){
+    cl.hidden = false;
+    cl.className = 'comboline lost';
+    cl.textContent = '💨 Комбо сгорело. Начни новую серию!';
+  } else {
+    cl.hidden = true;
+  }
+  $('nextBtn').textContent = state.idx === state.list.length - 1 ? 'К ИТОГАМ 🏁' : 'ДАЛЬШЕ ➔';
+}
+function openSheet(){
+  $('backdrop').classList.add('show');
+  $('sheet').classList.add('show');
+}
+function closeSheet(){
+  $('backdrop').classList.remove('show');
+  $('sheet').classList.remove('show');
+}
+function nextStep(){
+  tap();
+  closeSheet();
+  state.idx++;
+  if(state.idx < state.list.length){
+    setTimeout(renderQuestion, 180);
+  } else {
+    setTimeout(finish, 180);
+  }
+}
+function finish(){
+  const total = state.list.length;
+  const pct = Math.round(state.right / total * 100);
+  let icon, title, sub;
+  if(pct === 100){ icon = '👑'; title = 'Повелитель времени'; sub = 'Идеально! Все задачи покорены без промаха.'; }
+  else if(pct >= 80){ icon = '⚡'; title = 'Мастер дробей'; sub = 'Мощно! Ещё чуть-чуть — и корона твоя.'; }
+  else if(pct >= 50){ icon = '🥷'; title = 'Математический ниндзя'; sub = 'Хороший результат! Тренируйся дальше — комбо решает.'; }
+  else { icon = '🧭'; title = 'Новичок-исследователь'; sub = 'Ошибка — шаг к успеху. Попробуй ещё раз!'; }
+  $('ficon').textContent = icon;
+  $('ftitle').textContent = title;
+  $('fsub').textContent = sub;
+  $('fscore').textContent = '⭐ ' + state.score;
+  $('fof').textContent = 'из ' + MAXSCORE + ' очков';
+  $('facc').textContent = pct + '%';
+  $('fcombo').textContent = 'x' + state.maxMult;
+  $('fright').textContent = state.right + '/' + total;
+  show('final');
+  sfx.fanfare();
+  if(pct > 50){
+    haptic('success');
+    if(!REDUCED) startConfetti();
+  } else {
+    haptic('light');
+  }
+}
+
+/* ================= КОНФЕТТИ (CANVAS) ================= */
+const confCanvas = $('confetti');
+const confCtx = confCanvas.getContext('2d');
+let confParticles = [];
+let confRAF = null;
+let confStart = 0;
+let confActive = false;
+const CONF_COLORS = ['#FF6B6B','#4ECDC4','#FB923C','#4ADE80','#FEF08A','#DDD6FE'];
+
+function sizeConfetti(){
+  const app = $('app');
+  confCanvas.width = app.clientWidth;
+  confCanvas.height = app.clientHeight;
+}
+function spawnConf(n){
+  for(let i = 0; i < n; i++){
+    confParticles.push({
+      x: Math.random() * confCanvas.width,
+      y: -20 - Math.random() * 140,
+      vx: (Math.random() - 0.5) * 1.6,
+      vy: 1.6 + Math.random() * 2.6,
+      size: 7 + Math.random() * 9,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.22,
+      shape: Math.random() < 0.5 ? 'rect' : 'tri',
+      color: CONF_COLORS[Math.floor(Math.random() * CONF_COLORS.length)]
+    });
+  }
+}
+function confLoop(now){
+  confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+  if(now - confStart < 1900 && confParticles.length < 150){ spawnConf(4); }
+  for(let i = confParticles.length - 1; i >= 0; i--){
+    const p = confParticles[i];
+    p.vy += 0.045;
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    if(p.y > confCanvas.height + 30){ confParticles.splice(i, 1); continue; }
+    confCtx.save();
+    confCtx.translate(p.x, p.y);
+    confCtx.rotate(p.rot);
+    confCtx.fillStyle = p.color;
+    confCtx.strokeStyle = '#000';
+    confCtx.lineWidth = 2;
+    const s = p.size;
+    if(p.shape === 'rect'){
+      confCtx.fillRect(-s/2, -s/2, s, s);
+      confCtx.strokeRect(-s/2, -s/2, s, s);
+    } else {
+      confCtx.beginPath();
+      confCtx.moveTo(0, -s/2);
+      confCtx.lineTo(s/2, s/2);
+      confCtx.lineTo(-s/2, s/2);
+      confCtx.closePath();
+      confCtx.fill();
+      confCtx.stroke();
+    }
+    confCtx.restore();
+  }
+  if(confParticles.length > 0 || now - confStart < 1900){
+    confRAF = requestAnimationFrame(confLoop);
+  } else {
+    confActive = false;
+    confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+  }
+}
+function startConfetti(){
+  stopConfetti();
+  sizeConfetti();
+  confParticles = [];
+  confStart = performance.now();
+  confActive = true;
+  spawnConf(60);
+  confRAF = requestAnimationFrame(confLoop);
+}
+function stopConfetti(){
+  if(confRAF){ cancelAnimationFrame(confRAF); confRAF = null; }
+  confParticles = [];
+  confActive = false;
+  confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+}
+window.addEventListener('resize', function(){ if(confActive) sizeConfetti(); });
+
+/* ================= СОБЫТИЯ ================= */
+function updateSoundIcons(){
+  document.querySelectorAll('.sndBtn').forEach(function(b){
+    b.textContent = sfx.enabled ? '🔊' : '🔇';
+    b.setAttribute('aria-pressed', String(sfx.enabled));
+  });
+}
+document.querySelectorAll('.sndBtn').forEach(function(b){
+  b.addEventListener('click', function(){
+    sfx.enabled = !sfx.enabled;
+    if(sfx.enabled){ sfx.unlock(); sfx.pop(); }
+    haptic('light');
+    updateSoundIcons();
+  });
+});
+
+$('startBtn').addEventListener('click', function(){
+  sfx.unlock();
+  tap();
+  sfx.slide();
+  renderTheory(0);
+  show('theory');
+});
+$('theoryNext').addEventListener('click', function(){
+  tap();
+  if(tSlide < THEORY.length - 1){
+    sfx.slide();
+    renderTheory(tSlide + 1);
+  } else {
+    beginQuiz();
+  }
+});
+$('skipBtn').addEventListener('click', function(){
+  tap();
+  beginQuiz();
+});
+$('nextBtn').addEventListener('click', nextStep);
+$('replayBtn').addEventListener('click', function(){
+  tap();
+  beginQuiz();
+});
+$('shareBtn').addEventListener('click', function(){
+  doShare('⏰ Я набрал ' + state.score + '/' + MAXSCORE + ' ⭐ в тренажёре «Время в дробях» (5 класс)! Точность ' + Math.round(state.right / state.list.length * 100) + '%. Сможешь больше? 🚀');
+});
+$('shareSplashBtn').addEventListener('click', function(){
+  sfx.unlock();
+  doShare('⏰ «Время в дробях» — тренажёр для 5 класса: часы, минуты и секунды в дробях. Стартуй с космостанции «Хронос» — попробуй! 🛰️');
+});
+$('sendBtn').addEventListener('click', function(){
+  tap();
+  const payload = JSON.stringify({
+    score: state.score,
+    maxScore: MAXSCORE,
+    topic: TOPIC,
+    grade: GRADE,
+    category: CATEGORY
+  });
+  try{
+    if(tg && tg.sendData){
+      tg.sendData(payload);
+    } else {
+      toast('Открой мини-приложение в Telegram, чтобы отправить результат 📩');
+    }
+  }catch(e){
+    toast('Не получилось отправить. Запусти квиз через кнопку бота 😉');
+  }
+});
+
+/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+$('heroBox').innerHTML = SVG.hero();
+buildSegs();
+updateSoundIcons();
+</script>
+</body>
+</html>

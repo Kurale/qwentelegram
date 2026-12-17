@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFF6E9">
+<title>Уравнения с двумя действиями — разбор темы</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --paper:#FFF6E9; --ink:#000;
+    --yellow:#FFD23F; --red:#FF6B6B; --green:#3ECF6E;
+    --blue:#5AA9E6; --purple:#B388EB; --pink:#FF9ECD;
+    --bd:3px solid #000; --sh:6px 6px 0 #000; --sh-s:4px 4px 0 #000; --r:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--paper);
+    background-image:radial-gradient(circle,rgba(0,0,0,.07) 1.6px,transparent 1.6px);
+    background-size:22px 22px;
+    overscroll-behavior-y:none;
+    touch-action:manipulation;
+  }
+  #app{max-width:520px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
+  @media (min-width:560px){#app{border-left:var(--bd);border-right:var(--bd);background:var(--paper)}}
+
+  /* ---------- HEADER ---------- */
+  .top{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
+  .logo{width:42px;height:42px;flex:none;border:var(--bd);border-radius:12px;background:var(--yellow);box-shadow:var(--sh-s);display:grid;place-items:center}
+  .h-back{width:42px;height:42px;flex:none;border:var(--bd);border-radius:12px;background:#fff;box-shadow:var(--sh-s);display:grid;place-items:center;cursor:pointer;padding:0}
+  .h-back:active{transform:translate(3px,3px);box-shadow:none}
+  .hidden{display:none!important}
+  .h-title{flex:1;font-weight:900;font-size:17px;text-transform:uppercase;letter-spacing:.5px;line-height:1.1}
+  .grade-chip{flex:none;border:var(--bd);border-radius:10px;background:#fff;box-shadow:3px 3px 0 #000;padding:5px 9px;font-weight:900;font-size:12px}
+  .progress{height:16px;margin:2px 14px 10px;border:var(--bd);border-radius:999px;background:#fff;box-shadow:3px 3px 0 #000;overflow:hidden}
+  .progress i{display:block;height:100%;width:6%;border-right:3px solid #000;
+    background:repeating-linear-gradient(45deg,var(--green) 0 10px,#2FB85C 10px 20px);
+    transition:width .4s cubic-bezier(.2,.9,.3,1.15)}
+
+  /* ---------- LAYOUT ---------- */
+  #content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 14px 20px}
+  footer{border-top:var(--bd);background:#FFFDF7;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+
+  /* ---------- CARDS ---------- */
+  .card{background:#fff;border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:18px}
+  .hero{background:var(--yellow)}
+  .hero h1{margin:10px 0 4px;font-size:23px;line-height:1.12;font-weight:900;text-transform:uppercase}
+  .hero p{margin:6px 0 0;font-weight:700;font-size:14px;line-height:1.4}
+  .card-title{margin:0 0 10px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.3px}
+  .tag{display:inline-block;border:var(--bd);border-radius:999px;background:#fff;box-shadow:3px 3px 0 #000;padding:4px 10px;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+  .tag-b{background:#CFE6FF}
+  .desc{margin:0 0 8px;font-weight:600;font-size:14px;line-height:1.45}
+  .mini-note{margin-top:8px;font-size:12px;font-weight:700;opacity:.75}
+
+  /* ---------- FORMULAS ---------- */
+  .fx{font-size:20px;font-weight:900;text-align:center;padding:6px 0;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .fx-big{font-size:24px;padding:12px 0 6px}
+  .fx-s{font-weight:800;font-size:14px;margin-top:4px}
+  .x-hl{color:#D62828}
+  .fx-eq{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding-top:22px}
+  .tok{position:relative;padding:2px 4px}
+  .grp{border:3px dashed #000;border-radius:10px;background:#EAF3FF;padding:2px 9px}
+  .ord{position:absolute;top:-19px;left:50%;transform:translateX(-50%);width:22px;height:22px;border:3px solid #000;border-radius:50%;background:var(--yellow);font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;font-style:normal}
+  .hl{display:inline-block;border:3px solid #000;border-radius:8px;box-shadow:2px 2px 0 #000;padding:1px 7px;margin:0 2px}
+  .hl-y{background:var(--yellow)} .hl-b{background:#CFE6FF} .hl-g{background:#C9F7D4} .hl-p{background:#EBD9FF}
+  .rule{border:var(--bd);border-radius:12px;background:#FFF3BF;box-shadow:3px 3px 0 #000;padding:9px 11px;font-weight:800;font-size:13px;line-height:1.4;margin:8px 0}
+  .hint{display:flex;align-items:center;gap:10px;border:3px dashed #000;border-radius:12px;background:#fff;padding:8px 10px;margin:8px 0}
+  .hint-tag{flex:none;font-size:10px;font-weight:900;letter-spacing:1px;background:#000;color:#fff;border-radius:6px;padding:4px 7px}
+  .hint .fx-s{margin:0}
+  .note{margin-top:10px;background:#000;color:var(--yellow);border-radius:10px;padding:9px 11px;font-weight:800;font-size:13.5px;line-height:1.4}
+  .legend .leg{display:flex;align-items:center;gap:9px;margin-top:7px;font-weight:700;font-size:14px}
+  .dot{flex:none;width:17px;height:17px;border:3px solid #000;border-radius:5px}
+  .dot-y{background:var(--yellow)} .dot-b{background:#CFE6FF} .dot-g{background:#C9F7D4}
+
+  /* ---------- THEORY ---------- */
+  .plan{list-style:none;margin:0;padding:0}
+  .plan li{display:flex;gap:11px;align-items:flex-start;margin-bottom:11px;font-weight:700;font-size:14px;line-height:1.4}
+  .plan li:last-child{margin-bottom:0}
+  .step-num{flex:none;width:32px;height:32px;border:var(--bd);border-radius:10px;box-shadow:3px 3px 0 #000;display:grid;place-items:center;font-weight:900;font-size:15px}
+  .sn-y{background:var(--yellow)} .sn-b{background:var(--blue)} .sn-p{background:var(--purple)} .sn-g{background:var(--green)}
+  .cheat{display:flex;gap:11px;padding:11px 0;border-bottom:3px dashed #000}
+  .cheat:last-child{border-bottom:none;padding-bottom:2px}
+  .cheat-name{flex:none;align-self:flex-start;min-width:106px;text-align:center;border:var(--bd);border-radius:8px;box-shadow:2px 2px 0 #000;padding:5px 7px;font-weight:900;font-size:12px}
+  .bg-y{background:var(--yellow)} .bg-b{background:#CFE6FF} .bg-p{background:#EBD9FF} .bg-g{background:#C9F7D4}
+  .cheat-rule{font-weight:800;font-size:13px;line-height:1.35}
+
+  /* ---------- EXAMPLES ---------- */
+  .ex-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .ex-dots{display:flex;gap:6px}
+  .sq{width:15px;height:15px;border:3px solid #000;border-radius:4px;background:#fff}
+  .sq.done{background:var(--green)} .sq.cur{background:var(--yellow)}
+  .eq-card{background:#DCEBFF}
+  .step-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .step-title{font-weight:900;font-size:13.5px;text-transform:uppercase;letter-spacing:.3px;line-height:1.25}
+  .answer{background:var(--green)}
+  .answer .big{font-size:28px;font-weight:900;text-align:center;padding:8px 0 4px}
+  .check-line{font-size:13.5px;font-weight:700;text-align:center;line-height:1.4}
+
+  /* ---------- QUIZ ---------- */
+  .q-text{margin:0 0 10px;font-weight:800;font-size:16px;line-height:1.35}
+  .q-eq{border:var(--bd);border-radius:12px;background:#FFF3BF;box-shadow:3px 3px 0 #000;padding:6px;margin-bottom:4px}
+  .opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:var(--bd);border-radius:12px;background:#fff;box-shadow:var(--sh-s);padding:12px;margin-bottom:11px;font-family:inherit;font-weight:800;font-size:15px;color:#000;cursor:pointer;transition:transform .06s,box-shadow .06s}
+  .opt:active{transform:translate(3px,3px);box-shadow:none}
+  .opt .letter{flex:none;width:31px;height:31px;border:3px solid #000;border-radius:8px;background:var(--paper);display:grid;place-items:center;font-weight:900}
+  .opt.correct{background:var(--green)} .opt.correct .letter{background:#fff}
+  .opt.wrong{background:var(--red)} .opt.wrong .letter{background:#fff}
+  .opt.dim{opacity:.5}
+  .opt:disabled{cursor:default;transform:none}
+  .fb{border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:13px;margin:4px 0 18px}
+  .fb-ok{background:#C9F7D4} .fb-no{background:#FFD9D9}
+  .fb-title{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;text-transform:uppercase;margin-bottom:6px}
+  .fb p{margin:0;font-weight:600;font-size:14px;line-height:1.45}
+
+  /* ---------- RESULT ---------- */
+  .stars{display:flex;justify-content:center;gap:14px;margin:8px 0 6px}
+  .star-svg{width:58px;height:58px;animation:pop .5s cubic-bezier(.2,.9,.3,1.3) backwards}
+  .score-big{font-size:42px;font-weight:900;text-align:center;line-height:1.1}
+  .res-msg{text-align:center;font-weight:700;font-size:15px;line-height:1.4;margin:8px 0 2px}
+  .rev{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:3px dashed #000;font-weight:700;font-size:14px}
+  .rev:last-child{border-bottom:none}
+  .rev-chip{flex:none;border:var(--bd);border-radius:8px;box-shadow:2px 2px 0 #000;padding:3px 10px;font-weight:900;font-size:12px}
+  .rev-ok{background:var(--green)} .rev-no{background:var(--red)}
+
+  /* ---------- BUTTONS ---------- */
+  .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:var(--bd);border-radius:14px;background:var(--yellow);box-shadow:var(--sh-s);padding:14px;font-family:inherit;font-weight:900;font-size:16px;letter-spacing:.5px;text-transform:uppercase;color:#000;cursor:pointer;transition:transform .06s,box-shadow .06s;user-select:none;-webkit-user-select:none}
+  .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 #000}
+  .btn-green{background:var(--green)} .btn-white{background:#fff}
+  .btn:disabled{opacity:.55;box-shadow:2px 2px 0 #000;transform:none;cursor:default}
+
+  /* ---------- ANIMATION ---------- */
+  .pop{animation:rise .35s cubic-bezier(.2,.9,.3,1.15) backwards}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pop{from{transform:scale(0) rotate(-25deg)}60%{transform:scale(1.25) rotate(6deg)}to{transform:scale(1) rotate(0)}}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+  .confetti i{position:absolute;top:-30px;width:10px;height:16px;border:2px solid #000;display:block;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(115vh) rotate(620deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button class="h-back hidden" id="hBack" aria-label="Назад">
+      <svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 12H6M11 6l-6 6 6 6" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 6l8 8M12 6l-8 8M15 9h6M15 15h6" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <div class="h-title" id="hTitle">Теория</div>
+    <div class="grade-chip">4 класс</div>
+  </header>
+  <div class="progress" aria-hidden="true"><i id="pBar"></i></div>
+  <main id="content"></main>
+  <footer>
+    <button class="btn" id="btnMain"></button>
+    <button class="btn btn-white hidden" id="btnSub"></button>
+  </footer>
+</div>
+
+<script>
+/* ================= МЕТАДАННЫЕ (для каталога) ================= */
+const TOPIC = 'Уравнения с двумя действиями';
+const GRADE = 4;
+const CATEGORY = 'lesson';
+
+/* ================= TELEGRAM API ================= */
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  try { tg.setHeaderColor('#FFF6E9'); } catch(e){}
+  try { tg.setBackgroundColor('#FFF6E9'); } catch(e){}
+  try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}
+}
+function haptic(kind){
+  try{
+    if(!tg || !tg.HapticFeedback) return;
+    if(kind==='success'||kind==='error') tg.HapticFeedback.notificationOccurred(kind);
+    else tg.HapticFeedback.impactOccurred(kind||'light');
+  }catch(e){}
+}
+
+/* ================= HELPERS ================= */
+const $ = s => document.querySelector(s);
+const ARROW = '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const REDO  = '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const F    = s => '<div class="fx">'+s+'</div>';
+const HL   = (c,s) => '<span class="hl hl-'+c+'">'+s+'</span>';
+const RULE = s => '<div class="rule">'+s+'</div>';
+const HINT = s => '<div class="hint"><span class="hint-tag">ПРИМЕР</span><span class="fx-s">'+s+'</span></div>';
+const NOTE = s => '<div class="note">'+s+'</div>';
+const LEG  = items => '<div class="legend">'+items.map(it=>'<div class="leg"><span class="dot dot-'+it[0]+'"></span>'+it[1]+'</div>').join('')+'</div>';
+const xhl  = s => s.replace(/x/g,'<b class="x-hl">x</b>');
+function ordEq(parts){
+  return '<div class="fx fx-eq">'+parts.map(p=>{
+    const cls = 'tok'+(p.grp?' grp':'');
+    const ord = p.ord ? '<i class="ord">'+p.ord+'</i>' : '';
+    return '<span class="'+cls+'">'+ord+p.t+'</span>';
+  }).join('')+'</div>';
+}
+function starSVG(filled){
+  return '<svg class="star-svg" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="'+(filled?'#FFD23F':'#FFFFFF')+'" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg>';
+}
+
+/* ================= DATA: ШПАРГАЛКА ================= */
+const CHEATS = [
+  ['bg-y','Слагаемое',  '= сумма − другое слагаемое',        '2 + 3 = 5  →  2 = 5 − 3'],
+  ['bg-b','Вычитаемое', '= уменьшаемое − разность',          '5 − 2 = 3  →  2 = 5 − 3'],
+  ['bg-p','Уменьшаемое','= разность + вычитаемое',           '5 − 2 = 3  →  5 = 3 + 2'],
+  ['bg-g','Множитель',  '= произведение : другой множитель', '2 · 3 = 6  →  2 = 6 : 3'],
+  ['bg-y','Делимое',    '= частное · делитель',              '6 : 2 = 3  →  6 = 3 · 2'],
+  ['bg-b','Делитель',   '= делимое : частное',               '6 : 2 = 3  →  2 = 6 : 3']
+];
+
+/* ================= DATA: ПРИМЕРЫ ================= */
+const EXAMPLES = [
+  {
+    eq:'70 − x : 4 = 30',
+    parts:[{t:'70'},{t:'−',ord:2},{t:'x : 4',ord:1,grp:true},{t:'='},{t:'30'}],
+    ordText:'В левой части два действия. Первое — деление, второе — вычитание.',
+    last:'вычитание',
+    compEq: HL('y','70')+' − '+HL('b','x : 4')+' = '+HL('g','30'),
+    legend:[['y','70 — уменьшаемое'],['b','x : 4 — вычитаемое (тут икс!)'],['g','30 — разность']],
+    hide:'вычитаемом',
+    rule3:'Неизвестное вычитаемое = уменьшаемое − разность',
+    hint3:'5 − 2 = 3  →  2 = 5 − 3',
+    l3:['x : 4 = 70 − 30','x : 4 = 40'],
+    rule4:'Неизвестное делимое = частное · делитель',
+    hint4:'6 : 2 = 3  →  6 = 3 · 2',
+    l4:['x = 40 · 4','x = 160'],
+    ans:160, check:'70 − 160 : 4 = 70 − 40 = 30 ✓'
+  },
+  {
+    eq:'26 + x · 3 = 47',
+    parts:[{t:'26'},{t:'+',ord:2},{t:'x · 3',ord:1,grp:true},{t:'='},{t:'47'}],
+    ordText:'В левой части два действия. Первое — умножение, второе — сложение.',
+    last:'сложение',
+    compEq: HL('y','26')+' + '+HL('b','x · 3')+' = '+HL('g','47'),
+    legend:[['y','26 — слагаемое'],['b','x · 3 — слагаемое (тут икс!)'],['g','47 — сумма']],
+    hide:'слагаемом',
+    rule3:'Неизвестное слагаемое = сумма − другое слагаемое',
+    hint3:'2 + 3 = 5  →  2 = 5 − 3',
+    l3:['x · 3 = 47 − 26','x · 3 = 21'],
+    rule4:'Неизвестный множитель = произведение : другой множитель',
+    hint4:'2 · 3 = 6  →  2 = 6 : 3',
+    l4:['x = 21 : 3','x = 7'],
+    ans:7, check:'26 + 7 · 3 = 26 + 21 = 47 ✓'
+  },
+  {
+    eq:'x : 5 + 18 = 26',
+    parts:[{t:'x : 5',ord:1,grp:true},{t:'+',ord:2},{t:'18'},{t:'='},{t:'26'}],
+    ordText:'В левой части два действия. Первое — деление, второе — сложение.',
+    last:'сложение',
+    compEq: HL('b','x : 5')+' + '+HL('y','18')+' = '+HL('g','26'),
+    legend:[['b','x : 5 — слагаемое (тут икс!)'],['y','18 — слагаемое'],['g','26 — сумма']],
+    hide:'слагаемом',
+    rule3:'Неизвестное слагаемое = сумма − другое слагаемое',
+    hint3:'2 + 3 = 5  →  2 = 5 − 3',
+    l3:['x : 5 = 26 − 18','x : 5 = 8'],
+    rule4:'Неизвестное делимое = частное · делитель',
+    hint4:'6 : 2 = 3  →  6 = 3 · 2',
+    l4:['x = 8 · 5','x = 40'],
+    ans:40, check:'40 : 5 + 18 = 8 + 18 = 26 ✓'
+  },
+  {
+    eq:'90 − x · 6 = 42',
+    parts:[{t:'90'},{t:'−',ord:2},{t:'x · 6',ord:1,grp:true},{t:'='},{t:'42'}],
+    ordText:'В левой части два действия. Первое — умножение, второе — вычитание.',
+    last:'вычитание',
+    compEq: HL('y','90')+' − '+HL('b','x · 6')+' = '+HL('g','42'),
+    legend:[['y','90 — уменьшаемое'],['b','x · 6 — вычитаемое (тут икс!)'],['g','42 — разность']],
+    hide:'вычитаемом',
+    rule3:'Неизвестное вычитаемое = уменьшаемое − разность',
+    hint3:'5 − 2 = 3  →  2 = 5 − 3',
+    l3:['x · 6 = 90 − 42','x · 6 = 48'],
+    rule4:'Неизвестный множитель = произведение : другой множитель',
+    hint4:'2 · 3 = 6  →  2 = 6 : 3',
+    l4:['x = 48 : 6','x = 8'],
+    ans:8, check:'90 − 8 · 6 = 90 − 48 = 42 ✓'
+  },
+  {
+    eq:'x · 4 − 15 = 21',
+    parts:[{t:'x · 4',ord:1,grp:true},{t:'−',ord:2},{t:'15'},{t:'='},{t:'21'}],
+    ordText:'В левой части два действия. Первое — умножение, второе — вычитание.',
+    last:'вычитание',
+    compEq: HL('b','x · 4')+' − '+HL('y','15')+' = '+HL('g','21'),
+    legend:[['b','x · 4 — уменьшаемое (тут икс!)'],['y','15 — вычитаемое'],['g','21 — разность']],
+    hide:'уменьшаемом',
+    rule3:'Неизвестное уменьшаемое = разность + вычитаемое',
+    hint3:'5 − 2 = 3  →  5 = 3 + 2',
+    l3:['x · 4 = 21 + 15','x · 4 = 36'],
+    rule4:'Неизвестный множитель = произведение : другой множитель',
+    hint4:'2 · 3 = 6  →  2 = 6 : 3',
+    l4:['x = 36 : 4','x = 9'],
+    ans:9, check:'9 · 4 − 15 = 36 − 15 = 21 ✓'
+  }
+];
+
+/* ================= DATA: ТЕСТ ================= */
+const QUIZ = [
+  {
+    q:'Какое действие в левой части выполняется ПОСЛЕДНИМ?',
+    eq:'48 − x : 6 = 40',
+    opts:['Деление','Вычитание','Умножение','Сложение'],
+    correct:1,
+    why:'Сначала деление x : 6, потом вычитание. Последнее действие — вычитание: именно по нему будем искать икс.'
+  },
+  {
+    q:'Чем является часть с иксом в этом уравнении?',
+    eq:'24 + x · 5 = 44',
+    opts:['Вычитаемое','Уменьшаемое','Слагаемое','Делимое'],
+    correct:2,
+    why:'Последнее действие — сложение. 24 и x · 5 — слагаемые, 44 — сумма. Неизвестное слагаемое ищем так: 44 − 24.'
+  },
+  {
+    q:'Реши уравнение по алгоритму. Чему равен x?',
+    eq:'60 − x : 3 = 54',
+    opts:['x = 2','x = 18','x = 324','x = 162'],
+    correct:1,
+    why:'x : 3 = 60 − 54 = 6, значит x = 6 · 3 = 18. Проверка: 60 − 18 : 3 = 60 − 6 = 54 ✓'
+  }
+];
+const LETTERS = ['А','Б','В','Г'];
+
+/* ================= STATE ================= */
+const S = { screen:'theory', ex:0, steps:0, q:0, score:0, picks:[], locked:false };
+const content = $('#content'), btnMain = $('#btnMain'), btnSub = $('#btnSub');
+
+/* ================= RENDER: THEORY ================= */
+function renderTheory(){
+  const plan = [
+    'Расставь порядок действий в левой части.',
+    'Назови компоненты последнего действия.',
+    'Найди компонент, в котором спрятан икс, — получится простое уравнение.',
+    'Реши простое уравнение и сделай проверку.'
+  ];
+  const colors = ['sn-y','sn-b','sn-p','sn-g'];
+  content.innerHTML =
+    '<div class="card hero pop">'+
+      '<span class="tag">Разбор темы</span>'+
+      '<h1>Уравнения с двумя действиями</h1>'+
+      '<p>В левой части — сразу два действия. В одно действие не решить! Нужен план.</p>'+
+    '</div>'+
+    '<div class="card pop">'+
+      '<h2 class="card-title">Посмотри на уравнение</h2>'+
+      ordEq([{t:'70'},{t:'−',ord:2},{t:'x : 4',ord:1,grp:true},{t:'='},{t:'30'}])+
+      LEG([['y','1 — сначала деление: x : 4'],['b','2 — потом вычитание: 70 − …']])+
+      NOTE('Последнее действие — командир! По нему решаем, как искать икс.')+
+    '</div>'+
+    '<div class="card pop">'+
+      '<h2 class="card-title">План решения — 4 шага</h2>'+
+      '<ol class="plan">'+plan.map((t,i)=>'<li><span class="step-num '+colors[i]+'">'+(i+1)+'</span><span>'+t+'</span></li>').join('')+'</ol>'+
+    '</div>'+
+    '<div class="card pop">'+
+      '<h2 class="card-title">Шпаргалка: ищем неизвестное</h2>'+
+      CHEATS.map(c=>'<div class="cheat"><span class="cheat-name '+c[0]+'">'+c[1]+'</span><div><div class="cheat-rule">'+c[2]+'</div><div class="fx-s">'+c[3]+'</div></div></div>').join('')+
+    '</div>';
+}
+
+/* ================= RENDER: EXAMPLES ================= */
+function stepCard(ex,k){
+  const colors=['sn-y','sn-b','sn-p','sn-g'];
+  const titles=['Порядок действий','Компоненты последнего действия','Ищем часть с иксом','Решаем простое уравнение'];
+  const descs=[
+    ex.ordText,
+    'Последнее действие — '+ex.last+'. Назовём компоненты:',
+    'Икс спрятан в '+ex.hide+'. Найдём этот компонент:',
+    'Осталось уравнение с одним действием. Решаем:'
+  ];
+  const bodies=[
+    ordEq(ex.parts)+NOTE('Последнее действие — <b>'+ex.last+'</b>. Оно главное!'),
+    F(ex.compEq)+LEG(ex.legend),
+    RULE(ex.rule3)+HINT(ex.hint3)+ex.l3.map(F).join(''),
+    RULE(ex.rule4)+HINT(ex.hint4)+ex.l4.map(F).join('')
+  ];
+  return '<div class="card pop"><div class="step-head"><span class="step-num '+colors[k]+'">'+(k+1)+'</span><div class="step-title">'+titles[k]+'</div></div><p class="desc">'+descs[k]+'</p>'+bodies[k]+'</div>';
+}
+function answerCard(ex){
+  return '<div class="card answer pop"><span class="tag">Ответ</span><div class="big">x = '+ex.ans+'</div><div class="check-line"><b>Проверка:</b> '+ex.check+'</div></div>';
+}
+function renderExamples(){
+  const ex = EXAMPLES[S.ex];
+  const dots = EXAMPLES.map((_,i)=>'<span class="sq '+(i<S.ex?'done':i===S.ex?'cur':'')+'"></span>').join('');
+  let stepsHtml='';
+  for(let k=0;k<S.steps;k++) stepsHtml+=stepCard(ex,k);
+  if(S.steps>=4) stepsHtml+=answerCard(ex);
+  content.innerHTML =
+    '<div class="ex-top">'+
+      '<span class="tag">Пример '+(S.ex+1)+' / '+EXAMPLES.length+'</span>'+
+      '<div class="ex-dots">'+dots+'</div>'+
+      '<span class="tag tag-b" id="stepChip">Шаг '+S.steps+' / 4</span>'+
+    '</div>'+
+    '<div class="card eq-card pop">'+
+      '<span class="tag">Реши уравнение</span>'+
+      '<div class="fx fx-big">'+xhl(ex.eq)+'</div>'+
+      '<div class="mini-note">Сначала подумай сам, потом открывай шаги по одному.</div>'+
+    '</div>'+
+    '<div id="steps">'+stepsHtml+'</div>';
+}
+function appendStep(){
+  const ex = EXAMPLES[S.ex];
+  S.steps++;
+  $('#steps').insertAdjacentHTML('beforeend', stepCard(ex,S.steps-1));
+  if(S.steps===4) $('#steps').insertAdjacentHTML('beforeend', answerCard(ex));
+  $('#stepChip').textContent = 'Шаг '+S.steps+' / 4';
+  haptic('light');
+  syncFooter(); updateHeader();
+  content.scrollTo({top:content.scrollHeight, behavior:'smooth'});
+}
+
+/* ================= RENDER: QUIZ ================= */
+function renderQuiz(){
+  const q = QUIZ[S.q];
+  const dots = QUIZ.map((_,i)=>'<span class="sq '+(i<S.q?'done':i===S.q?'cur':'')+'"></span>').join('');
+  content.innerHTML =
+    '<div class="ex-top">'+
+      '<span class="tag">Вопрос '+(S.q+1)+' / '+QUIZ.length+'</span>'+
+      '<div class="ex-dots">'+dots+'</div>'+
+      '<span class="tag tag-b">Счёт: '+S.score+'</span>'+
+    '</div>'+
+    '<div class="card pop">'+
+      '<p class="q-text">'+q.q+'</p>'+
+      '<div class="q-eq"><div class="fx">'+xhl(q.eq)+'</div></div>'+
+    '</div>'+
+    '<div id="opts">'+q.opts.map((o,i)=>'<button class="opt pop" data-i="'+i+'" style="animation-delay:'+(i*60)+'ms"><span class="letter">'+LETTERS[i]+'</span><span>'+o+'</span></button>').join('')+'</div>'+
+    '<div id="fb"></div>';
+  document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>answerQuiz(+b.dataset.i)));
+}
+function answerQuiz(i){
+  if(S.locked) return;
+  S.locked = true;
+  const q = QUIZ[S.q];
+  const ok = i===q.correct;
+  S.picks.push(ok);
+  if(ok) S.score++;
+  haptic(ok?'success':'error');
+  document.querySelectorAll('.opt').forEach(b=>{
+    const bi=+b.dataset.i;
+    b.disabled=true;
+    if(bi===q.correct) b.classList.add('correct');
+    else if(bi===i) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  $('#fb').innerHTML =
+    '<div class="fb pop '+(ok?'fb-ok':'fb-no')+'">'+
+      '<div class="fb-title">'+(ok?'✓ Верно!':'✗ Не совсем…')+'</div>'+
+      '<p>'+q.why+'</p>'+
+    '</div>';
+  syncFooter(); updateHeader();
+  content.scrollTo({top:content.scrollHeight, behavior:'smooth'});
+}
+
+/* ================= RENDER: RESULT ================= */
+function renderResult(){
+  const msgs = {
+    3:'Идеально! Ты уверенно решаешь уравнения с двумя действиями.',
+    2:'Хороший результат! Повтори шаг, где ошибся, — и будет отлично.',
+    1:'Неплохое начало! Загляни в шпаргалку и разбери примеры ещё раз.',
+    0:'Не расстраивайся! Пройди разбор заново — 4 шага помогут всё понять.'
+  };
+  const stars = [0,1,2].map(i=>'<span style="animation-delay:'+(0.1+i*0.15)+'s;display:inline-block">'+starSVG(i<S.score)+'</span>').join('');
+  content.innerHTML =
+    '<div class="card hero pop">'+
+      '<span class="tag">Результат</span>'+
+      '<div class="stars">'+stars+'</div>'+
+      '<div class="score-big">'+S.score+' / '+QUIZ.length+'</div>'+
+      '<p class="res-msg">'+msgs[S.score]+'</p>'+
+    '</div>'+
+    '<div class="card pop">'+
+      '<h2 class="card-title">Твои ответы</h2>'+
+      S.picks.map((ok,i)=>'<div class="rev"><span>Вопрос '+(i+1)+'</span><span class="rev-chip '+(ok?'rev-ok':'rev-no')+'">'+(ok?'✓ верно':'✗ ошибка')+'</span></div>').join('')+
+    '</div>'+
+    '<div class="card pop">'+
+      '<h2 class="card-title">Запомни алгоритм</h2>'+
+      '<ol class="plan">'+
+        '<li><span class="step-num sn-y">1</span><span>Порядок действий в левой части.</span></li>'+
+        '<li><span class="step-num sn-b">2</span><span>Компоненты последнего действия.</span></li>'+
+        '<li><span class="step-num sn-p">3</span><span>Находим часть с иксом.</span></li>'+
+        '<li><span class="step-num sn-g">4</span><span>Простое уравнение + проверка.</span></li>'+
+      '</ol>'+
+    '</div>';
+  if(S.score===QUIZ.length){ confetti(); haptic('success'); }
+}
+function confetti(){
+  const wrap=document.createElement('div');
+  wrap.className='confetti';
+  const colors=['#FFD23F','#FF6B6B','#3ECF6E','#5AA9E6','#B388EB'];
+  for(let i=0;i<26;i++){
+    const c=document.createElement('i');
+    c.style.left=(Math.random()*100)+'%';
+    c.style.background=colors[i%colors.length];
+    c.style.animationDelay=(Math.random()*0.4)+'s';
+    c.style.animationDuration=(1.4+Math.random()*1.2)+'s';
+    wrap.appendChild(c);
+  }
+  document.body.appendChild(wrap);
+  setTimeout(()=>wrap.remove(),3200);
+}
+
+/* ================= HEADER / FOOTER / NAV ================= */
+function updateHeader(){
+  const titles={theory:'Теория',examples:'Разбор примеров',quiz:'Проверь себя',result:'Результат'};
+  $('#hTitle').textContent = titles[S.screen];
+  let p=6;
+  if(S.screen==='examples') p = 8 + ((S.ex + S.steps/4)/EXAMPLES.length)*52;
+  if(S.screen==='quiz')     p = 62 + ((S.q + (S.locked?1:0))/QUIZ.length)*30;
+  if(S.screen==='result')   p = 100;
+  $('#pBar').style.width = p+'%';
+  $('#hBack').classList.toggle('hidden', S.screen==='theory');
+  try{
+    if(tg && tg.BackButton){
+      if(S.screen==='theory') tg.BackButton.hide(); else tg.BackButton.show();
+    }
+  }catch(e){}
+}
+function syncFooter(){
+  btnSub.classList.add('hidden');
+  btnMain.disabled=false;
+  btnMain.className='btn';
+  if(S.screen==='theory'){
+    btnMain.innerHTML='К примерам '+ARROW;
+  }else if(S.screen==='examples'){
+    if(S.steps<4){ btnMain.innerHTML='Показать шаг '+(S.steps+1)+' '+ARROW; }
+    else if(S.ex<EXAMPLES.length-1){ btnMain.innerHTML='Следующий пример '+ARROW; }
+    else{ btnMain.classList.add('btn-green'); btnMain.innerHTML='Проверь себя '+ARROW; }
+  }else if(S.screen==='quiz'){
+    if(!S.locked){ btnMain.textContent='Выбери ответ'; btnMain.disabled=true; }
+    else{
+      btnMain.classList.add('btn-green');
+      btnMain.innerHTML=(S.q<QUIZ.length-1?'Дальше':'Результаты')+' '+ARROW;
+    }
+  }else if(S.screen==='result'){
+    btnMain.classList.add('btn-green');
+    btnMain.innerHTML=REDO+' Пройти ещё раз';
+    btnSub.classList.remove('hidden');
+    btnSub.textContent='Повторить теорию';
+  }
+}
+function render(){
+  if(S.screen==='theory') renderTheory();
+  else if(S.screen==='examples') renderExamples();
+  else if(S.screen==='quiz') renderQuiz();
+  else renderResult();
+  content.querySelectorAll('.card.pop').forEach((c,i)=>{ if(!c.style.animationDelay) c.style.animationDelay=(i*60)+'ms'; });
+  content.scrollTop=0;
+  syncFooter(); updateHeader();
+}
+function go(screen){ S.screen=screen; haptic('light'); render(); }
+function goBack(){
+  if(S.screen==='examples') go('theory');
+  else if(S.screen==='quiz') go('examples');
+  else if(S.screen==='result') go('theory');
+}
+
+btnMain.addEventListener('click',()=>{
+  if(S.screen==='theory'){ S.ex=0; S.steps=0; go('examples'); }
+  else if(S.screen==='examples'){
+    if(S.steps<4){ appendStep(); }
+    else if(S.ex<EXAMPLES.length-1){ S.ex++; S.steps=0; haptic('light'); render(); }
+    else{ S.q=0; S.score=0; S.picks=[]; S.locked=false; go('quiz'); }
+  }
+  else if(S.screen==='quiz'){
+    if(!S.locked) return;
+    if(S.q<QUIZ.length-1){ S.q++; S.locked=false; haptic('light'); render(); }
+    else go('result');
+  }
+  else if(S.screen==='result'){ S.q=0; S.score=0; S.picks=[]; S.locked=false; go('quiz'); }
+});
+btnSub.addEventListener('click',()=>go('theory'));
+$('#hBack').addEventListener('click',goBack);
+try{ if(tg && tg.BackButton) tg.BackButton.onClick(goBack); }catch(e){}
+
+render();
+</script>
+</body>
+</html>
