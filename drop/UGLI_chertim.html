@@ -130,6 +130,7 @@ mark{background:var(--amber);color:#000;padding:0 5px;border-radius:5px;font-wei
 .btn.sm:active:not(:disabled){transform:translate(3px,3px)}
 .btn.wide{width:100%}
 .btn.ghost{background:#fff}
+.btn.share{background:var(--cyan)}
 .btnrow{display:flex;gap:10px;flex-wrap:wrap}
 .btnrow .grow{flex:1}
 
@@ -342,6 +343,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     <symbol id="i-move" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M19 9l3 3-3 3M9 19l3 3 3-3M2 12h20M12 2v20"/></g></symbol>
     <symbol id="i-prot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18A10 10 0 0 1 22 18Z"/><path d="M12 8v3M6.2 11l2 2M17.8 11l-2 2M12 18v-2"/></g></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2 15 22l-4-9-9-4z"/></g></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-3.9M8.6 13.5l6.8 3.9"/></g></symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></symbol>
     <symbol id="i-bisect" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M4 20 16 6"/><path d="M4 20 18 12" stroke-dasharray="3 3"/></g></symbol>
     <symbol id="i-rat" viewBox="0 0 64 40"><g><path d="M12 25C3 25 2 13 9 11" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/><ellipse cx="28" cy="24" rx="17" ry="12" fill="#C3CBD8" stroke="#000" stroke-width="3"/><circle cx="45" cy="19" r="9.5" fill="#C3CBD8" stroke="#000" stroke-width="3"/><circle cx="42" cy="9" r="5" fill="#FFE0F0" stroke="#000" stroke-width="2.5"/><circle cx="48" cy="17" r="1.9" fill="#000"/><circle cx="55" cy="21" r="2.6" fill="#FF4FA0" stroke="#000" stroke-width="1.5"/><path d="M56 18l6-2M56 22l6 1" stroke="#000" stroke-width="1.6" stroke-linecap="round"/><path d="M20 35v4M32 35v4" stroke="#000" stroke-width="3" stroke-linecap="round"/></g></symbol>
@@ -432,6 +434,11 @@ function onDrag(el,move,end){
     el.classList.remove("dragging");end&&end(e);};
   el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
 }
+
+/* ================= ДАННЫЕ УРОКА ================= */
+const TOPIC='Углы и транспортир';
+const GRADE=5;
+const CATEGORY='lesson';
 
 /* ================= TELEGRAM ================= */
 const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
@@ -1399,10 +1406,12 @@ function renderResults(){
       <button type="button" class="btn amber grow" id="resAgain">${ICO("refresh")}Пройти заново</button>
     </div>
     ${!inTG?`<button type="button" class="btn primary wide" id="resSend" style="margin-top:10px">${ICO("send")}Отправить результат</button>`:""}
-    <button type="button" class="btn ghost wide" id="resTheory" style="margin-top:10px">${ICO("book")}Вернуться к теории</button>`);
+    <button type="button" class="btn ghost wide" id="resTheory" style="margin-top:10px">${ICO("book")}Вернуться к теории</button>
+    <button type="button" class="btn share wide" id="resShare" style="margin-top:10px">${ICO("share")}ПОДЕЛИТЬСЯ</button>`);
   later(()=>{SFX.win();confetti(90);hap("ok");},350);
   $("#resBack").onclick=()=>go("practice");
   $("#resTheory").onclick=()=>go("theory");
+  $("#resShare").onclick=()=>doShare("📐 Я прошёл лабораторию «Угломер» и собрал ★ "+totalStars()+"/21 в тренажёре «Углы и транспортир» (5 класс)! Сможешь больше? 🚀");
   $("#resAgain").onclick=()=>confirmModal("Пройти практику заново?","Звёзды практики обнулятся, отметки теории останутся. Отменить можно сразу после сброса.","Заново",()=>{
     const snap={...S.stars};S.stars={};save();updateHUD();go("practice");
     toast("Звёзды сброшены — вперёд за новыми!",{label:"Отменить",fn:()=>{S.stars=snap;save();updateHUD();
@@ -1411,11 +1420,23 @@ function renderResults(){
   const sb=$("#resSend");if(sb)sb.onclick=sendResult;
 }
 function sendResult(){
-  const payload=JSON.stringify({type:"angle_lab_result",stars:totalStars(),max:21,theory:theoryCount(),date:new Date().toISOString()});
+  const payload=JSON.stringify({type:"angle_lab_result",score:totalStars(),maxScore:21,topic:TOPIC,grade:GRADE,category:CATEGORY,theory:theoryCount(),date:new Date().toISOString()});
   if(tg&&inTG&&tg.isVersionAtLeast&&tg.isVersionAtLeast("6.0")){
     try{tg.sendData(payload);return;}catch(_){}
   }
   toast("Отправка результата работает внутри Telegram.");
+}
+function doShare(text){
+  hap();
+  const url=location.href.split("?")[0];
+  const tgLink="https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(text);
+  if(tg&&tg.openTelegramLink){try{tg.openTelegramLink(tgLink);return;}catch(_){}}
+  if(navigator.share){try{navigator.share({title:"Угломер — лаборатория углов",text:text,url:url});return;}catch(_){}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text+" "+url).then(()=>toast("Скопировано! Отправь другу 📋")).catch(()=>toast("Поделись ссылкой из адресной строки 😉"));
+    return;
+  }
+  toast("Поделись ссылкой из адресной строки 😉");
 }
 
 /* ================= ROUTER ================= */
@@ -1429,13 +1450,17 @@ function go(screen){
   updateHUD();syncTG();
 }
 function syncTG(){if(!tg)return;
-  tgSafe(()=>{if(!tg.BackButton)return;
-    if(S.screen==="task"||S.screen==="results")tg.BackButton.show();else tg.BackButton.hide();});
+  tgSafe(()=>{if(tg.BackButton)tg.BackButton.show();});
   tgSafe(()=>{if(!tg.MainButton)return;
     if(S.screen==="results"&&inTG){tg.MainButton.setText("ОТПРАВИТЬ РЕЗУЛЬТАТ ★ "+totalStars()+"/21");tg.MainButton.show();}
     else tg.MainButton.hide();});
 }
-if(tg){tgSafe(()=>tg.BackButton&&tg.BackButton.onClick(()=>{if(S.screen==="task"||S.screen==="results")go("practice");}));
+/* Кнопка «Назад» шапки Telegram: на задании/итогах — назад к практике,
+   на остальных экранах — в каталог (index.html), как во всех интерактивах. */
+if(tg){tgSafe(()=>tg.BackButton&&tg.BackButton.onClick(()=>{
+    if(S.screen==="task"||S.screen==="results")go("practice");
+    else location.href="index.html";
+  }));
   tgSafe(()=>tg.MainButton&&tg.MainButton.onClick(sendResult));}
 
 /* ================= HEADER BINDINGS ================= */
