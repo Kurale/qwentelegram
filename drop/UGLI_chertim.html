@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFF6E8">
+<title>Угломер — лаборатория углов</title>
+<!--
+  ИСПРАВЛЕНИЕ ЗАВИСАНИЯ НА 4-М ШАГЕ («Транспортир»):
+  Причина: обратный вызов onAlign срабатывал синхронно внутри mountProtractorLab()
+  ещё до присваивания `const lab` в buildT4 → ReferenceError (TDZ). Исключение
+  обрывало renderTheory ДО привязки кнопок «Назад / Понятно, дальше» и точек-шагов,
+  поэтому экран «замирал». Что изменено:
+  1) lab объявляется заранее (let lab=null) + защита if(!lab)return;
+  2) onAlign уведомляет только при ИЗМЕНЕНИИ состояния совмещения;
+  3) навигация теории привязывается ДО сборки интерактива + try/catch вокруг шага;
+  4) try/catch вокруг раундов практики с кнопкой повтора;
+  5) таймеры анимации построения живут в общем очищаемом пуле;
+  6) крыса-биссектриса анимируется во вложенной группе (базовый transform не теряется);
+  7) видимые состояния «верю/не верю» после ответа.
+-->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --paper:#FFF6E8; --card:#FFFFFF; --ink:#000000;
+  --blue:#2B5CFF; --blue2:#DCE7FF;
+  --red:#FF4B3E;  --red2:#FFE3DF;
+  --amber:#FFC531;--amber2:#FFF1C9;
+  --green:#2FCB70;--green2:#DFF8E7;
+  --pink:#FF4FA0; --pink2:#FFE0F0;
+  --purple:#8B5CFF;--purple2:#EBE2FF;
+  --cyan:#1FC7D4; --cyan2:#D9F7F9;
+  --sh6:6px 6px 0 #000; --sh4:4px 4px 0 #000; --sh3:3px 3px 0 #000;
+  --font:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--font);color:var(--ink);background:var(--paper);
+  background-image:
+    linear-gradient(rgba(43,92,255,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(43,92,255,.06) 1px,transparent 1px);
+  background-size:26px 26px;
+  overflow:hidden;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+svg{display:block}
+[hidden]{display:none!important}
+
+/* ---------- fixed decorations ---------- */
+#deco{position:fixed;inset:-60px;z-index:0;pointer-events:none;transition:transform .1s linear}
+#deco .f1{animation:float1 13s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+#deco .f2{animation:float2 17s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes float1{from{transform:translate(0,0) rotate(-3deg)}to{transform:translate(14px,-20px) rotate(5deg)}}
+@keyframes float2{from{transform:translate(0,0) rotate(4deg)}to{transform:translate(-16px,16px) rotate(-4deg)}}
+#grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.05;mix-blend-mode:multiply}
+
+/* ---------- app shell ---------- */
+#app{position:relative;z-index:1;height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:0 auto;background:var(--paper)}
+@media(min-width:700px){#app{border-left:3px solid #000;border-right:3px solid #000}}
+header{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;
+  background:var(--paper);border-bottom:3px solid #000;animation:dropIn .5s cubic-bezier(.2,.9,.3,1.2) both;
+}
+@keyframes dropIn{from{transform:translateY(-60px);opacity:0}to{transform:none;opacity:1}}
+.logo{display:flex;align-items:center;gap:10px;background:none;border:none;padding:0;text-align:left}
+.logo-badge{width:42px;height:42px;flex:0 0 auto;background:var(--amber);border:3px solid #000;border-radius:12px;box-shadow:var(--sh3);display:grid;place-items:center}
+.logo-badge svg{width:24px;height:24px}
+.logo b{display:block;font-size:19px;font-weight:900;letter-spacing:1.5px;line-height:1}
+.logo small{display:block;font-size:9.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#6b6257;margin-top:3px}
+.hspace{flex:1}
+.hchip{display:flex;align-items:center;gap:6px;background:#fff;border:3px solid #000;border-radius:999px;box-shadow:var(--sh3);padding:7px 12px;font-family:var(--mono);font-weight:800;font-size:14px}
+.hchip svg{width:17px;height:17px;color:var(--amber)}
+.hchip:active{transform:translate(3px,3px);box-shadow:none}
+.icobtn{width:42px;height:42px;flex:0 0 auto;background:#fff;border:3px solid #000;border-radius:12px;box-shadow:var(--sh3);display:grid;place-items:center}
+.icobtn svg{width:21px;height:21px}
+.icobtn:active{transform:translate(3px,3px);box-shadow:none}
+.icobtn.off{background:var(--red2)}
+
+/* tabs */
+#tabs{flex:0 0 auto;display:flex;background:#fff;border-bottom:3px solid #000;animation:dropIn .5s .08s cubic-bezier(.2,.9,.3,1.2) both}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 6px;background:none;border:none;font-size:15px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;transition:background .15s}
+.tab+.tab{border-left:3px solid #000}
+.tab svg{width:19px;height:19px}
+.tab .tbadge{font-family:var(--mono);font-size:11px;font-weight:800;background:var(--paper);border:2px solid #000;border-radius:999px;padding:1px 7px}
+.tab.on{background:var(--blue);color:#fff}
+.tab.on .tbadge{background:#fff;color:#000}
+.tab:not(.on):active{background:var(--blue2)}
+
+/* main scroll */
+#main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px calc(30px + env(safe-area-inset-bottom));scrollbar-width:thin;scrollbar-color:#000 var(--amber2)}
+#main::-webkit-scrollbar{width:12px}
+#main::-webkit-scrollbar-track{background:var(--amber2);border-left:3px solid #000}
+#main::-webkit-scrollbar-thumb{background:#000;border-radius:8px;border:2px solid var(--amber2)}
+#main::-webkit-scrollbar-thumb:hover{background:var(--blue)}
+.screen{animation:rise .38s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes rise{from{transform:translateY(22px);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- components ---------- */
+.card{background:var(--card);border:3px solid #000;border-radius:18px;box-shadow:var(--sh6);padding:18px 16px;margin-bottom:16px}
+.card>*+*{margin-top:12px}
+.kick{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;border:3px solid #000;border-radius:999px;padding:4px 11px;box-shadow:var(--sh3)}
+.k-blue{background:var(--blue2)}.k-amber{background:var(--amber2)}.k-green{background:var(--green2)}.k-pink{background:var(--pink2)}.k-purple{background:var(--purple2)}.k-cyan{background:var(--cyan2)}.k-red{background:var(--red2)}
+h2{font-size:23px;font-weight:900;line-height:1.15;letter-spacing:.2px}
+h3{font-size:17px;font-weight:900}
+.card p{font-size:16px;line-height:1.55}
+mark{background:var(--amber);color:#000;padding:0 5px;border-radius:5px;font-weight:800}
+.def{background:var(--blue);color:#fff;border:3px solid #000;border-radius:14px;box-shadow:var(--sh4);padding:13px 14px;font-size:16px;line-height:1.55;font-weight:600}
+.def b{color:#fff}
+.remember{background:var(--amber2);border:3px solid #000;border-radius:14px;box-shadow:var(--sh4);padding:12px 14px}
+.remember .rt{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:900;letter-spacing:1.8px;margin-bottom:6px}
+.remember .rt svg{width:16px;height:16px}
+.remember p{font-size:15px}
+.rhyme{display:flex;gap:12px;align-items:center;background:var(--pink2);border:3px solid #000;border-radius:14px;box-shadow:var(--sh4);padding:12px 14px}
+.rhyme svg{width:66px;height:44px;flex:0 0 auto}
+.rhyme p{font-family:var(--serif);font-style:italic;font-size:16.5px;line-height:1.4;font-weight:600}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:3px solid #000;border-radius:13px;box-shadow:var(--sh4);padding:12px 18px;font-size:15.5px;font-weight:900;background:#fff;transition:transform .08s,box-shadow .08s;user-select:none}
+.btn svg{width:18px;height:18px;flex:0 0 auto}
+.btn:active:not(:disabled){transform:translate(4px,4px);box-shadow:0 0 0 #000}
+.btn:disabled{opacity:.45;box-shadow:var(--sh4);cursor:not-allowed}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.success{background:var(--green)}
+.btn.danger{background:var(--red)}
+.btn.amber{background:var(--amber)}
+.btn.pink{background:var(--pink);color:#fff}
+.btn.sm{padding:8px 13px;font-size:13.5px;border-radius:11px;box-shadow:var(--sh3)}
+.btn.sm:active:not(:disabled){transform:translate(3px,3px)}
+.btn.wide{width:100%}
+.btn.ghost{background:#fff}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btnrow .grow{flex:1}
+
+.chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid #000;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:800}
+.chip svg{width:15px;height:15px}
+.chip.mono{font-family:var(--mono)}
+.chip.blue{background:var(--blue2)}.chip.green{background:var(--green2)}.chip.amber{background:var(--amber2)}.chip.red{background:var(--red2)}.chip.pink{background:var(--pink2)}.chip.purple{background:var(--purple2)}.chip.cyan{background:var(--cyan2)}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip.pop{animation:pop .3s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* stage */
+.stage{background:#fff;background-image:linear-gradient(rgba(43,92,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(43,92,255,.08) 1px,transparent 1px);background-size:20px 20px;border:3px solid #000;border-radius:14px;overflow:hidden;max-width:440px;margin-left:auto;margin-right:auto}
+.stage.sm{max-width:300px}
+.stage svg{width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.stagecap{display:flex;align-items:center;gap:7px;justify-content:center;font-size:13px;font-weight:700;color:#4c4437;margin-top:8px}
+.stagecap svg{width:16px;height:16px;flex:0 0 auto}
+.mlab{font-family:var(--serif);font-style:italic;font-weight:700;font-size:19px;fill:#000}
+.dval{font-family:var(--mono);font-weight:800;font-size:16px;fill:#000;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.pnum{font-family:var(--mono);font-weight:700;font-size:10px;text-anchor:middle}
+.pnum.in{font-size:9px}
+.handle{cursor:grab}
+.handle:active{cursor:grabbing}
+.handle .houter{transition:fill .12s}
+.handle:hover .houter{fill:var(--amber2)}
+.handle.dragging .houter{fill:var(--amber)}
+.prot{cursor:grab;outline:none}
+.prot:active{cursor:grabbing}
+.prot:focus-visible .protbody{stroke:var(--blue);stroke-width:4}
+.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.drawline{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .55s ease}
+.drawline.on{stroke-dashoffset:0}
+.fadein{opacity:0;transition:opacity .4s ease,transform .4s ease}
+.fadein.on{opacity:1}
+.ratrun{animation:ratrun .9s ease-in-out both}
+@keyframes ratrun{from{transform:translate(0,0)}to{transform:translate(var(--rx),var(--ry))}}
+
+/* controls */
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.ctl label{font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.8px}
+input[type=range]{flex:1;min-width:120px;-webkit-appearance:none;appearance:none;height:30px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:12px;background:#fff;border:3px solid #000;border-radius:999px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--amber);border:3px solid #000;box-shadow:2px 2px 0 #000;margin-top:-10px;cursor:grab}
+input[type=range]::-moz-range-track{height:12px;background:#fff;border:3px solid #000;border-radius:999px}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--amber);border:3px solid #000;box-shadow:2px 2px 0 #000;cursor:grab}
+.stepbtn{width:46px;height:42px;border:3px solid #000;border-radius:11px;background:#fff;box-shadow:var(--sh3);font-family:var(--mono);font-weight:800;font-size:14px}
+.stepbtn:active{transform:translate(3px,3px);box-shadow:none}
+
+/* checklist */
+.checks{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.check{display:inline-flex;align-items:center;gap:7px;border:3px solid #000;border-radius:999px;background:#fff;padding:6px 12px;font-size:13px;font-weight:800;opacity:.75}
+.check .cbox{width:18px;height:18px;border:3px solid #000;border-radius:6px;background:#fff;display:grid;place-items:center}
+.check .cbox svg{width:12px;height:12px;opacity:0}
+.check.done{background:var(--green2);opacity:1}
+.check.done .cbox{background:var(--green)}
+.check.done .cbox svg{opacity:1}
+
+/* options */
+.opts{display:grid;gap:10px;margin-top:12px}
+.opts.grid2{grid-template-columns:1fr 1fr}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:3px solid #000;border-radius:13px;box-shadow:var(--sh4);padding:12px 13px;font-size:16px;font-weight:800;transition:transform .08s,box-shadow .08s}
+.opt:active:not(:disabled){transform:translate(4px,4px);box-shadow:none}
+.opt .let{flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;background:var(--ink);color:#fff;border-radius:8px;font-size:13px;font-weight:900}
+.opt.correct{background:var(--green2)}
+.opt.correct .let{background:var(--green);color:#000}
+.opt.wrong{background:var(--red2);animation:shake .45s}
+.opt.wrong .let{background:var(--red);color:#000}
+.opt.dim{opacity:.5}
+.opt:disabled{cursor:default}
+.opts.locked{opacity:.45;pointer-events:none}
+.locknote{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;margin-top:10px;color:#6b6257}
+.locknote svg{width:15px;height:15px}
+.tfdots{display:flex;gap:10px;margin-top:12px}
+.tfdots .btn{flex:1;font-size:17px;padding:16px 10px}
+.opt-tf:disabled{opacity:1;cursor:default}
+.opt-tf.wrong{animation:shake .45s;opacity:.6}
+.opt-tf.dim{opacity:.45}
+.opt-tf.right{outline:3px solid var(--green);outline-offset:3px}
+
+/* feedback / hint */
+.fb{border:3px solid #000;border-radius:14px;box-shadow:var(--sh4);padding:13px 14px;margin-top:14px;animation:rise .3s both}
+.fb.ok{background:var(--green2)}
+.fb.bad{background:var(--amber2)}
+.fb .fbt{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;margin-bottom:5px}
+.fb .fbt svg{width:20px;height:20px;flex:0 0 auto}
+.fb.ok .fbt svg{color:#0d8a43}
+.fb.bad .fbt svg{color:#b3541e}
+.fb p{font-size:15px;line-height:1.5}
+.fb .btn{margin-top:11px}
+.hintchip{background:var(--cyan2);border:3px solid #000;border-radius:12px;padding:10px 13px;font-size:14px;font-weight:700;margin-top:10px;animation:rise .25s both}
+.hintrow{margin-top:12px}
+
+/* theory nav */
+.dots{display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.dot{width:34px;height:34px;border:3px solid #000;border-radius:50%;background:#fff;box-shadow:var(--sh3);font-family:var(--mono);font-weight:800;font-size:13px;display:grid;place-items:center}
+.dot.done{background:var(--green)}
+.dot.cur{background:var(--amber);transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.dot svg{width:15px;height:15px}
+.tnav{display:flex;gap:10px;margin-top:4px}
+.tnav .btn{flex:1}
+.stephead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.stephead .chip{font-size:12px}
+
+/* map */
+.maptop{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}
+.maptop h2{font-size:26px}
+.maptop p{font-size:13.5px;font-weight:700;color:#6b6257;margin-top:3px}
+.pbar{height:22px;border:3px solid #000;border-radius:999px;background:#fff;box-shadow:var(--sh3);overflow:hidden;margin-bottom:16px}
+.pbar i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--amber) 0 10px,var(--green) 10px 20px);border-right:3px solid #000;transition:width .5s cubic-bezier(.2,.9,.3,1.1)}
+.tcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:3px solid #000;border-radius:16px;box-shadow:var(--sh4);padding:13px 14px;margin-bottom:12px;transition:transform .08s,box-shadow .08s}
+.tcard:active{transform:translate(4px,4px);box-shadow:none}
+.tnum{flex:0 0 auto;width:46px;height:46px;border:3px solid #000;border-radius:13px;display:grid;place-items:center}
+.tnum svg{width:24px;height:24px}
+.tcard .tt{flex:1;min-width:0}
+.tcard .tt b{display:block;font-size:16.5px;font-weight:900}
+.tcard .tt span{display:block;font-size:12.5px;font-weight:600;color:#6b6257;margin-top:2px}
+.stars{display:flex;gap:3px;flex:0 0 auto}
+.stars svg{width:20px;height:20px;color:#c9c0b2}
+.stars svg.f{color:var(--amber)}
+.diploma-cta{width:100%;display:flex;align-items:center;gap:12px;background:var(--amber);border:3px solid #000;border-radius:16px;box-shadow:var(--sh6);padding:15px 16px;margin-bottom:14px;text-align:left;animation:glowb 1.6s ease-in-out infinite}
+@keyframes glowb{0%,100%{box-shadow:6px 6px 0 #000}50%{box-shadow:6px 6px 0 var(--pink)}}
+.diploma-cta svg{width:34px;height:34px;flex:0 0 auto}
+.diploma-cta b{font-size:17px;font-weight:900;display:block}
+.diploma-cta span{font-size:12.5px;font-weight:700}
+.mapfoot{display:flex;justify-content:center;gap:14px;margin-top:6px}
+.linkbtn{background:none;border:none;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;color:#6b6257;padding:8px}
+.linkbtn:active{color:var(--blue)}
+
+/* task frame */
+.tframe{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.tframe .tt{flex:1;min-width:0}
+.tframe .tt b{display:block;font-size:17px;font-weight:900;line-height:1.1}
+.tframe .tt span{font-size:12px;font-weight:800;color:#6b6257;font-family:var(--mono)}
+.rdots{display:flex;gap:5px}
+.rdot{width:12px;height:12px;border:2.5px solid #000;border-radius:50%;background:#fff}
+.rdot.done{background:var(--green)}
+.rdot.cur{background:var(--amber)}
+.taskq{font-size:18px;font-weight:900;line-height:1.3;margin-bottom:12px}
+.taskq small{display:block;font-size:13px;font-weight:700;color:#6b6257;margin-top:4px}
+
+/* result */
+.result{text-align:center}
+.result .bigstars{display:flex;justify-content:center;gap:10px;margin:6px 0 4px}
+.result .bigstars svg{width:58px;height:58px;color:#d8cfc0}
+.result .bigstars svg.f{color:var(--amber);animation:starpop .5s cubic-bezier(.2,.9,.3,1.5) both}
+.result .bigstars svg:nth-child(2){animation-delay:.18s}
+.result .bigstars svg:nth-child(3){animation-delay:.36s}
+@keyframes starpop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.result h2{font-size:24px;margin-top:6px}
+.result p{font-size:15px;margin-top:6px}
+
+/* certificate */
+.cert{position:relative;background:#fff;border:3px solid #000;border-radius:18px;box-shadow:8px 8px 0 #000;padding:22px 18px;text-align:center;overflow:hidden}
+.cert::before{content:"";position:absolute;inset:8px;border:2px dashed #000;border-radius:12px;pointer-events:none;opacity:.5}
+.cert .trophy{width:88px;height:88px;margin:0 auto;color:#000;background:var(--amber);border:3px solid #000;border-radius:50%;display:grid;place-items:center;box-shadow:var(--sh4)}
+.cert .trophy svg{width:48px;height:48px}
+.cert h2{font-size:21px;letter-spacing:2px;margin-top:14px}
+.cert .cname{font-family:var(--serif);font-style:italic;font-size:27px;font-weight:700;margin-top:8px;color:var(--blue)}
+.cert p{font-size:14.5px;margin-top:8px;line-height:1.5}
+.cert .cscore{font-family:var(--mono);font-size:19px;font-weight:800;margin-top:10px}
+.stamp{position:absolute;right:14px;top:14px;width:76px;height:76px;border:3px solid var(--pink);border-radius:50%;display:grid;place-items:center;transform:rotate(14deg);color:var(--pink);font-weight:900;font-size:11px;letter-spacing:1px;text-align:center;line-height:1.25;opacity:.9}
+.cert .cdate{font-size:12px;color:#6b6257;font-weight:700;margin-top:12px}
+
+/* toast / modal / confetti */
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);z-index:60;display:flex;align-items:center;gap:10px;background:#fff;border:3px solid #000;border-radius:14px;box-shadow:var(--sh4);padding:11px 14px;font-size:14px;font-weight:800;max-width:min(92vw,460px);transition:transform .3s cubic-bezier(.2,.9,.3,1.2)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast svg{width:18px;height:18px;flex:0 0 auto;color:var(--blue)}
+#toast button{border:3px solid #000;background:var(--amber);border-radius:9px;padding:5px 11px;font-weight:900;font-size:13px;box-shadow:2px 2px 0 #000}
+#toast button:active{transform:translate(2px,2px);box-shadow:none}
+#modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(20,15,5,.5);padding:20px}
+#modal .mcard{background:#fff;border:3px solid #000;border-radius:18px;box-shadow:8px 8px 0 #000;padding:20px 18px;max-width:360px;width:100%;animation:pop .25s cubic-bezier(.2,.9,.3,1.4) both}
+#modal h3{font-size:19px;margin-bottom:8px}
+#modal p{font-size:14.5px;line-height:1.5;margin-bottom:16px}
+#confetti{position:fixed;inset:0;z-index:65;pointer-events:none;overflow:hidden}
+.cf{position:absolute;top:-24px;border:2px solid #000;animation:cfall var(--dur) cubic-bezier(.25,.5,.45,1) var(--del) forwards}
+@keyframes cfall{to{transform:translate(var(--tx),108vh) rotate(var(--rot))}}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media(max-width:360px){
+  .logo small{display:none}
+  h2{font-size:21px}
+  .opts.grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ======= SVG SYMBOLS ======= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-angle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M4 20 16 6"/><path d="M12 20A8 8 0 0 0 9.3 14"/></g></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></g></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.2 1.3-6.6L2.5 9l6.6-.8z" fill="currentColor" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-snd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></g></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></g></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></g></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.4L21 8M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.4L3 16M3 21v-5h5"/></g></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></g></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M19 9l3 3-3 3M9 19l3 3 3-3M2 12h20M12 2v20"/></g></symbol>
+    <symbol id="i-prot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18A10 10 0 0 1 22 18Z"/><path d="M12 8v3M6.2 11l2 2M17.8 11l-2 2M12 18v-2"/></g></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2 15 22l-4-9-9-4z"/></g></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bisect" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M4 20 16 6"/><path d="M4 20 18 12" stroke-dasharray="3 3"/></g></symbol>
+    <symbol id="i-rat" viewBox="0 0 64 40"><g><path d="M12 25C3 25 2 13 9 11" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/><ellipse cx="28" cy="24" rx="17" ry="12" fill="#C3CBD8" stroke="#000" stroke-width="3"/><circle cx="45" cy="19" r="9.5" fill="#C3CBD8" stroke="#000" stroke-width="3"/><circle cx="42" cy="9" r="5" fill="#FFE0F0" stroke="#000" stroke-width="2.5"/><circle cx="48" cy="17" r="1.9" fill="#000"/><circle cx="55" cy="21" r="2.6" fill="#FF4FA0" stroke="#000" stroke-width="1.5"/><path d="M56 18l6-2M56 22l6 1" stroke="#000" stroke-width="1.6" stroke-linecap="round"/><path d="M20 35v4M32 35v4" stroke="#000" stroke-width="3" stroke-linecap="round"/></g></symbol>
+  </defs>
+</svg>
+
+<!-- ======= BACKGROUND DECO ======= -->
+<svg id="deco" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 800 900">
+  <g class="f1" opacity=".14" transform="translate(640,120) rotate(12)">
+    <path d="M-110 0A110 110 0 0 1 110 0Z" fill="none" stroke="#000" stroke-width="4"/>
+    <path d="M-70 0A70 70 0 0 1 70 0" fill="none" stroke="#000" stroke-width="3"/>
+    <path d="M0 0V-110M-78 -78l20 20M78 -78l-20 20M-110 0h220" stroke="#000" stroke-width="3"/>
+  </g>
+  <g class="f2" opacity=".13" transform="translate(90,760) rotate(-8)">
+    <path d="M0 0h150M0 0 110-95" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+    <path d="M55 0A55 55 0 0 0 41 -37" fill="none" stroke="#000" stroke-width="4"/>
+  </g>
+  <text class="f1" x="620" y="700" font-family="Georgia,serif" font-size="90" font-style="italic" opacity=".1" transform="rotate(-12 620 700)">∠α</text>
+  <text class="f2" x="60" y="180" font-family="Georgia,serif" font-size="64" font-style="italic" opacity=".1" transform="rotate(9 60 180)">90°</text>
+  <path class="f1" d="M700 420l36 62h-72z" fill="#FFC531" opacity=".3" stroke="#000" stroke-width="3"/>
+  <circle class="f2" cx="120" cy="430" r="20" fill="#2B5CFF" opacity=".22" stroke="#000" stroke-width="3"/>
+  <rect class="f1" x="640" y="820" width="34" height="34" rx="8" fill="#FF4FA0" opacity=".25" stroke="#000" stroke-width="3" transform="rotate(14 657 837)"/>
+</svg>
+<svg id="grain" aria-hidden="true"><defs><filter id="gr"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><pattern id="grp" width="140" height="140" patternUnits="userSpaceOnUse"><rect width="140" height="140" filter="url(#gr)"/></pattern></defs><rect width="100%" height="100%" fill="url(#grp)"/></svg>
+
+<!-- ======= APP ======= -->
+<div id="app">
+  <header>
+    <button class="logo" id="logoBtn" aria-label="Угломер — на главную">
+      <span class="logo-badge"><svg><use href="#i-angle"/></svg></span>
+      <span><b>УГЛОМЕР</b><small>лаборатория углов · 5 класс</small></span>
+    </button>
+    <span class="hspace"></span>
+    <button class="hchip" id="starChip" aria-label="Звёзды практики"><svg><use href="#i-star"/></svg><span id="starVal">0/21</span></button>
+    <button class="icobtn" id="sndBtn" aria-label="Звук" aria-pressed="true"><svg id="sndIco"><use href="#i-snd"/></svg></button>
+  </header>
+  <nav id="tabs">
+    <button class="tab on" id="tabTheory"><svg><use href="#i-book"/></svg>Теория<span class="tbadge" id="thBadge">0/7</span></button>
+    <button class="tab" id="tabPractice"><svg><use href="#i-pencil"/></svg>Практика<span class="tbadge" id="prBadge">★0</span></button>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="confetti" aria-hidden="true"></div>
+<div id="modal" hidden></div>
+<noscript><p style="padding:20px;font-weight:800">Для работы лаборатории включи JavaScript.</p></noscript>
+
+<script>
+(function(){
+"use strict";
+/* ================= UTILS ================= */
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[ri(0,a.length-1)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const D2R=Math.PI/180;
+const P=(cx,cy,r,d)=>[cx+r*Math.cos(d*D2R),cy-r*Math.sin(d*D2R)];
+const pf=(cx,cy,r,d)=>P(cx,cy,r,d).map(n=>+n.toFixed(1));
+function sectorPath(cx,cy,r,a1,a2){if(a2-a1<.4)return"";const[x1,y1]=pf(cx,cy,r,a1),[x2,y2]=pf(cx,cy,r,a2);return`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${(a2-a1)>180?1:0} 0 ${x2} ${y2} Z`;}
+function arcPath(cx,cy,r,a1,a2){if(a2-a1<.4)return"";const[x1,y1]=pf(cx,cy,r,a1),[x2,y2]=pf(cx,cy,r,a2);return`M ${x1} ${y1} A ${r} ${r} 0 ${(a2-a1)>180?1:0} 0 ${x2} ${y2}`;}
+function ptr(svg,e){const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return[(e.clientX-r.left)/r.width*vb.width,(e.clientY-r.top)/r.height*vb.height];}
+function degAt(svg,e,cx,cy){const[x,y]=ptr(svg,e);let d=Math.atan2(cy-y,x-cx)/D2R;if(d<0)d+=360;if(d>180)d=d>270?0:180;return{d,x,y};}
+let UID=0;const uid=()=>"u"+(++UID);
+function arrowDef(id){return`<defs><marker id="${id}" markerWidth="9" markerHeight="9" refX="6.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#000"/></marker></defs>`;}
+const ICO=(n,st)=>`<svg${st?` style="${st}"`:""} aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const starSVG=f=>`<svg class="${f?"f":""}" aria-hidden="true"><use href="#i-star"/></svg>`;
+
+/* dynamic timers / rafs — cleaned on every mount */
+let timers=[],rafs=[];
+function later(fn,ms){const id=setTimeout(fn,ms);timers.push(id);return id;}
+function tween(from,to,ms,step,guard){if(RM){step(to);return;}const t0=performance.now();
+  const f=t=>{if(guard&&!guard())return;const k=clamp((t-t0)/ms,0,1),e=1-Math.pow(1-k,3);step(from+(to-from)*e);if(k<1)rafs.push(requestAnimationFrame(f));};
+  rafs.push(requestAnimationFrame(f));}
+function clearDynamic(){timers.forEach(id=>clearTimeout(id));timers=[];rafs.forEach(id=>cancelAnimationFrame(id));rafs=[];}
+function onDrag(el,move,end){
+  el.addEventListener("contextmenu",e=>e.preventDefault());
+  el.addEventListener("pointerdown",e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}
+    el.classList.add("dragging");if(el.focus)try{el.focus({preventScroll:true});}catch(_){}
+    move(e,true);});
+  el.addEventListener("pointermove",e=>{if(el.hasPointerCapture&&el.hasPointerCapture(e.pointerId))move(e,false);});
+  const up=e=>{if(el.hasPointerCapture&&el.hasPointerCapture(e.pointerId))try{el.releasePointerCapture(e.pointerId);}catch(_){}
+    el.classList.remove("dragging");end&&end(e);};
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+}
+
+/* ================= TELEGRAM ================= */
+const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
+const inTG=!!(tg&&tg.initData);
+function tgSafe(fn){try{fn();}catch(_){}}
+if(tg){tgSafe(()=>{tg.ready();tg.expand();});
+  tgSafe(()=>{if(tg.isVersionAtLeast&&tg.isVersionAtLeast("7.7")&&tg.disableVerticalSwipes)tg.disableVerticalSwipes();});
+  tgSafe(()=>{if(tg.setHeaderColor)tg.setHeaderColor("#FFF6E8");if(tg.setBackgroundColor)tg.setBackgroundColor("#FFF6E8");});
+}
+function hap(kind){if(!tg)return;tgSafe(()=>{const h=tg.HapticFeedback;if(!h)return;
+  if(kind==="ok")h.notificationOccurred("success");else if(kind==="bad")h.notificationOccurred("error");
+  else if(kind==="snap")h.selectionChanged();else h.impactOccurred("light");});}
+
+/* ================= SOUND ================= */
+const SFX={ctx:null,master:null,
+  ensure(){if(this.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    this.ctx=new C();this.master=this.ctx.createGain();this.master.gain.value=S.sound?0.9:0;this.master.connect(this.ctx.destination);}catch(_){}},
+  tone(f,t0,dur,type,vol,slide){if(!this.ctx||!S.sound)return;try{const c=this.ctx,o=c.createOscillator(),g=c.createGain();
+    o.type=type||"triangle";o.frequency.setValueAtTime(f,c.currentTime+t0);
+    if(slide)o.frequency.exponentialRampToValueAtTime(slide,c.currentTime+t0+dur);
+    g.gain.setValueAtTime(0.0001,c.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol||.16,c.currentTime+t0+.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+t0+dur);
+    o.connect(g);g.connect(this.master);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+dur+.05);}catch(_){}},
+  tap(){this.tone(540,0,.06,"square",.07);},
+  snap(){this.tone(880,0,.07,"sine",.14);this.tone(1320,.05,.06,"sine",.09);},
+  good(){[523.25,659.25,783.99].forEach((f,i)=>this.tone(f,i*.09,.16,"triangle",.16));},
+  bad(){this.tone(150,0,.22,"sawtooth",.12,110);},
+  pop(i){this.tone(700+i*160,0,.09,"sine",.15);},
+  win(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>this.tone(f,i*.12,.22,"triangle",.17));this.tone(1318.5,.5,.4,"triangle",.14);},
+  setMuted(m){if(this.master)this.master.gain.value=m?0:0.9;}
+};
+document.addEventListener("pointerdown",function once(){SFX.ensure();if(SFX.ctx&&SFX.ctx.state==="suspended")SFX.ctx.resume().catch(()=>{});},{capture:true});
+document.addEventListener("click",e=>{if(e.target.closest(".btn,.opt,.tcard,.tab,.icobtn,.dot,.stepbtn,.hchip"))SFX.tap();},true);
+
+/* ================= STATE ================= */
+const KEY="uglomer_v1";
+const S={screen:"theory",step:0,task:null,stars:{},theory:[false,false,false,false,false,false,false],sound:true};
+function save(){try{localStorage.setItem(KEY,JSON.stringify({stars:S.stars,theory:S.theory,sound:S.sound}));}catch(_){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"{}");
+  if(d.stars)S.stars=d.stars;if(Array.isArray(d.theory))S.theory=d.theory.slice(0,7).map(Boolean);
+  if(typeof d.sound==="boolean")S.sound=d.sound;}catch(_){}}
+load();
+const totalStars=()=>Object.values(S.stars).reduce((a,b)=>a+b,0);
+const theoryCount=()=>S.theory.filter(Boolean).length;
+const allTasksDone=()=>TASKS.every(t=>(S.stars[t.id]||0)>0);
+
+/* ================= HUD / TOAST / CONFETTI / MODAL ================= */
+function updateHUD(){$("#starVal").textContent=totalStars()+"/21";
+  $("#thBadge").textContent=theoryCount()+"/7";$("#prBadge").textContent="★"+totalStars();
+  $("#tabTheory").classList.toggle("on",S.screen==="theory");
+  $("#tabPractice").classList.toggle("on",S.screen!=="theory");
+  const sb=$("#sndBtn");sb.classList.toggle("off",!S.sound);sb.setAttribute("aria-pressed",String(S.sound));
+  $("#sndIco").innerHTML=`<use href="#i-${S.sound?"snd":"mute"}"/>`;}
+let toastTimer=null;
+function toast(msg,action){const t=$("#toast");clearTimeout(toastTimer);
+  t.innerHTML=ICO("sparkle")+`<span>${esc(msg)}</span>`+(action?`<button type="button">${esc(action.label)}</button>`:"");
+  if(action)t.querySelector("button").onclick=()=>{t.classList.remove("show");action.fn();};
+  t.classList.add("show");toastTimer=setTimeout(()=>t.classList.remove("show"),action?6000:3200);}
+const CFC=["#2B5CFF","#FF4B3E","#FFC531","#2FCB70","#FF4FA0","#8B5CFF","#1FC7D4"];
+function confetti(n){if(RM)return;const layer=$("#confetti");
+  for(let i=0;i<n;i++){const p=document.createElement("i");p.className="cf";
+    const w=ri(7,14);p.style.cssText=`left:${rnd(2,98)}%;width:${w}px;height:${ri(8,16)}px;background:${pick(CFC)};
+      border-radius:${Math.random()<.4?"50%":"3px"};--tx:${rnd(-130,130)}px;--rot:${rnd(360,1080)}deg;--dur:${rnd(1.2,2.1)}s;--del:${rnd(0,.35)}s;`;
+    p.addEventListener("animationend",()=>p.remove());layer.appendChild(p);
+    setTimeout(()=>p.remove(),3200);}}
+function confirmModal(title,text,okLabel,onOk){const m=$("#modal");m.hidden=false;
+  m.innerHTML=`<div class="mcard"><h3>${esc(title)}</h3><p>${esc(text)}</p>
+    <div class="btnrow"><button type="button" class="btn ghost grow" id="mNo">Отмена</button>
+    <button type="button" class="btn danger grow" id="mYes">${esc(okLabel)}</button></div></div>`;
+  const close=()=>{m.hidden=true;m.innerHTML="";window.removeEventListener("keydown",onKey);};
+  const onKey=e=>{if(e.key==="Escape")close();};
+  window.addEventListener("keydown",onKey);
+  m.onclick=e=>{if(e.target===m)close();};
+  $("#mNo").onclick=close;$("#mYes").onclick=()=>{close();onOk();};
+  $("#mNo").focus();}
+
+/* ================= SHARED SVG BUILDERS ================= */
+function ticksSemi(cx,cy,R,labels){let s="";
+  for(let d=0;d<=180;d++){const len=d%10===0?15:d%5===0?10:5;
+    const[x1,y1]=pf(cx,cy,R,d),[x2,y2]=pf(cx,cy,R-len,d);
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${d%10===0?2:1}" opacity="${d%5===0?1:.55}"/>`;}
+  if(labels)for(let d=0;d<=180;d+=30){const[x,y]=pf(cx,cy,R+16,d);
+    s+=`<text x="${x}" y="${y}" dy=".35em" class="pnum" style="font-size:11px">${d}</text>`;}
+  return s;}
+function protractorInner(R){let t="";
+  for(let d=0;d<=180;d++){const len=d%10===0?16:d%5===0?11:6;
+    const[x1,y1]=pf(0,0,R,d),[x2,y2]=pf(0,0,R-len,d);
+    t+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${d%10===0?2:1}"/>`;}
+  let nums="";for(let d=0;d<=180;d+=10){const[xo,yo]=pf(0,0,R-27,d),[xi,yi]=pf(0,0,R-45,d);
+    nums+=`<text x="${xo}" y="${yo}" dy=".35em" class="pnum" fill="#D92D20">${180-d}</text>
+           <text x="${xi}" y="${yi}" dy=".35em" class="pnum in" fill="#2B5CFF">${d}</text>`;}
+  return`<rect class="protbody" x="${-R-8}" y="-2" width="${2*R+16}" height="20" rx="6" fill="#FFC531" fill-opacity=".55" stroke="#000" stroke-width="3"/>
+  <path class="protbody" d="M ${-R} 0 A ${R} ${R} 0 0 1 ${R} 0 Z" fill="#FFC531" fill-opacity=".55" stroke="#000" stroke-width="3"/>
+  <path d="M ${-R+36} 0 A ${R-36} ${R-36} 0 0 1 ${R-36} 0" fill="none" stroke="#000" stroke-width="1.5" opacity=".45"/>
+  ${t}${nums}
+  <line x1="-14" y1="0" x2="14" y2="0" stroke="#000" stroke-width="2.5"/>
+  <line x1="0" y1="-16" x2="0" y2="10" stroke="#000" stroke-width="2.5"/>
+  <circle r="4.5" fill="#fff" stroke="#000" stroke-width="2.5"/>`;}
+function handleG(ref,x,y,color){return`<g class="handle" data-r="${ref}" transform="translate(${x},${y})" tabindex="-1">
+  <circle class="houter" r="14" fill="#fff" stroke="#000" stroke-width="3"/><circle r="5.5" fill="${color}" stroke="#000" stroke-width="2"/></g>`;}
+function angleType(d){if(d<=0)return{n:"лучи совпали",c:"chip",bg:"#fff"};
+  if(d<90)return{n:"острый",c:"chip green",bg:"var(--green2)"};
+  if(d===90)return{n:"прямой",c:"chip blue",bg:"var(--blue2)"};
+  if(d<180)return{n:"тупой",c:"chip amber",bg:"var(--amber2)"};
+  return{n:"развернутый",c:"chip purple",bg:"var(--purple2)"};}
+function rightMark(cx,cy,a){const s=17,[x1,y1]=pf(cx,cy,s,a),[x3,y3]=pf(cx,cy,s,a+90);
+  const x2=x1+x3-cx,y2=y1+y3-cy;
+  return`M ${x1} ${y1} L ${x2} ${y2} L ${x3} ${y3}`;}
+function staticAngleSVG(a,opts){opts=opts||{};const id=uid(),cx=185,cy=252,R=150;
+  const[ax,ay]=pf(cx,cy,R,0),[bx,by]=pf(cx,cy,R,a);
+  const[aLx,aLy]=pf(cx,cy,R+24,0),[bLx,bLy]=pf(cx,cy,R+24,a);
+  const showDeg=opts.deg;
+  let extra="";
+  if(a===180)extra=`<line x1="${cx-R-14}" y1="${cy}" x2="${cx+R+14}" y2="${cy}" stroke="#8B5CFF" stroke-width="6" opacity=".3"/>`;
+  return`<svg viewBox="0 0 400 300" role="img" aria-label="Угол ${opts.hideDeg?"":a+" градусов"}">${arrowDef(id)}
+    ${extra}
+    <path d="${sectorPath(cx,cy,42,0,a)}" fill="#2B5CFF" opacity=".16"/>
+    <path d="${arcPath(cx,cy,42,0,a)}" fill="none" stroke="#2B5CFF" stroke-width="3"/>
+    ${a===90?`<path d="${rightMark(cx,cy,0)}" fill="none" stroke="#2B5CFF" stroke-width="3"/>`:""}
+    <line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="#000"/>
+    <text x="${cx-16}" y="${cy+24}" class="mlab">O</text>
+    <text x="${clamp(aLx,12,382)}" y="${clamp(aLy+16,16,292)}" class="mlab">A</text>
+    <text x="${clamp(bLx-6,12,382)}" y="${clamp(bLy-6,16,292)}" class="mlab">B</text>
+    ${showDeg?`<text x="${pf(cx,cy,72,a/2)[0]}" y="${pf(cx,cy,72,a/2)[1]}" dy=".35em" text-anchor="middle" class="dval">${a}°</text>`:""}
+  </svg>`;}
+function clockSVG(h,showVal){const cx=130,cy=130;const hd=(h%12)*30;const ha=(90-hd+360)%360;
+  const span=((90-ha)+360)%360;const useSpan=span<=180?span:360-span;
+  const a1=span<=180?ha:90;
+  const[hx,hy]=pf(cx,cy,62,ha);
+  let ticks="";for(let i=0;i<12;i++){const d=90-i*30,maj=i%3===0;
+    const[x1,y1]=pf(cx,cy,108,d),[x2,y2]=pf(cx,cy,maj?94:100,d);
+    ticks+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${maj?4:2.5}" stroke-linecap="round"/>`;}
+  const val=useSpan;
+  return`<svg viewBox="0 0 260 260" role="img" aria-label="Часы ${h}:00">
+    <circle cx="${cx}" cy="${cy}" r="114" fill="#fff" stroke="#000" stroke-width="4"/>
+    <path d="${sectorPath(cx,cy,46,a1,a1+useSpan)}" fill="#FFC531" opacity=".55"/>
+    <path d="${arcPath(cx,cy,46,a1,a1+useSpan)}" fill="none" stroke="#000" stroke-width="2.5"/>
+    ${ticks}
+    <text x="130" y="52" class="mlab" text-anchor="middle" style="font-style:normal">12</text>
+    <text x="212" y="136" class="mlab" text-anchor="middle" style="font-style:normal">3</text>
+    <text x="130" y="222" class="mlab" text-anchor="middle" style="font-style:normal">6</text>
+    <text x="48" y="136" class="mlab" text-anchor="middle" style="font-style:normal">9</text>
+    <line x1="${cx}" y1="${cy}" x2="130" y2="42" stroke="#2B5CFF" stroke-width="6" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="7" fill="#000"/>
+    <text x="${pf(cx,cy,66,a1+useSpan/2)[0]}" y="${pf(cx,cy,66,a1+useSpan/2)[1]}" dy=".35em" text-anchor="middle" class="dval">${showVal?val+"°":"?"}</text>
+  </svg>`;}
+function triangleOverlay(cx,cy){return`<g data-r="tri" opacity="0" style="transition:opacity .3s">
+  <path d="M ${cx} ${cy} L ${cx+150} ${cy} L ${cx} ${cy-112} Z" fill="#FFC531" fill-opacity=".4" stroke="#000" stroke-width="3"/>
+  <path d="M ${cx+16} ${cy-12} L ${cx+96} ${cy-12} L ${cx+16} ${cy-72} Z" fill="#fff" fill-opacity=".7" stroke="#000" stroke-width="2.5"/>
+  <path d="${rightMark(cx,cy,0)}" fill="none" stroke="#000" stroke-width="2.5"/>
+  <text x="${cx+52}" y="${cy-24}" class="dval" style="font-size:12px">90°</text></g>`;}
+
+/* ================= THEORY CONTENT ================= */
+const TH=[
+ {kick:"Шаг 1 · основы",title:"Что такое угол?"},
+ {kick:"Шаг 2 · величина",title:"Развернутый угол и градус"},
+ {kick:"Шаг 3 · классификация",title:"Какие бывают углы"},
+ {kick:"Шаг 4 · инструмент",title:"Транспортир: учимся измерять"},
+ {kick:"Шаг 5 · построение",title:"Строим угол по градусам"},
+ {kick:"Шаг 6 · биссектриса",title:"Делим угол пополам"},
+ {kick:"Шаг 7 · жизнь",title:"Углы на часах"}
+];
+function renderTheory(){
+  const i=S.step,t=TH[i];
+  const dots=TH.map((s,k)=>`<button type="button" class="dot ${S.theory[k]?"done":""} ${k===i?"cur":""}" data-step="${k}" aria-label="Шаг ${k+1}: ${esc(s.title)}">${S.theory[k]?ICO("check"):k+1}</button>`).join("");
+  mount(`<div class="dots">${dots}</div>
+    <div class="stephead"><span class="kick k-blue">${t.kick}</span><span class="chip mono">${i+1} / 7</span></div>
+    <div class="card" id="thCard"></div>
+    <div class="tnav">
+      <button type="button" class="btn ghost" id="thBack" ${i===0?"disabled":""}>${ICO("back")}Назад</button>
+      <button type="button" class="btn ${i===6?"success":"primary"}" id="thNext">${i===6?"К практике":"Понятно, дальше"}${ICO("arrow")}</button>
+    </div>`);
+  /* ФИКС: навигация привязывается ДО сборки интерактива —
+     даже ошибка внутри шага больше не «замораживает» экран. */
+  $$("#main .dot").forEach(d=>d.onclick=()=>{S.step=+d.dataset.step;hap();renderTheory();});
+  $("#thBack").onclick=()=>{if(S.step>0){S.step--;renderTheory();}};
+  $("#thNext").onclick=()=>{S.theory[i]=true;save();hap("ok");updateHUD();
+    if(i<6){S.step++;renderTheory();}else{go("practice");toast("Теория изучена! Пора собирать звёзды.");}};
+  const card=$("#thCard");
+  try{[buildT1,buildT2,buildT3,buildT4,buildT5,buildT6,buildT7][i](card);}
+  catch(err){console.error("theory step",i,err);
+    card.innerHTML=`<h2>${esc(t.title)}</h2><p>Интерактивная модель этого шага не загрузилась. Кнопки ниже работают: можно вернуться назад или продолжить.</p>`;}
+}
+
+/* ---- T1: draggable angle ---- */
+function buildT1(card){
+  card.innerHTML=`<h2>Что такое угол?</h2>
+  <div class="def">Угол — это часть плоскости, ограниченная двумя <mark>лучами</mark>, которые выходят из одной точки. Лучи называют <mark>сторонами</mark> угла, а точку — <mark>вершиной</mark>.</div>
+  <div class="stage" id="st1"></div>
+  <div class="stagecap">${ICO("move")}Потяни за точки A и B — угол меняется!</div>
+  <div class="chiprow" style="margin-top:10px"><span class="chip mono blue" data-r="nota">∠AOB = 55°</span><span class="chip mono">= ∠BOA</span><span class="chip mono">= ∠O</span></div>
+  <div class="ctl"><label>Луч OA</label><input type="range" min="0" max="180" value="20" data-r="sA" aria-label="Направление луча OA"><span class="chip mono" data-r="vA">20°</span></div>
+  <div class="ctl"><label>Луч OB</label><input type="range" min="0" max="180" value="75" data-r="sB" aria-label="Направление луча OB"><span class="chip mono" data-r="vB">75°</span></div>
+  <div class="btnrow" style="margin-top:10px"><button type="button" class="btn sm ghost" data-r="pts" aria-pressed="false">${ICO("sparkle")}Точки: внутри и снаружи</button></div>
+  <div class="chiprow" data-r="ptlegend" hidden><span class="chip green">M — внутри угла</span><span class="chip amber">T — на стороне</span><span class="chip red">K — снаружи</span></div>
+  <div class="remember"><div class="rt">${ICO("bulb")}ЗАПОМНИ</div><p>Буква вершины всегда стоит <b>в середине</b> записи: ∠A<b>O</b>B. Углы равны, если их можно совместить наложением.</p></div>`;
+  const st=$("#st1"),id=uid(),cx=200,cy=258,R=150;
+  st.innerHTML=`<svg viewBox="0 0 400 320" data-r="svg">${arrowDef(id)}
+    <path data-r="sec" fill="#2B5CFF" opacity=".16"/><path data-r="arc" fill="none" stroke="#2B5CFF" stroke-width="3"/>
+    <path data-r="rm" fill="none" stroke="#2B5CFF" stroke-width="3" opacity="0"/>
+    <line data-r="rA" x1="${cx}" y1="${cy}" stroke="#000" stroke-width="3.5"/>
+    <line data-r="rB" x1="${cx}" y1="${cy}" stroke="#000" stroke-width="3.5"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="#000"/><text x="${cx-16}" y="${cy+26}" class="mlab">O</text>
+    <g data-r="ptsg" opacity="0" style="transition:opacity .3s">
+      <circle data-r="pM" r="6" fill="#2FCB70" stroke="#000" stroke-width="2.5"/><text data-r="lM" class="mlab" style="font-size:16px">M</text>
+      <circle data-r="pT" r="6" fill="#FFC531" stroke="#000" stroke-width="2.5"/><text data-r="lT" class="mlab" style="font-size:16px">T</text>
+      <circle cx="${cx+52}" cy="${cy+34}" r="6" fill="#FF4B3E" stroke="#000" stroke-width="2.5"/><text x="${cx+62}" y="${cy+44}" class="mlab" style="font-size:16px">K</text>
+    </g>
+    <text data-r="deg" class="dval" text-anchor="middle"></text>
+    <text data-r="lA" class="mlab">A</text><text data-r="lB" class="mlab">B</text>
+    ${handleG("hA",0,0,"#2B5CFF")}${handleG("hB",0,0,"#FF4FA0")}
+  </svg>`;
+  const q=r=>card.querySelector(`[data-r="${r}"]`);
+  let a=20,b=75,pts=false,wasSnap=false;
+  function draw(){
+    const lo=Math.min(a,b),hi=Math.max(a,b),diff=Math.round(hi-lo);
+    const[ax,ay]=pf(cx,cy,R,a),[bx,by]=pf(cx,cy,R,b);
+    q("rA").setAttribute("x2",ax);q("rA").setAttribute("y2",ay);
+    q("rB").setAttribute("x2",bx);q("rB").setAttribute("y2",by);
+    q("hA").setAttribute("transform",`translate(${ax},${ay})`);
+    q("hB").setAttribute("transform",`translate(${bx},${by})`);
+    const[laX,laY]=pf(cx,cy,R+26,a),[lbX,lbY]=pf(cx,cy,R+26,b);
+    q("lA").setAttribute("x",clamp(laX-6,10,380));q("lA").setAttribute("y",clamp(laY+6,18,312));
+    q("lB").setAttribute("x",clamp(lbX-6,10,380));q("lB").setAttribute("y",clamp(lbY+6,18,312));
+    q("sec").setAttribute("d",sectorPath(cx,cy,44,lo,hi));
+    q("arc").setAttribute("d",arcPath(cx,cy,44,lo,hi));
+    const mid=(lo+hi)/2,[dx,dy]=pf(cx,cy,74,mid);
+    q("deg").setAttribute("x",dx);q("deg").setAttribute("y",dy);q("deg").setAttribute("dy",".35em");
+    q("deg").textContent=diff+"°";
+    q("rm").setAttribute("opacity",diff===90?1:0);
+    if(diff===90)q("rm").setAttribute("d",rightMark(cx,cy,lo));
+    q("nota").textContent=`∠AOB = ${diff}°`;
+    q("sA").value=Math.round(a);q("sB").value=Math.round(b);
+    q("vA").textContent=Math.round(a)+"°";q("vB").textContent=Math.round(b)+"°";
+    const[mx,my]=pf(cx,cy,104,mid),[tx,ty]=pf(cx,cy,92,a);
+    q("pM").setAttribute("cx",mx);q("pM").setAttribute("cy",my);
+    q("lM").setAttribute("x",mx+9);q("lM").setAttribute("y",my+5);
+    q("pT").setAttribute("cx",tx);q("pT").setAttribute("cy",ty);
+    q("lT").setAttribute("x",tx+9);q("lT").setAttribute("y",ty-6);
+    q("ptsg").setAttribute("opacity",pts?1:0);
+  }
+  function magnet(d,other){const cands=[other,other+90,other-90,0,180].filter(v=>v>=0&&v<=180);
+    let snapped=false;for(const c of cands)if(Math.abs(d-c)<3){d=c;snapped=true;break;}
+    if(snapped&&!wasSnap){SFX.snap();hap("snap");}wasSnap=snapped;return d;}
+  const svg=q("svg");
+  onDrag(q("hA"),e=>{const{d}=degAt(svg,e,cx,cy);a=magnet(d,b);draw();});
+  onDrag(q("hB"),e=>{const{d}=degAt(svg,e,cx,cy);b=magnet(d,a);draw();});
+  q("sA").oninput=e=>{a=+e.target.value;wasSnap=false;draw();};
+  q("sB").oninput=e=>{b=+e.target.value;wasSnap=false;draw();};
+  q("pts").onclick=()=>{pts=!pts;q("pts").setAttribute("aria-pressed",String(pts));
+    q("ptlegend").hidden=!pts;draw();};
+  draw();
+}
+
+/* ---- T2: straight angle & degree ---- */
+function buildT2(card){
+  card.innerHTML=`<h2>Развернутый угол и градус</h2>
+  <p>Если стороны угла образуют <mark>прямую линию</mark>, угол называют <b>развернутым</b>. Его разделили на 180 равных частей — каждая часть равна <b>1 градусу (1°)</b>.</p>
+  <div class="stage" id="st2"></div>
+  <div class="stagecap">${ICO("move")}Двигай ползунок или точку N — доведи угол до 180°!</div>
+  <div class="ctl"><label>Угол</label><input type="range" min="0" max="180" value="90" data-r="sl" aria-label="Величина угла MON"><span class="chip mono blue" data-r="val">∠MON = 90°</span></div>
+  <div class="chiprow" style="margin-top:10px"><span class="chip purple pop" data-r="badge" hidden>Развернутый! Стороны образуют прямую</span></div>
+  <div class="btnrow" style="margin-top:12px;align-items:center">
+    <div class="stage sm" style="max-width:130px;margin:0" data-r="one"></div>
+    <p style="flex:1;font-size:14.5px"><b>1° = 1/180</b> развернутого угла. Углы обозначают и греческими буквами: <b>∠α</b> (альфа), <b>∠β</b> (бета).</p>
+  </div>
+  <div class="remember"><div class="rt">${ICO("bulb")}ЗАПОМНИ</div><p>Развернутый угол = <b>180°</b>. Цена деления транспортира — <b>1°</b>.</p></div>`;
+  const st=$("#st2"),id=uid(),cx=200,cy=262,R=150;
+  st.innerHTML=`<svg viewBox="0 0 400 300" data-r="svg">${arrowDef(id)}
+    <line data-r="glow" x1="${cx-R-16}" y1="${cy}" x2="${cx+R+16}" y2="${cy}" stroke="#8B5CFF" stroke-width="8" opacity="0" style="transition:opacity .3s"/>
+    ${ticksSemi(cx,cy,R,true)}
+    <path data-r="sec" fill="#2B5CFF" opacity=".16"/><path data-r="arc" fill="none" stroke="#2B5CFF" stroke-width="3"/>
+    <line x1="${cx}" y1="${cy}" x2="${cx-R}" y2="${cy}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <line data-r="rN" x1="${cx}" y1="${cy}" stroke="#000" stroke-width="3.5"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="#000"/><text x="${cx-8}" y="${cy+26}" class="mlab">O</text>
+    <text x="${cx-R-24}" y="${cy+22}" class="mlab">M</text><text data-r="lN" class="mlab">N</text>
+    <text data-r="deg" class="dval" text-anchor="middle"></text>
+    ${handleG("hN",0,0,"#2FCB70")}
+  </svg>`;
+  const q=r=>card.querySelector(`[data-r="${r}"]`);
+  q("one").innerHTML=`<svg viewBox="0 0 130 110">${arrowDef(uid())}
+    <path d="${sectorPath(20,95,80,80,86)}" fill="#FF4FA0" opacity=".4"/>
+    <line x1="20" y1="95" x2="${pf(20,95,88,80)[0]}" y2="${pf(20,95,88,80)[1]}" stroke="#000" stroke-width="2.5"/>
+    <line x1="20" y1="95" x2="${pf(20,95,88,86)[0]}" y2="${pf(20,95,88,86)[1]}" stroke="#000" stroke-width="2.5"/>
+    <text x="52" y="30" class="dval" style="font-size:15px">1°</text>
+    <text x="65" y="102" class="pnum" style="font-size:9px">увеличено</text></svg>`;
+  let v=90,was=false;const svg=q("svg");
+  function draw(){
+    const nd=180-v,[nx,ny]=pf(cx,cy,R,nd);
+    q("rN").setAttribute("x2",nx);q("rN").setAttribute("y2",ny);
+    q("hN").setAttribute("transform",`translate(${nx},${ny})`);
+    const[lx,ly]=pf(cx,cy,R+26,nd);
+    q("lN").setAttribute("x",clamp(lx-6,10,380));q("lN").setAttribute("y",clamp(ly+6,18,292));
+    q("sec").setAttribute("d",sectorPath(cx,cy,58,nd,180));
+    q("arc").setAttribute("d",arcPath(cx,cy,58,nd,180));
+    const[dx,dy]=pf(cx,cy,88,(nd+180)/2);
+    q("deg").setAttribute("x",dx);q("deg").setAttribute("y",dy);q("deg").setAttribute("dy",".35em");
+    q("deg").textContent=v+"°";
+    q("sl").value=v;q("val").textContent=`∠MON = ${v}°`;
+    const straight=v===180;
+    q("glow").setAttribute("opacity",straight?".35":"0");
+    q("badge").hidden=!straight;
+    if(straight&&!was){SFX.snap();hap("snap");q("badge").classList.remove("pop");void q("badge").offsetWidth;q("badge").classList.add("pop");}
+    was=straight;
+  }
+  q("sl").oninput=e=>{v=+e.target.value;draw();};
+  onDrag(q("hN"),e=>{const{d}=degAt(svg,e,cx,cy);let nv=180-d;
+    if(Math.abs(nv-180)<3)nv=180;if(Math.abs(nv-90)<3)nv=90;if(Math.abs(nv)<3)nv=0;
+    v=Math.round(nv);draw();});
+  draw();
+}
+
+/* ---- T3: types of angles ---- */
+function buildT3(card){
+  card.innerHTML=`<h2>Какие бывают углы</h2>
+  <div class="chiprow">
+    <span class="chip green">Острый &lt; 90°</span><span class="chip blue">Прямой = 90°</span>
+    <span class="chip amber">Тупой: 90°–180°</span><span class="chip purple">Развернутый = 180°</span>
+  </div>
+  <div class="stage" id="st3"></div>
+  <div class="stagecap">${ICO("move")}Потяни за точку B и следи за табличкой!</div>
+  <div class="chiprow" style="margin-top:10px;justify-content:center">
+    <span class="chip mono" data-r="deg">130°</span><span class="chip pop" data-r="badge">тупой</span>
+  </div>
+  <div class="ctl"><label>Луч OB</label><input type="range" min="0" max="180" value="130" data-r="sl" aria-label="Величина угла"></div>
+  <div class="btnrow" style="margin-top:10px">
+    <button type="button" class="btn sm ghost" data-p="40">40°</button>
+    <button type="button" class="btn sm ghost" data-p="90">90°</button>
+    <button type="button" class="btn sm ghost" data-p="130">130°</button>
+    <button type="button" class="btn sm ghost" data-p="180">180°</button>
+    <button type="button" class="btn sm amber" data-r="triBtn" aria-pressed="false">${ICO("sparkle")}Наложить угольник</button>
+  </div>
+  <div class="remember"><div class="rt">${ICO("bulb")}ЗАПОМНИ</div><p>Прямой угол — половина развернутого: 180° : 2 = <b>90°</b>. Проверить прямой угол помогает чертёжный угольник.</p></div>`;
+  const st=$("#st3"),id=uid(),cx=180,cy=258,R=150;
+  st.innerHTML=`<svg viewBox="0 0 400 300" data-r="svg">${arrowDef(id)}
+    <path data-r="sec" fill="#2B5CFF" opacity=".16"/><path data-r="arc" fill="none" stroke="#2B5CFF" stroke-width="3"/>
+    <path data-r="rm" fill="none" stroke="#2B5CFF" stroke-width="3" opacity="0"/>
+    <line x1="${cx}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <line data-r="rB" x1="${cx}" y1="${cy}" stroke="#000" stroke-width="3.5"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="#000"/><text x="${cx-16}" y="${cy+24}" class="mlab">O</text>
+    <text x="${cx+R+16}" y="${cy+20}" class="mlab">A</text><text data-r="lB" class="mlab">B</text>
+    <text data-r="degSvg" class="dval" text-anchor="middle"></text>
+    ${triangleOverlay(cx,cy)}
+    ${handleG("hB",0,0,"#FFC531")}
+  </svg>`;
+  const q=r=>card.querySelector(`[data-r="${r}"]`);
+  let a=130,tri=false,tw=0,wasSnap=false;const svg=q("svg");
+  function draw(){
+    const[bx,by]=pf(cx,cy,R,a);
+    q("rB").setAttribute("x2",bx);q("rB").setAttribute("y2",by);
+    q("hB").setAttribute("transform",`translate(${bx},${by})`);
+    const[lx,ly]=pf(cx,cy,R+26,a);
+    q("lB").setAttribute("x",clamp(lx-6,10,380));q("lB").setAttribute("y",clamp(ly+6,18,292));
+    q("sec").setAttribute("d",sectorPath(cx,cy,44,0,a));
+    q("arc").setAttribute("d",arcPath(cx,cy,44,0,a));
+    const[dx,dy]=pf(cx,cy,74,a/2||1);
+    q("degSvg").setAttribute("x",dx);q("degSvg").setAttribute("y",dy);q("degSvg").setAttribute("dy",".35em");
+    q("degSvg").textContent=Math.round(a)+"°";
+    q("rm").setAttribute("opacity",Math.round(a)===90?1:0);
+    if(Math.round(a)===90)q("rm").setAttribute("d",rightMark(cx,cy,0));
+    const t=angleType(Math.round(a));
+    q("deg").textContent=Math.round(a)+"°";
+    const b=q("badge");
+    if(b.textContent!==t.n){b.textContent=t.n;b.className=t.c+" pop";}
+    b.style.background=t.bg;
+    q("sl").value=Math.round(a);
+    q("tri").setAttribute("opacity",tri?1:0);
+  }
+  function magnet(d){let snapped=false;for(const c of[0,90,180])if(Math.abs(d-c)<3){d=c;snapped=true;break;}
+    if(snapped&&!wasSnap){SFX.snap();hap("snap");}wasSnap=snapped;return d;}
+  onDrag(q("hB"),e=>{tw++;const{d}=degAt(svg,e,cx,cy);a=magnet(d);draw();});
+  q("sl").oninput=e=>{tw++;a=+e.target.value;wasSnap=false;draw();};
+  card.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const target=+b.dataset.p,token=++tw;
+    tween(a,target,320,v=>{a=v;draw();},()=>token===tw);});
+  q("triBtn").onclick=()=>{tri=!tri;q("triBtn").setAttribute("aria-pressed",String(tri));draw();};
+  draw();
+}
+
+/* ---- protractor lab (shared T4 + measure task) ---- */
+function mountProtractorLab(container,opts){
+  const angle=opts.angle,V={x:200,y:266},R=148,id=uid();
+  const init=opts.init||{x:165,y:175,r:-12};
+  container.innerHTML=`
+  <div class="stage"><svg viewBox="0 0 400 340" data-r="svg">${arrowDef(id)}
+    <path d="${sectorPath(V.x,V.y,30,0,angle)}" fill="#2B5CFF" opacity=".2"/>
+    <line x1="${V.x}" y1="${V.y}" x2="382" y2="${V.y}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <line x1="${V.x}" y1="${V.y}" x2="${pf(V.x,V.y,185,angle)[0]}" y2="${pf(V.x,V.y,185,angle)[1]}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <circle cx="${V.x}" cy="${V.y}" r="5" fill="#000"/>
+    <text x="${V.x-16}" y="${V.y+40}" class="mlab">O</text>
+    <text x="374" y="${V.y+24}" class="mlab">A</text>
+    <text x="${clamp(pf(V.x,V.y,206,angle)[0]-6,10,382)}" y="${clamp(pf(V.x,V.y,206,angle)[1],18,320)}" class="mlab">B</text>
+    <g class="prot" data-r="prot" tabindex="0" role="slider" aria-label="Транспортир: стрелки двигают, Enter совмещает центр" aria-valuemin="-20" aria-valuemax="20">${protractorInner(R)}</g>
+    <g data-r="hl" opacity="0" style="transition:opacity .3s">
+      <line x1="${V.x}" y1="${V.y}" x2="${pf(V.x,V.y,R,angle)[0]}" y2="${pf(V.x,V.y,R,angle)[1]}" stroke="#FF4B3E" stroke-width="3" stroke-dasharray="7 5"/>
+      <circle class="pulse" cx="${pf(V.x,V.y,R,angle)[0]}" cy="${pf(V.x,V.y,R,angle)[1]}" r="8" fill="none" stroke="#FF4B3E" stroke-width="3.5"/>
+    </g>
+  </svg></div>
+  <div class="stagecap">${ICO("move")}Тяни транспортир мышкой или пальцем. Поворот — ползунком ниже.</div>
+  <div class="checks">
+    <span class="check" data-r="c1"><span class="cbox">${ICO("check")}</span>Центр — у вершины O</span>
+    <span class="check" data-r="c2"><span class="cbox">${ICO("check")}</span>0° — на луче OA</span>
+  </div>
+  <div class="ctl"><label>Поворот</label>
+    <button type="button" class="stepbtn" data-r="rm1" aria-label="Повернуть на минус 1 градус">−1°</button>
+    <input type="range" min="-20" max="20" value="${init.r}" step="1" data-r="rot" aria-label="Поворот транспортира">
+    <button type="button" class="stepbtn" data-r="rp1" aria-label="Повернуть на плюс 1 градус">+1°</button>
+    <span class="chip mono" data-r="rv">${init.r}°</span>
+  </div>
+  <div class="btnrow" style="margin-top:10px"><button type="button" class="btn sm ghost" data-r="reset">${ICO("refresh")}Сбросить положение</button></div>
+  <div data-r="after"></div>`;
+  const q=r=>container.querySelector(`[data-r="${r}"]`);
+  const svg=q("svg"),prot=q("prot");
+  let C={x:init.x,y:init.y},rot=init.r,locked=false,wasC=false,wasR=false,lastAlign=null;
+  function apply(){
+    prot.setAttribute("transform",`translate(${C.x},${C.y}) rotate(${-rot})`);
+    prot.setAttribute("aria-valuenow",String(rot));
+    q("rot").value=rot;q("rv").textContent=rot+"°";
+    const okC=Math.abs(C.x-V.x)<.5&&Math.abs(C.y-V.y)<.5,okR=rot===0;
+    q("c1").classList.toggle("done",okC);q("c2").classList.toggle("done",okR);
+    if(okC&&!wasC){SFX.snap();hap("snap");}
+    if(okR&&!wasR&&okC){SFX.snap();hap("snap");}
+    wasC=okC;wasR=okR;
+    const aligned=okC&&okR;
+    q("hl").setAttribute("opacity",aligned?1:0);
+    /* ФИКС: уведомляем только при изменении состояния — без синхронного
+       вызова во время инициализации, который раньше ломал шаг 4. */
+    if(aligned!==lastAlign){lastAlign=aligned;opts.onAlign&&opts.onAlign(aligned);}
+  }
+  function setRot(v){rot=clamp(Math.round(v),-20,20);if(Math.abs(rot)<=2)rot=0;apply();}
+  let off=[0,0];
+  onDrag(prot,(e,first)=>{if(locked)return;
+    const[x,y]=ptr(svg,e);
+    if(first)off=[x-C.x,y-C.y];
+    let nx=clamp(x-off[0],158,334),ny=clamp(y-off[1],150,266);
+    if(Math.hypot(nx-V.x,ny-V.y)<14){nx=V.x;ny=V.y;}
+    C={x:nx,y:ny};apply();});
+  q("rot").oninput=e=>{if(!locked)setRot(+e.target.value);};
+  q("rm1").onclick=()=>{if(!locked)setRot(rot-1);};
+  q("rp1").onclick=()=>{if(!locked)setRot(rot+1);};
+  q("reset").onclick=()=>{if(locked)return;C={x:init.x,y:init.y};rot=init.r;wasC=wasR=false;apply();};
+  prot.addEventListener("keydown",e=>{if(locked)return;const k=e.key;let used=true;
+    const okC=Math.abs(C.x-V.x)<.5&&Math.abs(C.y-V.y)<.5;
+    if(k==="Enter"||k===" "){if(Math.hypot(C.x-V.x,C.y-V.y)<30)C={x:V.x,y:V.y};if(Math.abs(rot)<=6)rot=0;apply();}
+    else if(!okC&&k==="ArrowLeft")C.x=clamp(C.x-8,158,334);
+    else if(!okC&&k==="ArrowRight")C.x=clamp(C.x+8,158,334);
+    else if(!okC&&k==="ArrowUp")C.y=clamp(C.y-8,150,266);
+    else if(!okC&&k==="ArrowDown")C.y=clamp(C.y+8,150,266);
+    else if(k==="ArrowLeft")setRot(rot-2);
+    else if(k==="ArrowRight")setRot(rot+2);
+    else used=false;
+    if(used){e.preventDefault();if(Math.hypot(C.x-V.x,C.y-V.y)<14)C={x:V.x,y:V.y};apply();}});
+  apply();
+  return{lock(){locked=true;prot.style.cursor="default";},reset(){C={x:init.x,y:init.y};rot=init.r;wasC=wasR=false;apply();},after:q("after")};
+}
+function buildT4(card){
+  card.innerHTML=`<h2>Транспортир: учимся измерять</h2>
+  <p>Чтобы измерить угол: <b>1)</b> совмести центр транспортира с вершиной; <b>2)</b> поверни его так, чтобы <b>0°</b> лёг на одну сторону; <b>3)</b> посмотри, где вторая сторона пересекает шкалу.</p>
+  <div id="lab4"></div>
+  <div class="remember"><div class="rt">${ICO("bulb")}ЗАПОМНИ</div><p>У транспортира <b>две шкалы</b>: красная начинается слева, синяя — справа. Считай от нуля <b>на той стороне, где лежит первый луч</b>!</p></div>`;
+  /* ФИКС: lab объявлен заранее; onAlign защищён от раннего вызова (TDZ). */
+  let lab=null;
+  lab=mountProtractorLab($("#lab4"),{angle:55,onAlign(ok){
+    if(!lab)return;
+    lab.after.innerHTML=ok?`<div class="fb ok" style="margin-top:12px"><div class="fbt">${ICO("check")}Получилось!</div>
+      <p>Луч OB прошёл через отметку <b>55°</b> на <b>синей</b> шкале (её ноль — на луче OA). Значит, ∠AOB = <b>55°</b>. На красной шкале в том же месте — 125°, но её ноль остался не у луча: это ловушка!</p></div>`:"";
+  }});
+}
+
+/* ---- T5: construction animation ---- */
+function buildT5(card){
+  card.innerHTML=`<h2>Строим угол по градусам</h2>
+  <p>Построим угол <b>45°</b>. Смотри, как это делает транспортир — потом построишь сам в практике!</p>
+  <div class="stage" id="st5"></div>
+  <div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary wide" data-r="play">${ICO("arrow")}Показать построение</button></div>
+  <div data-r="steps" style="display:grid;gap:8px;margin-top:12px">
+    <div class="check" data-s="0"><span class="cbox">${ICO("check")}</span>1. Проводим луч CK — первую сторону</div>
+    <div class="check" data-s="1"><span class="cbox">${ICO("check")}</span>2. Центр — в точку C, ноль — на луч CK</div>
+    <div class="check" data-s="2"><span class="cbox">${ICO("check")}</span>3. Находим 45° и ставим точку D</div>
+    <div class="check" data-s="3"><span class="cbox">${ICO("check")}</span>4. Проводим луч CD — готово!</div>
+  </div>
+  <div class="remember"><div class="rt">${ICO("bulb")}ЗАПОМНИ</div><p>Точку D ставь у нужной риски <b>той шкалы, ноль которой лежит на первом луче</b>.</p></div>`;
+  const st=$("#st5"),id=uid(),C={x:170,y:268},R=148;
+  const D=pf(C.x,C.y,R,45),De=pf(C.x,C.y,182,45);
+  st.innerHTML=`<svg viewBox="0 0 400 330" data-r="svg">${arrowDef(id)}
+    <line data-r="ck" class="drawline" pathLength="1" x1="${C.x}" y1="${C.y}" x2="378" y2="${C.y}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <g data-r="prot" class="fadein" transform="translate(${C.x},${C.y})">${protractorInner(R)}</g>
+    <g data-r="hl" class="fadein">
+      <line x1="${C.x}" y1="${C.y}" x2="${D[0]}" y2="${D[1]}" stroke="#FF4B3E" stroke-width="3" stroke-dasharray="7 5"/>
+      <circle class="pulse" cx="${D[0]}" cy="${D[1]}" r="8" fill="none" stroke="#FF4B3E" stroke-width="3.5"/>
+    </g>
+    <g data-r="dot" class="fadein"><circle cx="${D[0]}" cy="${D[1]}" r="6" fill="#FF4FA0" stroke="#000" stroke-width="2.5"/></g>
+    <line data-r="cd" class="drawline" pathLength="1" x1="${C.x}" y1="${C.y}" x2="${De[0]}" y2="${De[1]}" stroke="#2B5CFF" stroke-width="3.5" marker-end="url(#${id})"/>
+    <path data-r="arc" class="fadein" d="${arcPath(C.x,C.y,40,0,45)}" fill="none" stroke="#2B5CFF" stroke-width="3"/>
+    <text data-r="lbl" class="fadein dval" x="${pf(C.x,C.y,66,22)[0]}" y="${pf(C.x,C.y,66,22)[1]}" text-anchor="middle">45°</text>
+    <circle cx="${C.x}" cy="${C.y}" r="5" fill="#000"/>
+    <text x="${C.x-18}" y="${C.y+26}" class="mlab">C</text>
+    <text x="370" y="${C.y+26}" class="mlab">K</text>
+    <text data-r="lD" class="fadein mlab" x="${De[0]+10}" y="${De[1]-6}">D</text>
+  </svg>`;
+  const q=r=>card.querySelector(`[data-r="${r}"]`);
+  const steps=card.querySelectorAll("[data-s]");
+  let playTimers=[],playing=false;
+  function reset(){
+    playTimers.forEach(id=>clearTimeout(id));playTimers=[];
+    ["ck","cd"].forEach(r=>{const el=q(r);el.style.transition="none";el.classList.remove("on");void el.getBoundingClientRect();el.style.transition="";});
+    ["prot","hl","dot","arc","lbl","lD"].forEach(r=>q(r).classList.remove("on"));
+    steps.forEach(s=>s.classList.remove("done"));
+  }
+  function step(i){steps[i].classList.add("done");SFX.snap();}
+  function play(){
+    reset();playing=true;q("play").disabled=true;
+    /* ФИКС: таймеры в общем пуле — при уходе с экрана анимация полностью отменяется. */
+    const T=(fn,ms)=>{const tid=later(fn,ms);playTimers.push(tid);};
+    T(()=>{q("ck").classList.add("on");step(0);},150);
+    T(()=>{q("prot").classList.add("on");step(1);},900);
+    T(()=>{q("hl").classList.add("on");q("dot").classList.add("on");step(2);SFX.pop(1);},1900);
+    T(()=>{q("prot").classList.remove("on");q("hl").classList.remove("on");
+      q("cd").classList.add("on");q("arc").classList.add("on");q("lbl").classList.add("on");q("lD").classList.add("on");step(3);},2900);
+    T(()=>{playing=false;q("play").disabled=false;
+      q("play").innerHTML=ICO("refresh")+"Повторить построение";SFX.good();hap("ok");
+      toast("∠KCD = 45° построен!");},3700);
+  }
+  q("play").onclick=()=>{if(!playing)play();};
+}
+
+/* ---- T6: bisector ---- */
+function buildT6(card){
+  card.innerHTML=`<h2>Делим угол пополам</h2>
+  <div class="def"><b>Биссектриса угла</b> — это луч, который выходит из вершины и делит угол на <mark>два равных угла</mark>.</div>
+  <div class="stage" id="st6"></div>
+  <div class="btnrow" style="margin-top:10px"><button type="button" class="btn pink wide" data-r="go" aria-pressed="false">${ICO("bisect")}Провести биссектрису</button></div>
+  <div class="chiprow" data-r="eq" hidden style="margin-top:10px"><span class="chip mono green">∠AOC = 38°</span><span class="chip mono green">∠COB = 38°</span><span class="chip green pop">Поровну!</span></div>
+  <div class="rhyme"><svg><use href="#i-rat"/></svg><p>«Биссектриса — это крыса, которая бегает по углам и делит угол пополам!»</p></div>`;
+  const st=$("#st6"),id=uid(),cx=190,cy=258,R=150,A=76,half=38;
+  const cE=pf(cx,cy,R,half),ratE=pf(cx,cy,96,half);
+  st.innerHTML=`<svg viewBox="0 0 400 300" data-r="svg">${arrowDef(id)}
+    <path d="${sectorPath(cx,cy,42,0,A)}" fill="#2B5CFF" opacity=".14"/>
+    <line x1="${cx}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <line x1="${cx}" y1="${cy}" x2="${pf(cx,cy,R,A)[0]}" y2="${pf(cx,cy,R,A)[1]}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+    <line data-r="oc" class="drawline" pathLength="1" x1="${cx}" y1="${cy}" x2="${cE[0]}" y2="${cE[1]}" stroke="#2FCB70" stroke-width="3.5" marker-end="url(#${id})"/>
+    <g data-r="arcs" class="fadein">
+      <path d="${arcPath(cx,cy,52,0,half)}" fill="none" stroke="#2FCB70" stroke-width="3"/>
+      <path d="${arcPath(cx,cy,60,half,A)}" fill="none" stroke="#2FCB70" stroke-width="3"/>
+      <text x="${pf(cx,cy,84,half/2)[0]}" y="${pf(cx,cy,84,half/2)[1]}" dy=".35em" text-anchor="middle" class="dval" style="font-size:14px">38°</text>
+      <text x="${pf(cx,cy,92,half+half/2)[0]}" y="${pf(cx,cy,92,half+half/2)[1]}" dy=".35em" text-anchor="middle" class="dval" style="font-size:14px">38°</text>
+    </g>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="#000"/>
+    <text x="${cx-16}" y="${cy+24}" class="mlab">O</text>
+    <text x="${cx+R+16}" y="${cy+20}" class="mlab">A</text>
+    <text x="${clamp(pf(cx,cy,R+24,A)[0]-6,10,380)}" y="${clamp(pf(cx,cy,R+24,A)[1],18,292)}" class="mlab">B</text>
+    <text data-r="lC" class="fadein mlab" x="${cE[0]+12}" y="${cE[1]-4}">C</text>
+    <g transform="translate(${cx-26},${cy-18})"><g data-r="rat" opacity="0" style="--rx:${ratE[0]-cx}px;--ry:${ratE[1]-cy}px"><g transform="scale(.9)"><use href="#i-rat" width="64" height="40"/></g></g></g>
+  </svg>`;
+  const q=r=>card.querySelector(`[data-r="${r}"]`);
+  let on=false;
+  q("go").onclick=()=>{on=!on;q("go").setAttribute("aria-pressed",String(on));
+    q("oc").classList.toggle("on",on);
+    ["arcs","lC"].forEach(r=>q(r).classList.toggle("on",on));
+    q("eq").hidden=!on;
+    const rat=q("rat");
+    if(on){rat.setAttribute("opacity","1");rat.classList.remove("ratrun");void rat.getBoundingClientRect();rat.classList.add("ratrun");SFX.good();hap("ok");}
+    else rat.setAttribute("opacity","0");
+    q("go").innerHTML=on?ICO("refresh")+"Убрать биссектрису":ICO("bisect")+"Провести биссектрису";};
+}
+
+/* ---- T7: clock ---- */
+function buildT7(card){
+  card.innerHTML=`<h2>Углы на часах</h2>
+  <p>Между соседними числами циферблата — <mark>30°</mark>. Стрелки часов всегда образуют угол!</p>
+  <div class="stage sm" id="st7"></div>
+  <div class="ctl" style="justify-content:center">
+    <button type="button" class="stepbtn" data-r="minus" aria-label="Минус час">−1ч</button>
+    <span class="chip mono blue" data-r="time" style="font-size:16px">3:00</span>
+    <button type="button" class="stepbtn" data-r="plus" aria-label="Плюс час">+1ч</button>
+  </div>
+  <div class="chiprow" style="margin-top:10px;justify-content:center"><span class="chip mono" data-r="val">90°</span><span class="chip" data-r="type">прямой</span></div>
+  <div class="btnrow" style="margin-top:10px;justify-content:center">
+    <button type="button" class="btn sm ghost" data-h="3">3:00</button>
+    <button type="button" class="btn sm ghost" data-h="6">6:00</button>
+    <button type="button" class="btn sm ghost" data-h="18">18:00</button>
+  </div>
+  <div class="hintchip" data-r="note18" hidden>18:00 — это 6 часов вечера: часовая стрелка снова на шестёрке.</div>
+  <div class="remember"><div class="rt">${ICO("bulb")}ЗАПОМНИ</div><p>В 3:00 — <b>90°</b> (прямой), в 6:00 — <b>180°</b> (развернутый). Каждый час = 30°.</p></div>`;
+  const q=r=>card.querySelector(`[data-r="${r}"]`);
+  let h=3;
+  function draw(){
+    $("#st7").innerHTML=clockSVG(h,true);
+    const hh=((h%12)*30),val=hh>180?360-hh:hh,t=angleType(val);
+    q("time").textContent=(h===18?"18":h)+":00";
+    q("val").textContent=val+"°";
+    q("type").textContent=t.n;q("type").className=t.c;
+    q("note18").hidden=h!==18;
+  }
+  q("minus").onclick=()=>{h=h<=1?12:h-1;draw();};
+  q("plus").onclick=()=>{h=h>=12?1:(h===18?7:h+1);draw();};
+  card.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{h=+b.dataset.h;draw();});
+  draw();
+}
+
+/* ================= PRACTICE DATA ================= */
+const TASKS=[
+ {id:"t1",icon:"angle",color:"var(--blue2)",title:"Вершина и стороны",desc:"Узнай угол в лицо",type:"mcq",rounds:[
+   {a:55,q:"Как называется точка O в этом угле?",hint:"Это точка, из которой выходят оба луча.",opts:["Вершина","Сторона","Луч","Середина"],ok:0,why:"Точка O — вершина угла: из неё выходят обе стороны."},
+   {a:70,q:"Выбери верную запись этого угла.",hint:"Буква вершины ставится в середине записи.",opts:["∠AOB","∠OAB","∠ABO","∠OBA"],ok:0,why:"Вершина O — в середине: ∠AOB. Можно и ∠BOA, но никак не ∠OAB."},
+   {a:40,q:"Стороны угла — это…",hint:"Они выходят из вершины и не имеют конца.",opts:["Два отрезка","Два луча","Две прямые","Две точки"],ok:1,why:"Стороны угла — лучи, выходящие из одной точки — вершины."}]},
+ {id:"t2",icon:"sparkle",color:"var(--green2)",title:"Острый, прямой или тупой?",desc:"Определи вид угла на глаз",type:"classify",angles:[35,90,125,180,65]},
+ {id:"t3",icon:"prot",color:"var(--amber2)",title:"Измерь транспортиром",desc:"Совмести инструмент и прочитай шкалу",type:"measure"},
+ {id:"t4",icon:"pencil",color:"var(--cyan2)",title:"Построй угол",desc:"Построй угол заданной величины",type:"build"},
+ {id:"t5",icon:"bisect",color:"var(--pink2)",title:"Раздели пополам",desc:"Проведи биссектрису лучом OC",type:"bisect"},
+ {id:"t6",icon:"clock",color:"var(--purple2)",title:"Который час?",desc:"Найди угол между стрелками",type:"clock",rounds:[
+   {h:3,label:"3:00",opts:["90°","60°","120°","45°"],ok:0,why:"От 12 до 3 — три деления: 3 × 30° = 90°. Это прямой угол!"},
+   {h:6,label:"6:00",opts:["180°","90°","150°","120°"],ok:0,why:"Стрелки образуют прямую линию: 6 × 30° = 180° — развернутый угол."},
+   {h:18,label:"18:00",opts:["180°","60°","90°","30°"],ok:0,why:"18:00 — это 6 часов вечера. Часовая стрелка на 6, минутная на 12: снова 180°!"}]},
+ {id:"t7",icon:"check",color:"var(--red2)",title:"Верю — не верю",desc:"Правда или выдумка?",type:"tf",rounds:[
+   {s:"Развернутый угол равен 180°.",t:true,why:"Верно! Его стороны образуют прямую линию."},
+   {s:"Тупой угол меньше прямого.",t:false,why:"Наоборот: тупой больше 90°, а прямой равен ровно 90°."},
+   {s:"Биссектриса делит угол на два равных угла.",t:true,why:"Точно! Она выходит из вершины и делит угол пополам."},
+   {s:"Прямой угол равен 100°.",t:false,why:"Прямой угол — ровно 90°. А 100° — это уже тупой угол."}]}
+];
+const taskById=id=>TASKS.find(t=>t.id===id);
+
+/* ================= MAP ================= */
+function renderMap(){
+  const tot=totalStars(),done=allTasksDone();
+  const cards=TASKS.map((t,i)=>{const st=S.stars[t.id]||0;
+    return`<button type="button" class="tcard" data-task="${t.id}">
+      <span class="tnum" style="background:${t.color}">${ICO(t.icon)}</span>
+      <span class="tt"><b>${i+1}. ${esc(t.title)}</b><span>${esc(t.desc)}</span></span>
+      <span class="stars" aria-label="${st} из 3 звёзд">${starSVG(st>=1)}${starSVG(st>=2)}${starSVG(st>=3)}</span>
+    </button>`;}).join("");
+  mount(`<div class="maptop"><div><h2>Практика</h2><p>7 заданий · собери 21 звезду</p></div>
+      <span class="chip mono amber">${ICO("star")}${tot}/21</span></div>
+    <div class="pbar" role="progressbar" aria-valuenow="${tot}" aria-valuemin="0" aria-valuemax="21"><i style="width:${tot/21*100}%"></i></div>
+    ${done?`<button type="button" class="diploma-cta" id="diplomaBtn">${ICO("trophy")}<span><b>Все задания пройдены!</b><span>Забери свой диплом юного геометра</span></span></button>`:""}
+    ${theoryCount()<7?`<div class="hintchip" style="margin:0 0 14px">Совет: сначала пройди теорию — там живые чертежи, которые всё объясняют. <button type="button" class="linkbtn" id="toTheory" style="padding:2px 4px">Открыть теорию</button></div>`:""}
+    ${cards}
+    <div class="mapfoot"><button type="button" class="linkbtn" id="resetBtn">Сбросить прогресс</button></div>`);
+  $$("#main .tcard").forEach(c=>c.onclick=()=>{hap();openTask(c.dataset.task);});
+  const db=$("#diplomaBtn");if(db)db.onclick=()=>{hap("ok");go("results");};
+  const tt=$("#toTheory");if(tt)tt.onclick=()=>go("theory");
+  $("#resetBtn").onclick=()=>confirmModal("Сбросить прогресс?","Все звёзды и отметки теории будут стёрты. Это можно отменить сразу после сброса.","Сбросить",()=>{
+    const snap={stars:{...S.stars},theory:S.theory.slice()};
+    S.stars={};S.theory=[false,false,false,false,false,false,false];save();updateHUD();renderMap();
+    toast("Прогресс сброшен",{label:"Отменить",fn:()=>{S.stars=snap.stars;S.theory=snap.theory;save();updateHUD();
+      if(S.screen==="practice")renderMap();else if(S.screen==="theory")renderTheory();else if(S.screen==="results")renderResults();
+      toast("Прогресс восстановлен");}});
+  });
+}
+
+/* ================= TASK ENGINE ================= */
+function openTask(id){S.task={id,round:0,mistakes:0,meta:taskById(id),pool:null};go("task");}
+function taskRounds(t){switch(t.type){
+  case"mcq":case"clock":case"tf":return t.rounds.length;
+  case"classify":return t.angles.length;
+  default:return 2;}}
+function renderTask(){
+  const t=S.task.meta,n=taskRounds(t);
+  mount(`<div class="tframe">
+      <button type="button" class="icobtn" id="taskBack" aria-label="Назад к заданиям">${ICO("back")}</button>
+      <span class="tt"><b>${esc(t.title)}</b><span data-r="rlabel">Часть 1 из ${n}</span></span>
+      <span class="rdots" data-r="rdots">${Array.from({length:n},(_,i)=>`<span class="rdot ${i===0?"cur":""}"></span>`).join("")}</span>
+    </div>
+    <div id="taskBody"></div>`);
+  $("#taskBack").onclick=()=>go("practice");
+  mountRound();
+}
+function syncRoundHUD(){
+  const t=S.task.meta,n=taskRounds(t),r=S.task.round;
+  const rl=document.querySelector('[data-r="rlabel"]');if(rl)rl.textContent=`Часть ${Math.min(r+1,n)} из ${n}`;
+  const rd=document.querySelector('[data-r="rdots"]');
+  if(rd)rd.innerHTML=Array.from({length:n},(_,i)=>`<span class="rdot ${i<r?"done":i===r?"cur":""}"></span>`).join("");
+}
+function api(){return{
+  mistake(){S.task.mistakes++;},
+  success(why){feedback(true,why);},
+  fail(why){S.task.mistakes++;feedback(false,why);}
+};}
+function feedback(ok,why){
+  const t=S.task.meta,n=taskRounds(t),last=S.task.round>=n-1;
+  hap(ok?"ok":"bad");ok?SFX.good():SFX.bad();
+  const fb=$("#fb");if(!fb)return;
+  fb.innerHTML=`<div class="fb ${ok?"ok":"bad"}">
+    <div class="fbt">${ICO(ok?"check":"bulb")}${ok?pick(["Верно!","Отлично!","Точно!","Молодец!"]):"Почти! Разберёмся:"}</div>
+    <p>${why}</p>
+    <button type="button" class="btn ${ok?"success":"amber"} wide" id="fbNext">${last?"Завершить задание":"Далее"}${ICO("arrow")}</button>
+  </div>`;
+  $("#fbNext").onclick=()=>{if(last)finishTask();else{S.task.round++;mountRound();}};
+  fb.scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"});
+}
+function mountRound(){
+  clearDynamic();syncRoundHUD();
+  const t=S.task.meta,body=$("#taskBody");
+  try{
+    if(t.type==="mcq")roundMCQ(body,t);
+    else if(t.type==="classify")roundClassify(body,t);
+    else if(t.type==="clock")roundClock(body,t);
+    else if(t.type==="tf")roundTF(body,t);
+    else if(t.type==="measure")roundMeasure(body,t);
+    else if(t.type==="build")roundBuild(body,t);
+    else if(t.type==="bisect")roundBisect(body,t);
+  }catch(err){console.error("task round",t.id,err);
+    body.innerHTML=`<div class="card"><h3>Не удалось показать задание</h3><p>Такое иногда бывает. Попробуй открыть его ещё раз — кнопка выхода сверху работает.</p><button type="button" class="btn primary wide" id="retryRound">${ICO("refresh")}Попробовать снова</button></div>`;
+    $("#retryRound").onclick=()=>mountRound();}
+}
+function hintRow(body,text){
+  const row=document.createElement("div");row.className="hintrow";
+  row.innerHTML=`<button type="button" class="btn sm ghost" id="hintBtn">${ICO("bulb")}Подсказка</button><div class="hintchip" id="hintChip" hidden>${text}</div>`;
+  body.appendChild(row);
+  $("#hintBtn").onclick=()=>{const c=$("#hintChip");c.hidden=!c.hidden;};
+}
+function optsHTML(opts,grid){return`<div class="opts ${grid?"grid2":""}" id="opts">${opts.map((o,i)=>
+  `<button type="button" class="opt" data-i="${i}"><span class="let">${"АБВГ"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div><div id="fb"></div>`;}
+function judgeOpts(container,correct,onDone){
+  const btns=Array.from(container.querySelectorAll(".opt"));let locked=false;
+  btns.forEach(b=>b.onclick=()=>{if(locked)return;locked=true;
+    const i=+b.dataset.i,ok=i===correct;
+    btns.forEach(x=>{x.disabled=true;const xi=+x.dataset.i;
+      if(xi===correct)x.classList.add("correct");
+      else if(xi===i)x.classList.add("wrong");
+      else x.classList.add("dim");});
+    onDone(ok,i);});
+}
+function roundMCQ(body,t){
+  const r=t.rounds[S.task.round];
+  body.innerHTML=`<div class="taskq">${esc(r.q)}</div><div class="stage">${staticAngleSVG(r.a,{})}</div>${optsHTML(r.opts,false)}`;
+  hintRow(body,r.hint);
+  judgeOpts($("#opts"),r.ok,ok=>ok?api().success(r.why):api().fail(r.why));
+}
+function roundClassify(body,t){
+  const a=t.angles[S.task.round];
+  const names=["Острый","Прямой","Тупой","Развернутый"];
+  const correct=a<90?0:a===90?1:a<180?2:3;
+  const rules=["меньше 90° — острый","ровно 90° — прямой","больше 90°, но меньше 180° — тупой","ровно 180°, стороны образуют прямую — развернутый"];
+  body.innerHTML=`<div class="taskq">Какой это угол?<small>Сравни его с прямым — можно наложить угольник.</small></div>
+    <div class="stage" data-r="cst">${staticAngleSVG(a,{})}</div>
+    <div class="btnrow" style="margin-top:10px;justify-content:center"><button type="button" class="btn sm amber" id="triToggle" aria-pressed="false">${ICO("sparkle")}Наложить угольник</button></div>
+    ${optsHTML(names,true)}`;
+  let tri=false;
+  $("#triToggle").onclick=()=>{tri=!tri;$("#triToggle").setAttribute("aria-pressed",String(tri));
+    const cst=body.querySelector('[data-r="cst"]');
+    cst.innerHTML=tri?staticAngleSVG(a,{}).replace("</svg>",triangleOverlay(185,252).replace('opacity="0"','opacity="1"')+"</svg>"):staticAngleSVG(a,{});};
+  hintRow(body,"Приложи угольник: если луч внутри его прямого угла — угол острый, если снаружи — тупой.");
+  judgeOpts($("#opts"),correct,ok=>{const why=`Это ${a}°: ${rules[correct]}.`;ok?api().success(why):api().fail(why);});
+}
+function roundClock(body,t){
+  const r=t.rounds[S.task.round];
+  body.innerHTML=`<div class="taskq">Какой угол образуют стрелки в ${r.label}?</div>
+    <div class="stage sm">${clockSVG(r.h,false)}</div>${optsHTML(r.opts,true)}`;
+  hintRow(body,"Один час на циферблате = 30°. Посчитай деления между стрелками.");
+  judgeOpts($("#opts"),r.ok,ok=>ok?api().success(r.why):api().fail(r.why));
+}
+function roundTF(body,t){
+  const r=t.rounds[S.task.round];
+  body.innerHTML=`<div class="card" style="text-align:center;margin-bottom:4px"><span class="kick k-red">Утверждение ${S.task.round+1}</span>
+    <p style="font-size:19px;font-weight:900;margin-top:10px">${esc(r.s)}</p></div>
+    <div class="tfdots" id="opts">
+      <button type="button" class="btn success opt-tf" data-i="1">${ICO("check")}Верю</button>
+      <button type="button" class="btn danger opt-tf" data-i="0">${ICO("x")}Не верю</button>
+    </div><div id="fb"></div>`;
+  let locked=false;
+  body.querySelectorAll(".opt-tf").forEach(b=>b.onclick=()=>{if(locked)return;locked=true;
+    const val=b.dataset.i==="1",ok=val===r.t;
+    body.querySelectorAll(".opt-tf").forEach(x=>{x.disabled=true;
+      const v=x.dataset.i==="1";
+      if(v===r.t)x.classList.add("right");
+      else if(x===b)x.classList.add("wrong");
+      else x.classList.add("dim");});
+    ok?api().success(r.why):api().fail(r.why);});
+}
+/* --- measure --- */
+function roundMeasure(body,t){
+  if(!S.task.pool)S.task.pool=[pick([30,40,50,65,75,80]),pick([100,110,120,135,150,160])];
+  const x=S.task.pool[S.task.round];
+  const opts=shuffle(Array.from(new Set([x,180-x,clamp(x+10,5,175),clamp(x-10,5,175)])).slice(0,4).map(v=>v+"°"));
+  const correct=opts.indexOf(x+"°");
+  body.innerHTML=`<div class="taskq">Измерь угол AOB.<small>Совмести транспортир, прочитай шкалу и выбери ответ.</small></div>
+    <div id="mw"></div>
+    <div class="locknote" id="locknote">${ICO("bulb")}Ответы откроются, когда транспортир встанет правильно.</div>
+    <div class="opts grid2 locked" id="opts">${opts.map((o,i)=>`<button type="button" class="opt" data-i="${i}"><span class="let">${"АБВГ"[i]}</span><span>${o}</span></button>`).join("")}</div>
+    <div id="fb"></div>`;
+  const lab=mountProtractorLab($("#mw"),{angle:x,
+    init:{x:pick([165,300]),y:ri(155,190),r:pick([-16,-12,12,16])},
+    onAlign(ok){const o=$("#opts"),ln=$("#locknote");if(o)o.classList.toggle("locked",!ok);if(ln)ln.hidden=ok;}});
+  hintRow(body,"Ноль синей шкалы лежит на луче OA — читай синие числа у луча OB.");
+  judgeOpts($("#opts"),correct,(ok,chosen)=>{lab.lock();
+    if(ok)api().success(`Верно! Луч OB пересёк отметку <b>${x}°</b> — считали от нуля на стороне первого луча.`);
+    else{const val=parseInt(opts[chosen]);
+      api().fail(val===180-x?`Ты прочитал соседнюю шкалу: там ${180-x}°. Начинай от 0° на стороне луча OA — верный ответ <b>${x}°</b>.`
+        :`Посмотри внимательнее на риски: луч проходит через <b>${x}°</b>.`);}});
+}
+/* --- build --- */
+function roundBuild(body,t){
+  if(!S.task.pool)S.task.pool=[pick([35,55,60,70,80]),pick([105,115,125,140,150])];
+  const target=S.task.pool[S.task.round];
+  body.innerHTML=`<div class="taskq">Построй угол ${target}°.<small>Веди луч OB по шкале транспортира. Числа спрятаны — читай шкалу сам!</small></div>
+    <div id="bw"></div><div id="fb"></div>`;
+  const w=$("#bw"),id=uid(),V={x:190,y:268},R=148;
+  w.innerHTML=`<div class="chiprow" style="margin-bottom:10px;justify-content:center">
+      <span class="chip mono purple">Цель: ${target}°</span><span class="chip mono" data-r="cur">Твой угол: ?</span></div>
+    <div class="stage"><svg viewBox="0 0 400 330" data-r="svg">${arrowDef(id)}
+      <g transform="translate(${V.x},${V.y})">${protractorInner(R)}</g>
+      <line x1="${V.x}" y1="${V.y}" x2="382" y2="${V.y}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+      <g data-r="guide" opacity="0" style="transition:opacity .3s">
+        <line x1="${V.x}" y1="${V.y}" x2="${pf(V.x,V.y,R,target)[0]}" y2="${pf(V.x,V.y,R,target)[1]}" stroke="#FFC531" stroke-width="4" stroke-dasharray="7 5"/>
+        <circle class="pulse" cx="${pf(V.x,V.y,R,target)[0]}" cy="${pf(V.x,V.y,R,target)[1]}" r="8" fill="none" stroke="#FF4B3E" stroke-width="3.5"/>
+      </g>
+      <line data-r="ray" x1="${V.x}" y1="${V.y}" stroke="#2B5CFF" stroke-width="3.5"/>
+      <circle cx="${V.x}" cy="${V.y}" r="5" fill="#000"/>
+      <text x="${V.x-16}" y="${V.y+40}" class="mlab">O</text><text x="374" y="${V.y+24}" class="mlab">A</text>
+      <text data-r="lB" class="mlab">B</text>
+      ${handleG("hB",0,0,"#1FC7D4")}
+    </svg></div>
+    <div class="stagecap">${ICO("move")}Тяни точку B по дуге. Точная подстройка — кнопками ±1°.</div>
+    <div class="ctl" style="justify-content:center">
+      <button type="button" class="stepbtn" data-r="m1">−1°</button>
+      <button type="button" class="btn success" data-r="go">${ICO("check")}Провести луч</button>
+      <button type="button" class="stepbtn" data-r="p1">+1°</button>
+    </div>
+    <div class="btnrow" style="margin-top:10px;justify-content:center"><button type="button" class="btn sm ghost" data-r="hint">${ICO("bulb")}Подсказка</button></div>`;
+  const q=r=>w.querySelector(`[data-r="${r}"]`);
+  const svg=q("svg");let a=12,locked=false,fails=0,wasSnap=false;
+  function draw(){
+    const[bx,by]=pf(V.x,V.y,170,a);
+    q("ray").setAttribute("x2",bx);q("ray").setAttribute("y2",by);
+    q("hB").setAttribute("transform",`translate(${bx},${by})`);
+    const[lx,ly]=pf(V.x,V.y,194,a);
+    q("lB").setAttribute("x",clamp(lx-6,10,382));q("lB").setAttribute("y",clamp(ly+6,18,322));
+  }
+  function magnet(d){let s=false;for(const c of[0,90,180])if(Math.abs(d-c)<2.5){d=c;s=true;break;}
+    if(s&&!wasSnap){SFX.snap();hap("snap");}wasSnap=s;return d;}
+  onDrag(q("hB"),e=>{if(locked)return;const{d}=degAt(svg,e,V.x,V.y);a=magnet(d);draw();});
+  q("m1").onclick=()=>{if(!locked){a=clamp(Math.round(a)-1,0,180);wasSnap=false;draw();}};
+  q("p1").onclick=()=>{if(!locked){a=clamp(Math.round(a)+1,0,180);wasSnap=false;draw();}};
+  q("hint").onclick=()=>{q("guide").setAttribute("opacity",1);};
+  q("go").onclick=()=>{if(locked)return;
+    const val=Math.round(a),diff=Math.abs(val-target);
+    q("cur").textContent=`Твой угол: ${val}°`;
+    if(diff<=3){locked=true;q("go").disabled=true;
+      q("ray").setAttribute("stroke","#2FCB70");q("hB").style.display="none";
+      q("cur").className="chip mono green pop";
+      confetti(26);
+      api().success(val===target?`Точно <b>${target}°</b>! Глаз-алмаз.`
+        :`Получилось <b>${val}°</b> при цели ${target}° — в допуске ±3°. Засчитано!`);
+    }else{fails++;api().mistake();hap("bad");SFX.bad();
+      const st=w.querySelector(".stage");st.classList.remove("shake");void st.offsetWidth;st.classList.add("shake");
+      q("cur").className="chip mono red pop";
+      if(fails>=2)q("guide").setAttribute("opacity",1);
+      toast(`Сейчас ${val}°, а нужно ${target}°. ${fails>=2?"Подсказка: ищи жёлтую пунктирную риску.":"Подправь луч и попробуй ещё."}`);}
+  };
+  draw();
+}
+/* --- bisect --- */
+function roundBisect(body,t){
+  if(!S.task.pool)S.task.pool=[pick([70,80,90,100]),pick([110,120,130,140])];
+  const A=S.task.pool[S.task.round],half=A/2;
+  body.innerHTML=`<div class="taskq">Проведи биссектрису угла AOB = ${A}°.<small>Поставь луч OC так, чтобы оба угла стали равными.</small></div>
+    <div id="vw"></div><div id="fb"></div>`;
+  const w=$("#vw"),id=uid(),O={x:190,y:258},R=150;
+  w.innerHTML=`<div class="chiprow" style="margin-bottom:10px;justify-content:center">
+      <span class="chip mono" data-r="ca">∠AOC = ?</span><span class="chip mono" data-r="cb">∠COB = ?</span>
+      <span class="chip green pop" data-r="eq" hidden>Поровну!</span></div>
+    <div class="stage"><svg viewBox="0 0 400 300" data-r="svg">${arrowDef(id)}
+      <path d="${sectorPath(O.x,O.y,40,0,A)}" fill="#2B5CFF" opacity=".12"/>
+      <line x1="${O.x}" y1="${O.y}" x2="${O.x+R}" y2="${O.y}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+      <line x1="${O.x}" y1="${O.y}" x2="${pf(O.x,O.y,R,A)[0]}" y2="${pf(O.x,O.y,R,A)[1]}" stroke="#000" stroke-width="3.5" marker-end="url(#${id})"/>
+      <line data-r="oc" x1="${O.x}" y1="${O.y}" stroke="#2FCB70" stroke-width="3.5" stroke-dasharray="8 5"/>
+      <circle cx="${O.x}" cy="${O.y}" r="5" fill="#000"/>
+      <text x="${O.x-16}" y="${O.y+24}" class="mlab">O</text>
+      <text x="${O.x+R+16}" y="${O.y+20}" class="mlab">A</text>
+      <text x="${clamp(pf(O.x,O.y,R+24,A)[0]-6,10,380)}" y="${clamp(pf(O.x,O.y,R+24,A)[1],18,292)}" class="mlab">B</text>
+      <text data-r="lC" class="mlab">C</text>
+      <g transform="translate(${O.x-26},${O.y-18})"><g data-r="rat" opacity="0"><g transform="scale(.9)"><use href="#i-rat" width="64" height="40"/></g></g></g>
+      ${handleG("hC",0,0,"#2FCB70")}
+    </svg></div>
+    <div class="stagecap">${ICO("move")}Тяни точку C. Когда числа сравняются — жми «Готово».</div>
+    <div class="ctl" style="justify-content:center">
+      <button type="button" class="stepbtn" data-r="m1">−1°</button>
+      <button type="button" class="btn success" data-r="go">${ICO("check")}Готово</button>
+      <button type="button" class="stepbtn" data-r="p1">+1°</button>
+    </div>`;
+  const q=r=>w.querySelector(`[data-r="${r}"]`);
+  const svg=q("svg");let c=Math.round(A*.25),locked=false,wasSnap=false;
+  function draw(){
+    const a=Math.round(c),b=Math.round(A-c);
+    const[cx2,cy2]=pf(O.x,O.y,R,c);
+    q("oc").setAttribute("x2",cx2);q("oc").setAttribute("y2",cy2);
+    q("hC").setAttribute("transform",`translate(${cx2},${cy2})`);
+    const[lx,ly]=pf(O.x,O.y,R+24,c);
+    q("lC").setAttribute("x",clamp(lx-6,10,380));q("lC").setAttribute("y",clamp(ly-4,18,292));
+    q("ca").textContent=`∠AOC = ${a}°`;q("cb").textContent=`∠COB = ${b}°`;
+    const eq=Math.abs(a-b)<=4;
+    q("ca").className="chip mono"+(eq?" green":"");q("cb").className="chip mono"+(eq?" green":"");
+    q("eq").hidden=!eq;
+  }
+  function magnet(d){let s=false;if(Math.abs(d-half)<2){d=half;s=true;}
+    if(s&&!wasSnap){SFX.snap();hap("snap");}wasSnap=s;return d;}
+  onDrag(q("hC"),e=>{if(locked)return;let{d}=degAt(svg,e,O.x,O.y);d=clamp(d,0,A);c=magnet(d);draw();});
+  q("m1").onclick=()=>{if(!locked){c=clamp(Math.round(c)-1,0,A);wasSnap=false;draw();}};
+  q("p1").onclick=()=>{if(!locked){c=clamp(Math.round(c)+1,0,A);wasSnap=false;draw();}};
+  q("go").onclick=()=>{if(locked)return;
+    const a=Math.round(c),b=Math.round(A-c);
+    if(Math.abs(a-b)<=4){locked=true;q("go").disabled=true;q("hC").style.display="none";
+      const rat=q("rat"),e=pf(O.x,O.y,92,c);
+      rat.style.setProperty("--rx",(e[0]-O.x)+"px");rat.style.setProperty("--ry",(e[1]-O.y)+"px");
+      rat.setAttribute("opacity","1");rat.classList.remove("ratrun");void rat.getBoundingClientRect();rat.classList.add("ratrun");
+      confetti(24);
+      api().success(`∠AOC = ${a}°, ∠COB = ${b}° — поровну! Луч OC — <b>биссектриса</b>.`);
+    }else{api().mistake();hap("bad");SFX.bad();
+      const st=w.querySelector(".stage");st.classList.remove("shake");void st.offsetWidth;st.classList.add("shake");
+      toast(`Пока не поровну: ${a}° и ${b}°. Подвигай луч OC.`);}
+  };
+  draw();
+}
+/* --- finish --- */
+function finishTask(){
+  clearDynamic();
+  const t=S.task.meta,m=S.task.mistakes;
+  const earned=m===0?3:m<=2?2:1;
+  S.stars[t.id]=Math.max(S.stars[t.id]||0,earned);save();updateHUD();
+  const cap=earned===3?"Идеально! Без единой ошибки.":earned===2?"Отлично! Ещё чуть-чуть до идеала.":"Задание пройдено! Повтори теорию и попробуй ещё раз — три звезды ждут.";
+  $("#taskBody").innerHTML=`<div class="card result">
+    <span class="kick k-amber">Задание выполнено</span>
+    <div class="bigstars">${starSVG(earned>=1)}${starSVG(earned>=2)}${starSVG(earned>=3)}</div>
+    <h2>${esc(t.title)}</h2>
+    <p>${cap}</p>
+    <div class="btnrow" style="margin-top:16px">
+      <button type="button" class="btn ghost grow" id="againBtn">${ICO("refresh")}Ещё раз</button>
+      <button type="button" class="btn primary grow" id="mapBtn">К заданиям${ICO("arrow")}</button>
+    </div>
+    ${allTasksDone()?`<button type="button" class="diploma-cta" id="resDiploma" style="margin:14px 0 0">${ICO("trophy")}<span><b>Все задания пройдены!</b><span>Забрать диплом</span></span></button>`:""}
+  </div>`;
+  syncRoundFinishDots();
+  for(let i=0;i<earned;i++)later(()=>SFX.pop(i),200+i*180);
+  later(()=>{SFX.win();hap("ok");confetti(earned===3?70:36);},450);
+  $("#againBtn").onclick=()=>openTask(t.id);
+  $("#mapBtn").onclick=()=>go("practice");
+  const rd=$("#resDiploma");if(rd)rd.onclick=()=>go("results");
+}
+function syncRoundFinishDots(){
+  const rd=document.querySelector('[data-r="rdots"]');
+  if(rd)rd.querySelectorAll(".rdot").forEach(d=>{d.classList.remove("cur");d.classList.add("done");});
+  const rl=document.querySelector('[data-r="rlabel"]');if(rl)rl.textContent="Готово!";
+}
+
+/* ================= RESULTS ================= */
+function renderResults(){
+  const tot=totalStars();
+  const name=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.first_name)||"Юный математик";
+  const date=new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+  const grade=tot>=19?"ОТЛИЧНО":tot>=14?"МОЛОДЕЦ":"СТАРАНИЕ";
+  mount(`<div class="cert">
+      <div class="stamp">${grade}<br>★ ${tot}/21</div>
+      <div class="trophy">${ICO("trophy")}</div>
+      <h2>ДИПЛОМ ЮНОГО ГЕОМЕТРА</h2>
+      <div class="cname">${esc(name)}</div>
+      <p>прошёл лабораторию «Угломер»:<br>углы, транспортир, построение и биссектриса</p>
+      <div class="cscore">★ ${tot} / 21 · теория ${theoryCount()}/7</div>
+      <div class="cdate">${date}</div>
+    </div>
+    <div class="btnrow" style="margin-top:16px">
+      <button type="button" class="btn ghost grow" id="resBack">${ICO("back")}К заданиям</button>
+      <button type="button" class="btn amber grow" id="resAgain">${ICO("refresh")}Пройти заново</button>
+    </div>
+    ${!inTG?`<button type="button" class="btn primary wide" id="resSend" style="margin-top:10px">${ICO("send")}Отправить результат</button>`:""}
+    <button type="button" class="btn ghost wide" id="resTheory" style="margin-top:10px">${ICO("book")}Вернуться к теории</button>`);
+  later(()=>{SFX.win();confetti(90);hap("ok");},350);
+  $("#resBack").onclick=()=>go("practice");
+  $("#resTheory").onclick=()=>go("theory");
+  $("#resAgain").onclick=()=>confirmModal("Пройти практику заново?","Звёзды практики обнулятся, отметки теории останутся. Отменить можно сразу после сброса.","Заново",()=>{
+    const snap={...S.stars};S.stars={};save();updateHUD();go("practice");
+    toast("Звёзды сброшены — вперёд за новыми!",{label:"Отменить",fn:()=>{S.stars=snap;save();updateHUD();
+      if(S.screen==="practice")renderMap();else if(S.screen==="results")renderResults();toast("Звёзды возвращены");}});
+  });
+  const sb=$("#resSend");if(sb)sb.onclick=sendResult;
+}
+function sendResult(){
+  const payload=JSON.stringify({type:"angle_lab_result",stars:totalStars(),max:21,theory:theoryCount(),date:new Date().toISOString()});
+  if(tg&&inTG&&tg.isVersionAtLeast&&tg.isVersionAtLeast("6.0")){
+    try{tg.sendData(payload);return;}catch(_){}
+  }
+  toast("Отправка результата работает внутри Telegram.");
+}
+
+/* ================= ROUTER ================= */
+function mount(html){clearDynamic();const m=$("#main");m.innerHTML=`<div class="screen">${html}</div>`;m.scrollTop=0;}
+function go(screen){
+  S.screen=screen;
+  if(screen==="theory")renderTheory();
+  else if(screen==="practice")renderMap();
+  else if(screen==="task")renderTask();
+  else if(screen==="results")renderResults();
+  updateHUD();syncTG();
+}
+function syncTG(){if(!tg)return;
+  tgSafe(()=>{if(!tg.BackButton)return;
+    if(S.screen==="task"||S.screen==="results")tg.BackButton.show();else tg.BackButton.hide();});
+  tgSafe(()=>{if(!tg.MainButton)return;
+    if(S.screen==="results"&&inTG){tg.MainButton.setText("ОТПРАВИТЬ РЕЗУЛЬТАТ ★ "+totalStars()+"/21");tg.MainButton.show();}
+    else tg.MainButton.hide();});
+}
+if(tg){tgSafe(()=>tg.BackButton&&tg.BackButton.onClick(()=>{if(S.screen==="task"||S.screen==="results")go("practice");}));
+  tgSafe(()=>tg.MainButton&&tg.MainButton.onClick(sendResult));}
+
+/* ================= HEADER BINDINGS ================= */
+$("#tabTheory").onclick=()=>{hap();go("theory");};
+$("#tabPractice").onclick=()=>{hap();go("practice");};
+$("#logoBtn").onclick=()=>{hap();go("theory");};
+$("#starChip").onclick=()=>{hap();go("practice");};
+$("#sndBtn").onclick=()=>{S.sound=!S.sound;SFX.ensure();SFX.setMuted(!S.sound);save();updateHUD();
+  hap();if(S.sound)SFX.snap();toast(S.sound?"Звук включён":"Звук выключен");};
+$("#main").addEventListener("scroll",()=>{if(!RM)$("#deco").style.transform=`translateY(${-$("#main").scrollTop*.05}px)`;},{passive:true});
+
+/* ================= INIT ================= */
+SFX.setMuted(!S.sound);
+const firstUnfinished=S.theory.findIndex(v=>!v);
+S.step=firstUnfinished===-1?0:firstUnfinished;
+go(theoryCount()<7?"theory":"practice");
+})();
+</script>
+</body>
+</html>
