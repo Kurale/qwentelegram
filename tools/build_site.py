@@ -161,6 +161,12 @@ GAME_TEMPLATE = """<details class="grade-sec" style="animation-delay:{delay}ms" 
   {note}
 </details>"""
 
+POLL_TEMPLATE = """<details class="grade-sec" style="animation-delay:{delay}ms" open>
+  <summary class="grade-sum"><span class="grade-head">🗳 ГОЛОСОВАНИЕ</span><span class="chev">▾</span></summary>
+  {cards}
+  {note}
+</details>"""
+
 CARD_TEMPLATE = (
     '<a class="card" href="{href}">'
     '<span class="ico">{icon}</span>'
@@ -176,7 +182,7 @@ CATEGORY_RE = re.compile(r"const\s+CATEGORY\s*=\s*'([^']+)'")
 
 # Иконка подбирается по ключевым словам в теме/имени файла
 ICONS = [
-    ("ягодн", "🫐"), ("масс", "⚖️"), ("врем", "⏰"), ("уравн", "🟰"), ("угл", "📐"),
+    ("голосов", "🗳"), ("ягодн", "🫐"), ("масс", "⚖️"), ("врем", "⏰"), ("уравн", "🟰"), ("угл", "📐"),
     ("дроб", "🍕"), ("делен", "➗"), ("умнож", "✖️"),
     ("слож", "➕"), ("вычит", "➖"), ("квадр", "📐"),
     ("процен", "💯"), ("геометр", "📏"), ("задач", "🧠"),
@@ -292,6 +298,11 @@ def main() -> int:
         grade_s = f"{grade} класс" if grade else "школьникам"
         if category == "game":
             descr = f"Математическая игра: {topic} — играй прямо в Telegram."
+        elif category == "poll":
+            descr = (
+                "Голосовалка для школьников: какая тема математики даётся сложнее всего? "
+                "Выбери класс и тему — поможешь сделать нужный тренажёр следующим."
+            )
         else:
             descr = (
                 f"Интерактивный тренажёр по математике: {topic} · {grade_s}. "
@@ -314,12 +325,26 @@ def main() -> int:
     if pages:
         by_grade: dict[int | str, list[dict]] = {}
         games: list[dict] = []
+        polls: list[dict] = []
         for p in pages:
-            if p["category"] == "game":
+            if p["category"] == "poll":
+                polls.append(p)
+            elif p["category"] == "game":
                 games.append(p)
             else:
                 by_grade.setdefault(p["grade"] if p["grade"] else "?", []).append(p)
         sections = []
+        if polls:
+            cards = "\n    ".join(
+                CARD_TEMPLATE.format(
+                    href=html.escape(p["filename"]),
+                    icon=p["icon"],
+                    title=html.escape(p["title"]),
+                    topic=html.escape(p["topic"]),
+                )
+                for p in sorted(polls, key=lambda p: p["topic"].lower())
+            )
+            sections.append(POLL_TEMPLATE.format(cards=cards, delay=0, note=""))
         for i, (grade, items) in enumerate(
             sorted(by_grade.items(), key=lambda kv: (isinstance(kv[0], str), kv[0]))
         ):
@@ -334,7 +359,7 @@ def main() -> int:
             )
             sections.append(
                 GRADE_TEMPLATE.format(
-                    grade=grade, cards=cards, delay=i * 60,
+                    grade=grade, cards=cards, delay=(i + 1) * 60,
                     note=(
                         f'<div class="grade-note">{GRADE_NOTES[grade]}</div>'
                         if isinstance(grade, int) and grade in GRADE_NOTES else ""

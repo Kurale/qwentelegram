@@ -5,11 +5,12 @@
   python tools/bot_admin.py check              — проверить токен (getMe)
   python tools/bot_admin.py setmenu URL [текст] — кнопка меню «Открыть» (WebApp)
   python tools/bot_admin.py send CHAT_ID URL [текст] — сообщение с WebApp-кнопкой
-  python tools/bot_admin.py post CHAT [текст|--file F] — пост в канал (HTML)
+  python tools/bot_admin.py post CHAT [текст|--file F] [--photo IMG] — пост в канал (HTML, фото опционально)
   python tools/bot_admin.py edit CHAT MSG_ID [текст|--file F] — правка поста
   python tools/bot_admin.py pin CHAT MSG_ID    — закрепить сообщение
-  python tools/bot_admin.py collect [--wait N] — забрать результаты квизов
+  python tools/bot_admin.py collect [--wait N] — забрать результаты квизов и голоса
   python tools/bot_admin.py results [--last N] — показать результаты
+  python tools/bot_admin.py votes [--top N]    — показать голоса за сложные темы
   python tools/bot_admin.py updates            — последние апдейты (найти chat_id)
 
 Посты/правки понимают --no-preview (без карточки ссылок) и --preview-url URL
@@ -35,6 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TOKEN_FILE = ROOT / "config" / "bot_token.txt"
 RESULTS_DIR = ROOT / "results"
 RESULTS_FILE = RESULTS_DIR / "results.jsonl"
+VOTES_FILE = RESULTS_DIR / "votes.jsonl"
 OFFSET_FILE = RESULTS_DIR / "offset.txt"
 API = "https://api.telegram.org"
 
@@ -50,14 +52,9 @@ def get_token(cli_token: str | None) -> str | None:
     return None
 
 
-def call(token: str, method: str, payload: dict | None = None) -> dict:
-    url = f"{API}/bot{token}/{method}"
-    data = json.dumps(payload or {}).encode("utf-8")
-    req = urllib.request.Request(
-        url, data=data, headers={"Content-Type": "application/json"}
-    )
+def _do(req: urllib.request.Request, method: str) -> dict:
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=120) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
@@ -71,6 +68,40 @@ def call(token: str, method: str, payload: dict | None = None) -> dict:
     except urllib.error.URLError as e:
         print(f"[!] Сеть недоступна: {e.reason}")
         sys.exit(1)
+
+
+def call(token: str, method: str, payload: dict | None = None) -> dict:
+    url = f"{API}/bot{token}/{method}"
+    data = json.dumps(payload or {}).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=data, headers={"Content-Type": "application/json"}
+    )
+    return _do(req, method)
+
+
+def call_multipart(token: str, method: str, fields: dict, file_field: str, file_path: Path) -> dict:
+    """multipart/form-data — для загрузки локальных файлов (sendPhoto и т.п.).
+
+    Значения полей — строки (сложные структуры передавай json.dumps-ом)."""
+    url = f"{API}/bot{token}/{method}"
+    boundary = "----QWenForm" + os.urandom(12).hex()
+    body = bytearray()
+    for key, value in fields.items():
+        body += (
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n"
+        ).encode("utf-8")
+    body += (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"{file_field}\"; "
+        f"filename=\"{file_path.name}\"\r\nContent-Type: image/png\r\n\r\n"
+    ).encode("utf-8")
+    body += file_path.read_bytes()
+    body += b"\r\n"
+    body += f"--{boundary}--\r\n".encode("utf-8")
+    req = urllib.request.Request(
+        url, data=bytes(body),
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    return _do(req, method)
 
 
 def require_token(cli_token: str | None) -> str:
@@ -152,12 +183,23 @@ def cmd_post(args) -> None:
         text = Path(args.file).read_text(encoding="utf-8")
     else:
         text = args.text
+    lpo = preview_options(args)
+    if args.photo:
+        photo = Path(args.photo)
+        if not photo.exists():
+            print(f"[!] Фото не найдено: {photo}")
+            sys.exit(1)
+        fields = {"chat_id": str(args.chat_id), "caption": text, "parse_mode": "HTML"}
+        if lpo:
+            fields["link_preview_options"] = json.dumps(lpo)
+        result = call_multipart(token, "sendPhoto", fields, "photo", photo).get("result", {})
+        print(f"[ok] Пост с фото опубликован в {args.chat_id} (message_id {result.get('message_id')})")
+        return
     payload = {
         "chat_id": args.chat_id,
         "text": text,
         "parse_mode": "HTML",
     }
-    lpo = preview_options(args)
     if lpo:
         payload["link_preview_options"] = lpo
     result = call(token, "sendMessage", payload).get("result", {})
@@ -178,12 +220,12 @@ def _save_offset(offset: int) -> None:
 
 
 def cmd_collect(args) -> None:
-    """Забирает результаты квизов (web_app_data) из апдейтов бота в results.jsonl."""
+    """Забирает web_app_data из апдейтов бота: голоса -> votes.jsonl, остальное -> results.jsonl."""
     token = require_token(args.token)
     RESULTS_DIR.mkdir(exist_ok=True)
     offset = _load_offset()
 
-    total = got = skipped = 0
+    total = got = votes = skipped = 0
     while True:
         payload = {"offset": offset, "limit": 100, "timeout": args.wait}
         updates = call(token, "getUpdates", payload).get("result", [])
@@ -204,20 +246,34 @@ def cmd_collect(args) -> None:
                 "username": msg.get("from", {}).get("username"),
             }
             try:
-                row.update(json.loads(wad.get("data", "")))
+                data = json.loads(wad.get("data", ""))
             except (ValueError, TypeError):
-                row["raw"] = wad.get("data", "")
-            with RESULTS_FILE.open("a", encoding="utf-8") as f:
+                data = None
+            if isinstance(data, dict) and data.get("type") == "vote":
+                row.update(data)
+                target, votes = VOTES_FILE, votes + 1
+            else:
+                if isinstance(data, dict):
+                    row.update(data)
+                else:
+                    row["raw"] = wad.get("data", "")
+                target, got = RESULTS_FILE, got + 1
+            with target.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
-            got += 1
         if len(updates) < 100:
             break
 
     _save_offset(offset)
-    print(f"[ok] Забрано апдейтов: {total}, из них результатов квиза: {got}"
-          + (f", прочих сообщений пропущено: {skipped}" if skipped else ""))
+    parts = [f"[ok] Забрано апдейтов: {total}"]
     if got:
-        print(f"     Сохранено: {RESULTS_FILE}")
+        parts.append(f"результатов квиза: {got} -> {RESULTS_FILE}")
+    if votes:
+        parts.append(f"голосов: {votes} -> {VOTES_FILE}")
+    if skipped:
+        parts.append(f"прочих сообщений пропущено: {skipped}")
+    print(", ".join(parts) if len(parts) > 1 else parts[0])
+    if not total:
+        print("[ ] Новых сообщений нет.")
 
 
 def cmd_results(args) -> None:
@@ -247,6 +303,34 @@ def cmd_results(args) -> None:
         return
     best = max((r.get("score", 0) for r in rows), default=0)
     print(f"[ok] Всего записей: {len(rows)}, лучший счёт: {best}")
+
+
+def cmd_votes(args) -> None:
+    """Показать голоса за сложные темы из results/votes.jsonl (топ по числу голосов)."""
+    if not VOTES_FILE.exists():
+        print("[ ] Голосов пока нет. Запусти: python tools/bot_admin.py collect")
+        return
+    rows = [json.loads(l) for l in VOTES_FILE.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if not rows:
+        print("[ ] Файл пуст.")
+        return
+    counts: dict[tuple[str, str, str], int] = {}
+    custom_topics: set[str] = set()
+    voters: set = set()
+    for r in rows:
+        key = (str(r.get("grade", "?")), str(r.get("section", "?")), str(r.get("topic", "?")))
+        counts[key] = counts.get(key, 0) + 1
+        if r.get("custom"):
+            custom_topics.add(str(r.get("topic", "?")))
+        if r.get("user_id") is not None:
+            voters.add(r["user_id"])
+    ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    if args.top:
+        ordered = ordered[: args.top]
+    for (grade, section, topic), n in ordered:
+        mark = " ✏️" if topic in custom_topics else ""
+        print(f"  {grade} кл · {section} · {topic}{mark} — {n} гол.")
+    print(f"[ok] Всего голосов: {len(rows)}, проголосовало человек: {len(voters)}, свои темы: {len(custom_topics)}")
 
 
 def cmd_edit(args) -> None:
@@ -324,6 +408,7 @@ def main() -> int:
     pp.add_argument("chat_id", help="@юзернейм канала или id")
     pp.add_argument("text", nargs="?", default="", help="HTML-текст поста")
     pp.add_argument("--file", help="взять текст из файла (UTF-8)")
+    pp.add_argument("--photo", help="прикрепить фото (PNG/JPG из локального файла) — пост уйдёт через sendPhoto, текст станет подписью")
     pp.add_argument("--preview-url", help="показать карточку превью с этого URL (можно без ссылок в тексте)")
     pp.add_argument("--no-preview", action="store_true", help="отключить превью ссылок")
     pp.set_defaults(func=cmd_post)
@@ -335,6 +420,10 @@ def main() -> int:
     pr = sub.add_parser("results", help="показать сохранённые результаты квизов")
     pr.add_argument("--last", type=int, help="показать только последние N")
     pr.set_defaults(func=cmd_results)
+
+    pv = sub.add_parser("votes", help="показать голоса за сложные темы (results/votes.jsonl)")
+    pv.add_argument("--top", type=int, help="только первые N строк рейтинга")
+    pv.set_defaults(func=cmd_votes)
 
     pe = sub.add_parser("edit", help="отредактировать пост (канал/чат)")
     pe.add_argument("chat_id", help="@юзернейм канала или id")
