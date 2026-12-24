@@ -229,7 +229,17 @@ def cmd_results(args) -> None:
     if args.last:
         rows = rows[-args.last:]
     for r in rows:
-        who = r.get("username") or r.get("name") or r.get("user_id")
+        student = r.get("student")
+        if student:
+            # имя из квиза + Telegram-профиль отправителя в скобках (для сопоставления)
+            extra = []
+            if r.get("name") and r["name"] != student:
+                extra.append(str(r["name"]))
+            if r.get("username"):
+                extra.append("@" + str(r["username"]))
+            who = student + ((" (" + ", ".join(extra) + ")") if extra else "")
+        else:
+            who = r.get("username") or r.get("name") or r.get("user_id")
         print(f"  {who}: {r.get('score', '?')}/{r.get('maxScore', '?')}"
               f" — {r.get('topic', '?')} ({r.get('grade', '?')} кл.)")
     if not rows:

@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F8F0DE">
+<title>Доли и дроби — математический квиз</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --cream:#F8F0DE; --pale:#C8DAB0; --sage:#A8C6A6; --turq:#95E2D1; --warm:#EAE9DC;
+    --coral:#E55B5E; --rasp:#9C335A; --gold:#EECA72; --orange:#E0936B; --sky:#5AA3CD; --mint:#76CBA2;
+    --ink:#4C392E; --gray:#5B575F; --ngray:#A4AAA1; --paper:#FFFDF7;
+    --ok:#4ADE80; --bad:#F87171;
+    --sh-card:7px 7px 0 rgba(76,57,46,.22);
+    --sh-btn:4px 4px 0 #4C392E;
+    --sh-btn-press:1px 1px 0 #4C392E;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,'Helvetica Neue',Arial,sans-serif;
+    background:#A8C6A6;
+    background-image:radial-gradient(rgba(76,57,46,.18) 1.6px, transparent 1.7px);
+    background-size:26px 26px;
+    display:grid;place-items:center;
+    height:100vh;height:100dvh;
+    overflow:hidden;
+    user-select:none;-webkit-user-select:none;
+    color:#201d1a;
+  }
+  #app{
+    position:relative;width:100%;max-width:480px;
+    height:100vh;height:100dvh;
+    background:var(--cream);
+    background-image:radial-gradient(rgba(168,198,166,.5) 1.5px, transparent 1.6px);
+    background-size:22px 22px;
+    overflow:hidden;
+  }
+  @media (min-width:520px){
+    #app{border-left:3px solid #000;border-right:3px solid #000;box-shadow:14px 14px 0 rgba(76,57,46,.28)}
+  }
+
+  /* ---------- фоновый декор ---------- */
+  .deco{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5}
+  .deco svg{position:absolute}
+  .deco .d1{top:-34px;left:-38px;animation:floaty 9s ease-in-out infinite alternate}
+  .deco .d2{bottom:-30px;right:-26px;animation:floaty 11s ease-in-out infinite alternate-reverse}
+  .deco .d3{top:190px;right:16px;animation:floaty 7s ease-in-out infinite alternate}
+  @keyframes floaty{from{transform:translateY(-7px) rotate(-2deg)}to{transform:translateY(8px) rotate(3deg)}}
+
+  /* ---------- экраны ---------- */
+  .screen{position:absolute;inset:0;z-index:1;display:none;flex-direction:column}
+  .screen.active{display:flex}
+  .scroll{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--coral) var(--warm)}
+  .scroll::-webkit-scrollbar{width:10px}
+  .scroll::-webkit-scrollbar-track{background:var(--warm);border-left:2px solid #000}
+  .scroll::-webkit-scrollbar-thumb{background:var(--coral);border:2px solid #000;border-radius:8px}
+  .scroll::-webkit-scrollbar-thumb:hover{background:var(--rasp)}
+
+  /* ---------- базовые элементы ---------- */
+  button{font-family:inherit;color:#201d1a;cursor:pointer;touch-action:manipulation;border:3px solid #000;background:var(--paper)}
+  button:focus-visible{outline:3px dashed var(--rasp);outline-offset:3px}
+  .chip{display:inline-flex;align-items:center;gap:5px;border:2.5px solid #000;border-radius:9px;padding:4px 10px;font-size:10.5px;font-weight:900;letter-spacing:.8px;background:var(--gold)}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    border-radius:14px;font-weight:900;box-shadow:var(--sh-btn);
+    transition:transform .08s ease,box-shadow .08s ease,background .15s ease;
+  }
+  .btn:active{transform:translate(3px,3px);box-shadow:var(--sh-btn-press)}
+  @media (hover:hover){.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #4C392E}}
+  .btn:active{transform:translate(3px,3px)!important;box-shadow:var(--sh-btn-press)!important}
+
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:900;font-size:.92em;margin:0 3px;transform:translateY(-1px)}
+  .frac>span{padding:1px 5px}
+  .frac>span+span{border-top:2.5px solid currentColor}
+
+  /* ---------- кнопка звука ---------- */
+  #sndBtn{
+    position:absolute;top:10px;right:12px;z-index:30;
+    width:46px;height:46px;border-radius:12px;font-size:20px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:3px 3px 0 #4C392E;transition:transform .08s,box-shadow .08s;
+  }
+  #sndBtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #4C392E}
+
+  /* ---------- СТАРТ ---------- */
+  #screen-start{align-items:center;text-align:center;gap:13px;padding:62px 18px 24px}
+  .grade-chip{font-size:11px;padding:6px 14px;background:var(--turq);box-shadow:3px 3px 0 rgba(76,57,46,.25);animation:rise .5s both}
+  .hero-wrap{position:relative;width:min(310px,86%);animation:rise .55s .08s both}
+  .hero-wrap svg{display:block;width:100%;height:auto}
+  .fchip{
+    position:absolute;border:3px solid #000;border-radius:11px;background:var(--paper);
+    box-shadow:3px 3px 0 rgba(76,57,46,.3);padding:5px 8px;font-size:14px;
+    animation:chipfloat 5.5s ease-in-out infinite alternate;
+  }
+  .fchip.f1{top:4%;left:-5%;background:var(--turq)}
+  .fchip.f2{top:12%;right:-6%;background:var(--gold);animation-delay:.9s}
+  .fchip.f3{bottom:6%;left:-2%;background:var(--mint);animation-delay:1.7s}
+  @keyframes chipfloat{from{transform:translateY(-6px) rotate(-3deg)}to{transform:translateY(7px) rotate(3deg)}}
+  h1.title{font-size:clamp(30px,9vw,38px);font-weight:900;letter-spacing:.5px;line-height:1.05;animation:rise .55s .14s both}
+  h1.title .acc{color:var(--coral)}
+  .subtitle{font-size:14.5px;font-weight:700;color:var(--gray);animation:rise .55s .2s both}
+  .challenge{
+    background:var(--paper);border:3px solid #000;border-radius:16px;box-shadow:var(--sh-card);
+    padding:12px 14px;font-size:14.5px;font-weight:700;line-height:1.45;width:100%;animation:rise .55s .26s both;
+  }
+  .challenge .row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:12px;font-weight:900;color:var(--ink)}
+  .route{width:96%;animation:rise .55s .32s both}
+  .route svg{display:block;width:100%;height:auto}
+  #startBtn{
+    width:100%;padding:18px 10px;font-size:20px;letter-spacing:.5px;border-radius:16px;
+    background:var(--gold);box-shadow:6px 6px 0 #4C392E;animation:rise .55s .38s both, pulse 1.6s 1s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ---------- ИГРА ---------- */
+  .hdr{display:flex;align-items:center;gap:8px;padding:12px 66px 8px 14px;min-height:58px}
+  .hdr-topic{font-size:10px;background:var(--paper);box-shadow:3px 3px 0 rgba(76,57,46,.22);white-space:nowrap}
+  .hdr-spacer{flex:1}
+  #comboBadge{
+    display:none;font-size:10.5px;font-weight:900;letter-spacing:.5px;white-space:nowrap;
+    border:2.5px solid #000;border-radius:9px;padding:5px 9px;background:var(--orange);color:#201d1a;
+    box-shadow:3px 3px 0 rgba(76,57,46,.3);animation:comboPulse .8s ease-in-out infinite;
+  }
+  #comboBadge.show{display:inline-flex}
+  @keyframes comboPulse{0%,100%{transform:scale(1) rotate(-1deg)}50%{transform:scale(1.09) rotate(1.5deg)}}
+  .score-wrap{position:relative}
+  #scoreChip{font-size:13px;font-weight:900;border:3px solid #000;border-radius:11px;padding:6px 11px;background:var(--gold);box-shadow:3px 3px 0 rgba(76,57,46,.3);white-space:nowrap}
+  .score-pop{
+    position:absolute;left:50%;top:-6px;transform:translateX(-50%);
+    font-size:15px;font-weight:900;color:#1a7f42;pointer-events:none;
+    animation:scorePop .9s ease-out forwards;text-shadow:1px 1px 0 #FFFDF7;
+  }
+  @keyframes scorePop{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-30px)}}
+  .progress{display:flex;gap:4px;padding:2px 14px 8px}
+  .seg{flex:1;height:12px;border:2.5px solid #000;border-radius:6px;background:var(--paper);transition:background .25s}
+  .seg.ok{background:var(--mint)}
+  .seg.bad{background:var(--coral)}
+  .seg.cur{background:var(--gold);animation:segPulse 1.1s ease-in-out infinite}
+  @keyframes segPulse{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.35)}}
+
+  .game-main{flex:1;padding:4px 0 20px}
+  .qcard{
+    margin:6px 14px 12px;background:var(--paper);border:3px solid #000;border-radius:18px;
+    box-shadow:var(--sh-card);padding:14px 15px 15px;
+  }
+  .qcard.slide-in{animation:slideIn .38s cubic-bezier(.2,.85,.3,1) both}
+  @keyframes slideIn{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:translateX(0)}}
+  .qmeta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .qblock{font-size:9.5px;letter-spacing:.7px;padding:5px 9px}
+  .qcount{font-size:11.5px;font-weight:900;color:var(--gray);white-space:nowrap}
+  .qtext{font-size:19px;font-weight:800;line-height:1.38;margin:11px 0 10px}
+  .qtext b{color:var(--rasp)}
+  .qpanel{background:#F1EAD8;border:2.5px solid #000;border-radius:14px;padding:7px 8px}
+  .qsvg{display:block;width:100%;height:auto;max-height:clamp(120px,24dvh,178px)}
+
+  .answ{display:grid;gap:10px;margin:0 14px}
+  .answ.grid{grid-template-columns:1fr 1fr}
+  .answ.list{grid-template-columns:1fr}
+  .answ button{
+    min-height:56px;padding:11px 12px;border-radius:14px;font-weight:800;line-height:1.28;
+    box-shadow:var(--sh-btn);display:flex;align-items:center;
+    transition:transform .08s,box-shadow .08s,background .15s,opacity .2s;
+  }
+  .answ.grid button{justify-content:center;text-align:center;font-size:18px}
+  .answ.list button{justify-content:flex-start;text-align:left;font-size:15.5px}
+  @media (hover:hover){.answ button:not(:disabled):hover{background:#FDF1C7;transform:translate(-1px,-1px);box-shadow:5px 5px 0 #4C392E}}
+  .answ button:not(:disabled):active{transform:translate(3px,3px);box-shadow:var(--sh-btn-press)}
+  .answ button:disabled{cursor:default}
+  .answ button.is-correct{background:var(--ok)!important;opacity:1!important}
+  .answ button.is-wrong{background:var(--bad)!important;animation:shake .45s}
+  .answ button.is-dim{opacity:.45}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+
+  /* ---------- шторка разбора ---------- */
+  #scrim{position:absolute;inset:0;z-index:35;background:rgba(76,57,46,.4);opacity:0;pointer-events:none;transition:opacity .25s}
+  #scrim.show{opacity:1;pointer-events:auto}
+  #sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:40;
+    background:var(--paper);border-top:3px solid #000;border-radius:22px 22px 0 0;
+    box-shadow:0 -8px 0 rgba(76,57,46,.14);
+    padding:10px 16px calc(15px + env(safe-area-inset-bottom));
+    transform:translateY(112%);transition:transform .34s cubic-bezier(.22,.9,.3,1);
+    display:flex;flex-direction:column;gap:8px;max-height:74%;
+  }
+  #sheet.open{transform:translateY(0)}
+  .handle{width:54px;height:6px;border-radius:3px;background:var(--ngray);margin:0 auto 2px;flex:none}
+  .sheet-head{display:flex;align-items:center;gap:8px;flex:none}
+  .sheet-head .chip{background:var(--turq);font-size:10px}
+  #verdict{font-size:20px;font-weight:900;line-height:1.2;flex:none}
+  #verdict.good{color:#1a7f42}
+  #verdict.bad{color:var(--rasp)}
+  #correctLine{font-size:14.5px;font-weight:700;color:var(--gray);flex:none}
+  #correctLine b{color:#201d1a}
+  #explain{font-size:15.5px;line-height:1.45;color:#3f3a35;font-weight:600;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--coral) var(--warm)}
+  #explain::-webkit-scrollbar{width:8px}
+  #explain::-webkit-scrollbar-track{background:var(--warm)}
+  #explain::-webkit-scrollbar-thumb{background:var(--coral);border:2px solid #000;border-radius:6px}
+  #nextBtn{flex:none;height:54px;font-size:17px;background:var(--gold);letter-spacing:.4px}
+
+  /* ---------- ФИНАЛ ---------- */
+  #screen-final{align-items:center;text-align:center;gap:11px;padding:62px 18px 26px}
+  .medal{width:186px;animation:rise .5s both}
+  .medal svg{display:block;width:100%;height:auto}
+  .stars{display:flex;gap:8px;animation:rise .5s .1s both}
+  .stars svg{width:36px;height:36px}
+  .stars .st{animation:starPop .45s both}
+  .stars .st:nth-child(1){animation-delay:.25s}
+  .stars .st:nth-child(2){animation-delay:.42s}
+  .stars .st:nth-child(3){animation-delay:.59s}
+  @keyframes starPop{from{opacity:0;transform:scale(.2) rotate(-30deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+  #finTitle{font-size:26px;font-weight:900;line-height:1.15;animation:rise .5s .18s both}
+  #finFlavor{font-size:14px;font-weight:700;color:var(--gray);line-height:1.4;animation:rise .5s .24s both}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;width:100%;animation:rise .5s .3s both}
+  .stat{background:var(--paper);border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 rgba(76,57,46,.25);padding:10px 4px 9px}
+  .stat .lb{font-size:9px;font-weight:900;letter-spacing:1px;color:var(--gray)}
+  .stat .vl{font-size:21px;font-weight:900;margin-top:3px}
+  .stat .sb{font-size:10.5px;font-weight:700;color:var(--gray)}
+  .stat.s1{background:var(--gold)}
+  .stat.s2{background:var(--turq)}
+  .stat.s3{background:var(--orange)}
+  .fin-btns{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:3px;animation:rise .5s .38s both}
+  .fin-btns .btn{height:54px;font-size:16px;letter-spacing:.3px}
+  #replayBtn{background:var(--gold)}
+  #sendBtn{background:var(--mint)}
+  #shareBtn{background:var(--sky)}
+  #nameInput{
+    width:100%;height:54px;padding:0 16px;border:3px solid #000;border-radius:14px;
+    background:var(--paper);font-family:inherit;font-size:16px;font-weight:800;color:#201d1a;
+    box-shadow:var(--sh-btn);outline:none;user-select:text;-webkit-user-select:text;
+    transition:background .15s;
+  }
+  #nameInput:focus{background:#FFF6D9}
+  #nameInput::placeholder{color:var(--ngray);font-weight:700}
+  #nameInput.shake{animation:shake .45s}
+  .fin-note{font-size:11.5px;font-weight:600;color:var(--gray);animation:rise .5s .46s both}
+
+  /* ---------- служебное ---------- */
+  #confetti{position:absolute;inset:0;z-index:50;pointer-events:none}
+  #toast{
+    position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;
+    transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:var(--ink);color:var(--paper);border:3px solid #000;border-radius:12px;
+    padding:10px 16px;font-size:13.5px;font-weight:700;max-width:86%;text-align:center;
+    transition:transform .25s,opacity .25s;box-shadow:4px 4px 0 rgba(0,0,0,.25);
+  }
+  #toast.show{transform:translate(-50%,0);opacity:1}
+
+  @media (max-width:400px){.hdr-topic .tp{display:none}}
+  @media (max-width:340px){.qtext{font-size:18px}.answ.list button{font-size:14.5px}}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="deco" aria-hidden="true">
+    <svg class="d1" width="150" height="150" viewBox="0 0 150 150"><path d="M 75 75 L 75 5 A 70 70 0 0 1 145 75 Z" fill="#C8DAB0" stroke="#000" stroke-width="3" stroke-linejoin="round"/><circle cx="75" cy="75" r="5" fill="#4C392E"/></svg>
+    <svg class="d2" width="130" height="130" viewBox="0 0 130 130"><path d="M 65 65 L 130 65 A 65 65 0 0 1 65 130 Z" fill="#95E2D1" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg>
+    <svg class="d3" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="#EECA72" stroke="#000" stroke-width="3"/></svg>
+  </div>
+
+  <button id="sndBtn" type="button" aria-label="Выключить звук" aria-pressed="true">🔊</button>
+
+  <!-- ЭКРАН 1: СТАРТ -->
+  <section id="screen-start" class="screen scroll active">
+    <span class="chip grade-chip">📐 4–5 КЛАСС · МАТЕМАТИКА</span>
+    <div class="hero-wrap">
+      <div id="heroArt"></div>
+      <span class="fchip f1"><span class="frac"><span>1</span><span>2</span></span></span>
+      <span class="fchip f2"><span class="frac"><span>1</span><span>4</span></span></span>
+      <span class="fchip f3"><span class="frac"><span>3</span><span>8</span></span></span>
+    </div>
+    <h1 class="title">ДОЛИ И <span class="acc">ДРОБИ</span></h1>
+    <p class="subtitle">Научись видеть целое в кусочках! 🍕</p>
+    <div class="challenge">
+      Реши 10 задач о равных частях, числителе и знаменателе — и забери звание <b>Повелителя дробей!</b>
+      <div class="row"><span>🍕 10 задач</span><span>🔥 комбо ×3</span><span>🏆 титул в финале</span></div>
+    </div>
+    <div class="route" id="routeArt"></div>
+    <button id="startBtn" type="button" class="btn">ПОЕХАЛИ! 🚀</button>
+  </section>
+
+  <!-- ЭКРАН 2: ИГРА -->
+  <section id="screen-game" class="screen">
+    <div class="hdr">
+      <span class="chip hdr-topic">🍕 <span class="tp">ДОЛИ И ДРОБИ</span></span>
+      <div class="hdr-spacer"></div>
+      <span id="comboBadge">ОГОНЬ! ×2 🔥</span>
+      <div class="score-wrap" id="scoreWrap"><span id="scoreChip">⭐ 0</span></div>
+    </div>
+    <div class="progress" id="progress"></div>
+    <div class="game-main scroll" id="gameMain">
+      <div class="qcard" id="qcard"></div>
+      <div class="answ" id="answ"></div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 3: ФИНАЛ -->
+  <section id="screen-final" class="screen scroll">
+    <div class="medal" id="medalArt"></div>
+    <div class="stars" id="starsRow"></div>
+    <h2 id="finTitle">Повелитель дробей 👑</h2>
+    <p id="finFlavor"></p>
+    <div class="stats">
+      <div class="stat s1"><div class="lb">ОЧКИ</div><div class="vl" id="stScore">0</div><div class="sb" id="stScoreMax">/ 270</div></div>
+      <div class="stat s2"><div class="lb">ТОЧНОСТЬ</div><div class="vl" id="stAcc">0%</div><div class="sb" id="stCorrect">0 из 10</div></div>
+      <div class="stat s3"><div class="lb">КОМБО</div><div class="vl" id="stCombo">×0</div><div class="sb">макс. серия</div></div>
+    </div>
+    <div class="fin-btns">
+      <button id="replayBtn" type="button" class="btn">ИГРАТЬ ЕЩЁ РАЗ 🔄</button>
+      <input id="nameInput" type="text" maxlength="40" placeholder="Твоё имя — для учителя ✏️" autocomplete="name" enterkeyhint="done">
+      <button id="sendBtn" type="button" class="btn">ОТПРАВИТЬ РЕЗУЛЬТАТ 📩</button>
+      <button id="shareBtn" type="button" class="btn">ПОДЕЛИТЬСЯ 📤</button>
+    </div>
+    <p class="fin-note">Заполни имя — и учитель увидит твой результат. «Поделиться» — отправить квиз другу.</p>
+  </section>
+
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-label="Разбор полётов">
+    <div class="handle"></div>
+    <div class="sheet-head"><span class="chip">🧭 РАЗБОР ПОЛЁТОВ</span></div>
+    <div id="verdict"></div>
+    <div id="correctLine"></div>
+    <p id="explain" class="scroll"></p>
+    <button id="nextBtn" type="button" class="btn">ДАЛЬШЕ ➔</button>
+  </div>
+
+  <canvas id="confetti"></canvas>
+  <div id="toast" role="status"></div>
+</div>
+
+<script>
+'use strict';
+/* ================= КОНСТАНТЫ ================= */
+const TOPIC = 'Доли и дроби';
+const GRADE = 4;
+const CATEGORY = 'quiz';
+const BASE_POINTS = 10;
+const TOTAL = 10;
+const MAX_SCORE = Array.from({length: TOTAL}, (_, i) => BASE_POINTS * Math.min(i + 1, 3)).reduce((a, b) => a + b, 0);
+const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+try {
+  tg?.ready();
+  tg?.expand?.();
+  tg?.setHeaderColor?.('#F8F0DE');
+  tg?.setBackgroundColor?.('#F8F0DE');
+  tg?.disableVerticalSwipes?.();
+} catch (e) {}
+
+const hap = {
+  light(){ try { tg?.HapticFeedback?.impactOccurred?.('light'); } catch (e) {} },
+  ok(){ try { tg?.HapticFeedback?.notificationOccurred?.('success'); } catch (e) {} },
+  err(){ try { tg?.HapticFeedback?.notificationOccurred?.('error'); } catch (e) {} }
+};
+
+/* ================= ЗВУКОВОЙ ДВИЖОК ================= */
+class SoundFX {
+  constructor(){ this.ctx = null; this.enabled = true; }
+  unlock(){
+    if (!this.ctx) {
+      try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) {}
+    }
+    if (this.ctx && this.ctx.state === 'suspended') { this.ctx.resume().catch(() => {}); }
+  }
+  tone(freq, dur, type, vol, when = 0, slideTo = null){
+    if (!this.enabled || !this.ctx) return;
+    try {
+      const t = this.ctx.currentTime + when;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + dur + 0.06);
+    } catch (e) {}
+  }
+  pop(){ this.tone(520, 0.09, 'triangle', 0.25, 0, 900); }
+  correct(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.17, 'triangle', 0.22, i * 0.09)); }
+  wrong(){ this.tone(210, 0.36, 'sawtooth', 0.16, 0, 70); this.tone(150, 0.42, 'square', 0.07, 0.03, 58); }
+  fanfare(){
+    [[523.25, 0], [659.25, .12], [783.99, .24], [1046.5, .36], [783.99, .52], [1046.5, .64]]
+      .forEach(([f, w]) => this.tone(f, 0.18, 'triangle', 0.22, w));
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => this.tone(f, 0.55, 'triangle', 0.14, 0.82));
+    this.tone(2093, 0.4, 'sine', 0.08, 0.82);
+  }
+}
+const sfx = new SoundFX();
+try { const saved = localStorage.getItem('doliDrobiSound'); if (saved === 'off') sfx.enabled = false; } catch (e) {}
+
+/* ================= ХЕЛПЕРЫ ================= */
+const $ = s => document.querySelector(s);
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const fracHTML = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+
+/* ---- SVG-конструкторы (математически точные) ---- */
+function pt(cx, cy, r, deg){
+  const a = deg * Math.PI / 180;
+  return [+(cx + r * Math.sin(a)).toFixed(2), +(cy - r * Math.cos(a)).toFixed(2)];
+}
+function pie(cx, cy, r, n, opt = {}){
+  const { fills = null, base = '#EAE9DC', hi = -1, hiFill = '#E55B5E', explode = 0, shadow = true } = opt;
+  let s = shadow ? `<ellipse cx="${cx + 5}" cy="${cy + r + 10}" rx="${(r * 0.9).toFixed(1)}" ry="9" fill="rgba(76,57,46,.16)"/>` : '';
+  for (let i = 0; i < n; i++) {
+    const a0 = i * 360 / n, a1 = (i + 1) * 360 / n;
+    const [x0, y0] = pt(cx, cy, r, a0), [x1, y1] = pt(cx, cy, r, a1);
+    const large = (a1 - a0) > 180 ? 1 : 0;
+    const d = `M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`;
+    const fill = fills ? fills[i % fills.length] : (i === hi ? hiFill : base);
+    let tr = '';
+    if (i === hi && explode) {
+      const m = (a0 + a1) / 2 * Math.PI / 180;
+      tr = ` transform="translate(${(Math.sin(m) * explode).toFixed(2)} ${(-Math.cos(m) * explode).toFixed(2)})"`;
+    }
+    s += `<path d="${d}" fill="${fill}" stroke="#000" stroke-width="3" stroke-linejoin="round"${tr}/>`;
+  }
+  s += `<circle cx="${cx}" cy="${cy}" r="3.4" fill="#4C392E"/>`;
+  return s;
+}
+function bar(x, y, w, h, n, k, fill, id){
+  const sw = w / n;
+  let lines = '';
+  for (let i = 1; i < n; i++) {
+    const lx = (x + sw * i).toFixed(2);
+    lines += `<line x1="${lx}" y1="${y}" x2="${lx}" y2="${y + h}" stroke="#000" stroke-width="2.5"/>`;
+  }
+  return `<defs><clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/></clipPath></defs>
+    <rect x="${x + 4}" y="${y + 5}" width="${w}" height="${h}" rx="10" fill="rgba(76,57,46,.16)"/>
+    <g clip-path="url(#${id})">
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FFFDF7"/>
+      ${k ? `<rect x="${x}" y="${y}" width="${(sw * k).toFixed(2)}" height="${h}" fill="${fill}"/>` : ''}
+      ${lines}
+    </g>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="none" stroke="#000" stroke-width="3"/>`;
+}
+function chipS(cx, cy, text, fill, fs = 12){
+  const w = Math.round(text.length * fs * 0.62) + 20;
+  return `<g><rect x="${(cx - w / 2).toFixed(1)}" y="${cy - 15}" width="${w}" height="30" rx="9" fill="${fill}" stroke="#000" stroke-width="3"/>
+    <text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#4C392E" font-family="inherit">${text}</text></g>`;
+}
+function fchipS(cx, cy, n, d, fill){
+  return `<g>
+    <rect x="${cx - 21}" y="${cy - 26}" width="46" height="56" rx="10" fill="rgba(76,57,46,.16)"/>
+    <rect x="${cx - 23}" y="${cy - 28}" width="46" height="56" rx="10" fill="${fill}" stroke="#000" stroke-width="3"/>
+    <text x="${cx}" y="${cy - 6}" text-anchor="middle" font-size="18" font-weight="900" fill="#000" font-family="inherit">${n}</text>
+    <line x1="${cx - 13}" y1="${cy}" x2="${cx + 13}" y2="${cy}" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    <text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="18" font-weight="900" fill="#000" font-family="inherit">${d}</text></g>`;
+}
+const svgWrap = (vb, inner) => `<svg class="qsvg" viewBox="${vb}" aria-hidden="true" focusable="false">${inner}</svg>`;
+const dashLine = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#5B575F" stroke-width="2" stroke-dasharray="5 5" opacity=".55"/>`;
+const spark = (x, y, s, fill) => `<path d="M ${x} ${y - s} L ${x + s * .3} ${y - s * .3} L ${x + s} ${y} L ${x + s * .3} ${y + s * .3} L ${x} ${y + s} L ${x - s * .3} ${y + s * .3} L ${x - s} ${y} L ${x - s * .3} ${y - s * .3} Z" fill="${fill}" stroke="#000" stroke-width="2" stroke-linejoin="round"/>`;
+
+/* ================= ВОПРОСЫ ================= */
+const BLOCK_COLORS = { 'ДОЛИ': '#EECA72', 'ЧИСЛИТЕЛЬ И ЗНАМЕНАТЕЛЬ': '#95E2D1', 'СРАВНЕНИЕ ДРОБЕЙ': '#76CBA2' };
+
+const QUESTIONS = [
+  {
+    block: 'ДОЛИ', layout: 'list',
+    text: 'Как математики называют одну из равных частей, на которые разделили целое?',
+    options: [
+      { t: 'Доля', p: 'Доля', ok: true },
+      { t: 'Любой кусочек, даже неровный', p: 'Любой кусочек' },
+      { t: 'Число, которое больше единицы', p: 'Число больше единицы' },
+      { t: 'Остаток от деления', p: 'Остаток от деления' }
+    ],
+    explain: 'Доля — это одна из <b>равных</b> частей целого. Если кусочки разные по размеру, доли не получаются!',
+    svg: () => svgWrap('0 0 340 178',
+      pie(150, 86, 60, 4, { fills: ['#EECA72', '#C8DAB0', '#C8DAB0', '#C8DAB0'], hi: 0, explode: 10 }) +
+      `<line x1="234" y1="46" x2="202" y2="56" stroke="#5B575F" stroke-width="2.5" stroke-linecap="round"/>` +
+      chipS(262, 42, '?', '#EECA72', 16) +
+      chipS(258, 150, 'равные части', '#C8DAB0', 11.5))
+  },
+  {
+    block: 'ДОЛИ', layout: 'list',
+    text: `Что означает дробь ${fracHTML(2, 5)}?`,
+    options: [
+      { t: `Две одинаковые доли по ${fracHTML(1, 5)}`, p: `Две доли по 1/5`, ok: true },
+      { t: `То же самое, что доля ${fracHTML(1, 5)}`, p: 'Одна доля 1/5' },
+      { t: `Пять долей по ${fracHTML(1, 2)}`, p: 'Пять долей по 1/2' },
+      { t: 'Число больше одного целого', p: 'Число больше целого' }
+    ],
+    explain: `${fracHTML(2, 5)} — это две одинаковые доли по ${fracHTML(1, 5)}. Доля — одна часть, а дробное число собирает несколько таких частей.`,
+    svg: () => svgWrap('0 0 340 152',
+      bar(30, 70, 280, 46, 5, 2, '#E0936B', 'cq2') +
+      `<path d="M 30 62 L 30 56 L 142 56 L 142 62" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>` +
+      fchipS(86, 28, 2, 5, '#EECA72') +
+      chipS(228, 28, 'взяли', '#E0936B', 11.5) +
+      chipS(170, 136, '5 долей', '#C8DAB0', 11.5))
+  },
+  {
+    block: 'ДОЛИ', layout: 'grid',
+    text: 'Пирог разрезали на 6 равных кусков. Какую часть пирога составляет один кусок?',
+    options: [
+      { t: fracHTML(1, 6), p: fracHTML(1, 6), ok: true },
+      { t: fracHTML(6, 1), p: fracHTML(6, 1) },
+      { t: fracHTML(5, 6), p: fracHTML(5, 6) },
+      { t: '6', p: '6' }
+    ],
+    explain: `Один кусок из шести равных — это ${fracHTML(1, 6)}. Снизу пишем, на сколько частей разделили, сверху — сколько взяли.`,
+    svg: () => svgWrap('0 0 340 182',
+      pie(150, 90, 62, 6, { hi: 0, hiFill: '#E55B5E', explode: 10 }) +
+      `<line x1="230" y1="52" x2="198" y2="50" stroke="#5B575F" stroke-width="2.5" stroke-linecap="round"/>` +
+      chipS(272, 52, '1 кусок', '#EECA72', 12) +
+      chipS(272, 150, '? часть', '#95E2D1', 12))
+  },
+  {
+    block: 'ЧИСЛИТЕЛЬ И ЗНАМЕНАТЕЛЬ', layout: 'list',
+    text: `В дроби ${fracHTML(3, 7)} что показывает число <b>7</b> под дробной чертой?`,
+    options: [
+      { t: 'На сколько равных частей разделили целое', p: 'На сколько частей разделили целое', ok: true },
+      { t: 'Сколько частей взяли', p: 'Сколько частей взяли' },
+      { t: 'Сколько частей осталось', p: 'Сколько частей осталось' },
+      { t: 'Сколько всего пирогов испекли', p: 'Сколько всего пирогов' }
+    ],
+    explain: 'Число под чертой — <b>знаменатель</b>: он показывает, на сколько равных частей поделили целое. А сколько частей взяли — скажет числитель сверху.',
+    svg: () => svgWrap('0 0 340 175',
+      `<text x="170" y="64" text-anchor="middle" font-size="46" font-weight="900" fill="#000" font-family="inherit">3</text>
+       <line x1="128" y1="84" x2="212" y2="84" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+       <text x="170" y="140" text-anchor="middle" font-size="46" font-weight="900" fill="#000" font-family="inherit">7</text>
+       <line x1="112" y1="42" x2="146" y2="54" stroke="#5B575F" stroke-width="2.5" stroke-linecap="round"/>
+       <line x1="219" y1="134" x2="196" y2="126" stroke="#5B575F" stroke-width="2.5" stroke-linecap="round"/>
+       <line x1="219" y1="84" x2="215" y2="84" stroke="#5B575F" stroke-width="2.5" stroke-linecap="round"/>` +
+      chipS(70, 36, 'числитель', '#EECA72', 11.5) +
+      chipS(268, 140, 'знаменатель', '#95E2D1', 11.5) +
+      chipS(272, 84, 'дробная черта', '#EAE9DC', 10.5))
+  },
+  {
+    block: 'ЧИСЛИТЕЛЬ И ЗНАМЕНАТЕЛЬ', layout: 'list',
+    text: `Энергобатончик — это 9 одинаковых долек. Робот Вольт съел 2 дольки: ${fracHTML(2, 9)} батончика. Что показывает число <b>2</b>?`,
+    options: [
+      { t: 'Сколько долей взяли (съели)', p: 'Сколько долей взяли', ok: true },
+      { t: 'На сколько частей разделили батончик', p: 'На сколько частей разделили' },
+      { t: 'Сколько долек осталось роботу', p: 'Сколько долек осталось' },
+      { t: 'Сколько батончиков было в коробке', p: 'Сколько было батончиков' }
+    ],
+    explain: `Число сверху — <b>числитель</b>: он показывает, сколько долей взяли. Вольт съел 2 дольки из 9 — получилась дробь ${fracHTML(2, 9)}.`,
+    svg: () => {
+      let cells = '';
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+        const idx = r * 3 + c, x = 96 + c * 40, y = 18 + r * 40;
+        if (idx < 2) {
+          cells += `<rect x="${x}" y="${y}" width="40" height="40" fill="#F8F0DE" stroke="#000" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <circle cx="${x + 12}" cy="${y + 30}" r="2.2" fill="#4C392E"/><circle cx="${x + 24}" cy="${y + 20}" r="2.2" fill="#4C392E"/>`;
+        } else {
+          cells += `<rect x="${x}" y="${y}" width="40" height="40" fill="#E0936B" stroke="#000" stroke-width="3"/>`;
+        }
+      }
+      return svgWrap('0 0 340 165',
+        `<rect x="92" y="15" width="136" height="136" rx="14" fill="rgba(76,57,46,.16)"/>
+         <rect x="88" y="10" width="136" height="136" rx="14" fill="#9C335A" stroke="#000" stroke-width="3"/>` +
+        cells +
+        chipS(262, 40, 'съел 2/9', '#EECA72', 11.5) +
+        `<line x1="262" y1="78" x2="262" y2="66" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+         <circle cx="262" cy="62" r="4.5" fill="#E55B5E" stroke="#000" stroke-width="2.5"/>
+         <rect x="240" y="80" width="44" height="36" rx="9" fill="#5AA3CD" stroke="#000" stroke-width="3"/>
+         <circle cx="252" cy="96" r="3.5" fill="#000"/><circle cx="272" cy="96" r="3.5" fill="#000"/>
+         <line x1="252" y1="106" x2="272" y2="106" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>` +
+        chipS(262, 140, 'Вольт', '#95E2D1', 11.5));
+    }
+  },
+  {
+    block: 'ЧИСЛИТЕЛЬ И ЗНАМЕНАТЕЛЬ', layout: 'list',
+    text: 'Дробь читается так: «три восьмых». Назови её числитель и знаменатель.',
+    options: [
+      { t: 'Числитель — 3, знаменатель — 8', p: 'Числитель 3, знаменатель 8', ok: true },
+      { t: 'Числитель — 8, знаменатель — 3', p: 'Числитель 8, знаменатель 3' },
+      { t: 'Числитель — 3, знаменатель — 1', p: 'Числитель 3, знаменатель 1' },
+      { t: 'Числитель — 1, знаменатель — 8', p: 'Числитель 1, знаменатель 8' }
+    ],
+    explain: `«Три восьмых» записывается как ${fracHTML(3, 8)}: числитель 3 сверху, знаменатель 8 снизу. Первое слово — сколько взяли, второе — на сколько поделили.`,
+    svg: () => svgWrap('0 0 340 155',
+      `<rect x="66" y="23" width="220" height="112" rx="16" fill="rgba(76,57,46,.16)"/>
+       <rect x="60" y="17" width="220" height="112" rx="16" fill="#FFFDF7" stroke="#000" stroke-width="3"/>
+       <text x="170" y="52" text-anchor="middle" font-size="19" font-weight="900" fill="#9C335A" font-family="inherit">«три восьмых»</text>
+       <text x="170" y="92" text-anchor="middle" font-size="28" font-weight="900" fill="#000" font-family="inherit">3</text>
+       <line x1="148" y1="100" x2="192" y2="100" stroke="#000" stroke-width="3.5" stroke-linecap="round"/>
+       <text x="170" y="126" text-anchor="middle" font-size="28" font-weight="900" fill="#000" font-family="inherit">8</text>` +
+      spark(80, 34, 9, '#EECA72') + spark(260, 112, 8, '#95E2D1'))
+  },
+  {
+    block: 'ЧИСЛИТЕЛЬ И ЗНАМЕНАТЕЛЬ', layout: 'grid',
+    text: `Ты собрал все 9 частей из 9. Чему равна дробь ${fracHTML(9, 9)}?`,
+    options: [
+      { t: '1 целое', p: 'Одному целому', ok: true },
+      { t: '0', p: 'Нулю' },
+      { t: '9 целых', p: 'Девяти целым' },
+      { t: fracHTML(1, 9), p: fracHTML(1, 9) }
+    ],
+    explain: `Взяли все 9 частей из 9 — значит, собрали целое: ${fracHTML(9, 9)} = 1. Любая дробь, где числитель равен знаменателю, равна единице.`,
+    svg: () => svgWrap('0 0 340 182',
+      pie(170, 88, 64, 9, { fills: ['#76CBA2'] }) +
+      fchipS(292, 44, 9, 9, '#EECA72') +
+      chipS(292, 130, 'всё целиком', '#C8DAB0', 10.5))
+  },
+  {
+    block: 'СРАВНЕНИЕ ДРОБЕЙ', layout: 'list',
+    text: 'Два одинаковых кекса разрезали на равные части: первый — на 4, второй — на 8. Какая доля больше?',
+    options: [
+      { t: `${fracHTML(1, 4)} — целое поделили на меньшее число частей`, p: fracHTML(1, 4), ok: true },
+      { t: `${fracHTML(1, 8)} — ведь 8 больше 4`, p: fracHTML(1, 8) },
+      { t: 'Доли равны', p: 'Доли равны' },
+      { t: 'Такие доли нельзя сравнить', p: 'Нельзя сравнить' }
+    ],
+    explain: `Чем на большее число частей делят целое, тем мельче каждая доля. ${fracHTML(1, 4)} больше, чем ${fracHTML(1, 8)} — взгляни на кусочки!`,
+    svg: () => svgWrap('0 0 340 192',
+      pie(85, 76, 50, 4, { hi: 0, hiFill: '#EECA72', explode: 7, shadow: false }) +
+      pie(255, 76, 50, 8, { hi: 0, hiFill: '#EECA72', explode: 7, shadow: false }) +
+      fchipS(85, 160, 1, 4, '#C8DAB0') +
+      fchipS(255, 160, 1, 8, '#C8DAB0'))
+  },
+  {
+    block: 'СРАВНЕНИЕ ДРОБЕЙ', layout: 'list',
+    text: `Какая часть ленты длиннее: ${fracHTML(7, 10)} или ${fracHTML(4, 10)} такой же ленты?`,
+    options: [
+      { t: `${fracHTML(7, 10)} — таких долей взяли больше`, p: fracHTML(7, 10), ok: true },
+      { t: `${fracHTML(4, 10)} — ведь 4 меньше 7`, p: fracHTML(4, 10) },
+      { t: 'Части равны: знаменатели одинаковые', p: 'Части равны' },
+      { t: 'Дроби нельзя сравнить', p: 'Нельзя сравнить' }
+    ],
+    explain: `Доли одинаковые — десятые. Больше та дробь, где долей взяли больше: ${fracHTML(7, 10)} > ${fracHTML(4, 10)}.`,
+    svg: () => svgWrap('0 0 340 175',
+      bar(16, 30, 240, 36, 10, 7, '#E55B5E', 'cq9a') +
+      bar(16, 106, 240, 36, 10, 4, '#5AA3CD', 'cq9b') +
+      dashLine(184, 24, 184, 150) + dashLine(112, 24, 112, 150) +
+      fchipS(292, 48, 7, 10, '#EECA72') +
+      fchipS(292, 124, 4, 10, '#EECA72'))
+  },
+  {
+    block: 'СРАВНЕНИЕ ДРОБЕЙ', layout: 'list',
+    text: `У дробей ${fracHTML(3, 5)} и ${fracHTML(3, 7)} одинаковые числители. Какая дробь <b>меньше</b>?`,
+    options: [
+      { t: `${fracHTML(3, 7)} — знаменатель больше, доли мельче`, p: fracHTML(3, 7), ok: true },
+      { t: `${fracHTML(3, 5)} — ведь 5 меньше 7`, p: fracHTML(3, 5) },
+      { t: 'Они равны: числители одинаковые', p: 'Они равны' },
+      { t: 'Обе дроби равны целому', p: 'Обе равны целому' }
+    ],
+    explain: `Числители равны, но у ${fracHTML(3, 7)} доли мельче: целое поделили на 7 частей вместо 5. Значит, ${fracHTML(3, 7)} &lt; ${fracHTML(3, 5)}.`,
+    svg: () => svgWrap('0 0 340 175',
+      bar(16, 30, 240, 36, 5, 3, '#76CBA2', 'cq10a') +
+      bar(16, 106, 240, 36, 7, 3, '#E0936B', 'cq10b') +
+      dashLine(160, 24, 160, 150) + dashLine(118.86, 24, 118.86, 150) +
+      fchipS(292, 48, 3, 5, '#EECA72') +
+      fchipS(292, 124, 3, 7, '#EECA72'))
+  }
+];
+
+/* ================= СТАРТОВЫЙ АРТ ================= */
+$('#heroArt').innerHTML = `<svg viewBox="0 0 340 212" aria-hidden="true" focusable="false">
+  ${pie(170, 104, 84, 8, { fills: ['#E55B5E', '#EECA72', '#95E2D1', '#C8DAB0', '#E0936B', '#76CBA2', '#5AA3CD', '#EAE9DC'], hi: 0, explode: 14 })}
+  ${spark(40, 40, 10, '#EECA72')}${spark(304, 60, 8, '#E55B5E')}${spark(300, 170, 9, '#76CBA2')}
+  <circle cx="34" cy="150" r="5" fill="#5AA3CD" stroke="#000" stroke-width="2.5"/>
+  <circle cx="312" cy="120" r="4" fill="#E0936B" stroke="#000" stroke-width="2.5"/>
+</svg>`;
+$('#routeArt').innerHTML = `<svg viewBox="0 0 340 76" aria-hidden="true" focusable="false">
+  <line x1="80" y1="26" x2="150" y2="26" stroke="#5B575F" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+  <line x1="190" y1="26" x2="260" y2="26" stroke="#5B575F" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+  <circle cx="62" cy="28" r="17" fill="rgba(76,57,46,.18)"/><circle cx="60" cy="26" r="17" fill="#EECA72" stroke="#000" stroke-width="3"/>
+  <circle cx="172" cy="28" r="17" fill="rgba(76,57,46,.18)"/><circle cx="170" cy="26" r="17" fill="#95E2D1" stroke="#000" stroke-width="3"/>
+  <circle cx="282" cy="28" r="17" fill="rgba(76,57,46,.18)"/><circle cx="280" cy="26" r="17" fill="#76CBA2" stroke="#000" stroke-width="3"/>
+  <text x="60" y="31" text-anchor="middle" font-size="14" font-weight="900" fill="#000" font-family="inherit">1</text>
+  <text x="170" y="31" text-anchor="middle" font-size="14" font-weight="900" fill="#000" font-family="inherit">2</text>
+  <text x="280" y="31" text-anchor="middle" font-size="14" font-weight="900" fill="#000" font-family="inherit">3</text>
+  <text x="60" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#5B575F" font-family="inherit">Доли</text>
+  <text x="170" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#5B575F" font-family="inherit">Части дроби</text>
+  <text x="280" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#5B575F" font-family="inherit">Сравнение</text>
+</svg>`;
+
+/* ================= СОСТОЯНИЕ ================= */
+let S = null;
+let transitioning = false;
+let countRaf = null;
+
+function newGame(){
+  const order = shuffle(Array.from({ length: TOTAL }, (_, i) => i));
+  S = {
+    order,
+    opts: order.map(qi => shuffle(QUESTIONS[qi].options.map((_, oi) => oi))),
+    idx: 0, score: 0, streak: 0, maxStreak: 0, correct: 0,
+    results: Array(TOTAL).fill(null),
+    locked: false
+  };
+  transitioning = false;
+  buildProgress();
+  showScreen('screen-game');
+  updateHUD();
+  renderQ();
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(sc => sc.classList.toggle('active', sc.id === id));
+}
+
+function buildProgress(){
+  const p = $('#progress');
+  p.innerHTML = '';
+  for (let i = 0; i < TOTAL; i++) {
+    const s = document.createElement('span');
+    s.className = 'seg';
+    p.appendChild(s);
+  }
+}
+
+function updateHUD(){
+  $('#scoreChip').textContent = '⭐ ' + S.score;
+  const mult = Math.min(S.streak, 3);
+  const badge = $('#comboBadge');
+  if (S.streak >= 2) {
+    badge.textContent = `ОГОНЬ! ×${mult} 🔥`;
+    badge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+  }
+  const segs = $('#progress').children;
+  for (let i = 0; i < TOTAL; i++) {
+    segs[i].className = 'seg' +
+      (S.results[i] === 'ok' ? ' ok' : S.results[i] === 'bad' ? ' bad' : (i === S.idx && S.results[i] === null ? ' cur' : ''));
+  }
+}
+
+function scorePop(gain){
+  const el = document.createElement('span');
+  el.className = 'score-pop';
+  el.textContent = '+' + gain;
+  $('#scoreWrap').appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+/* ================= РЕНДЕР ВОПРОСА ================= */
+function renderQ(){
+  const qi = S.order[S.idx];
+  const q = QUESTIONS[qi];
+  S.locked = false;
+
+  const card = $('#qcard');
+  card.innerHTML = `
+    <div class="qmeta">
+      <span class="chip qblock" style="background:${BLOCK_COLORS[q.block]}">${q.block}</span>
+      <span class="qcount">Задача ${S.idx + 1}/${TOTAL}</span>
+    </div>
+    <p class="qtext">${q.text}</p>
+    <div class="qpanel">${q.svg()}</div>`;
+  card.classList.remove('slide-in');
+  void card.offsetWidth;
+  card.classList.add('slide-in');
+
+  const answ = $('#answ');
+  answ.className = 'answ ' + q.layout;
+  answ.innerHTML = '';
+  S.opts[S.idx].forEach(oi => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.oi = oi;
+    b.innerHTML = q.options[oi].t;
+    b.addEventListener('click', () => choose(oi, b));
+    answ.appendChild(b);
+  });
+
+  $('#gameMain').scrollTop = 0;
+  updateHUD();
+}
+
+function choose(oi, btn){
+  if (S.locked) return;
+  S.locked = true;
+  hap.light();
+
+  const qi = S.order[S.idx];
+  const q = QUESTIONS[qi];
+  const ok = !!q.options[oi].ok;
+  const buttons = Array.from($('#answ').children);
+
+  buttons.forEach(b => {
+    b.disabled = true;
+    const o = q.options[+b.dataset.oi];
+    if (o.ok) b.classList.add('is-correct');
+    else if (b === btn) b.classList.add('is-wrong');
+    else b.classList.add('is-dim');
+  });
+
+  let gain = 0, mult = 1;
+  if (ok) {
+    S.streak++;
+    S.maxStreak = Math.max(S.maxStreak, S.streak);
+    mult = Math.min(S.streak, 3);
+    gain = BASE_POINTS * mult;
+    S.score += gain;
+    S.correct++;
+    S.results[S.idx] = 'ok';
+    sfx.correct();
+    hap.ok();
+    scorePop(gain);
+  } else {
+    S.streak = 0;
+    S.results[S.idx] = 'bad';
+    sfx.wrong();
+    hap.err();
+  }
+  updateHUD();
+  openSheet(ok, gain, mult, q);
+}
+
+/* ================= ШТОРКА РАЗБОРА ================= */
+function openSheet(ok, gain, mult, q){
+  const v = $('#verdict');
+  v.className = ok ? 'good' : 'bad';
+  v.innerHTML = ok
+    ? `Верно! +${gain} очков${mult > 1 ? ` · комбо ×${mult} 🔥` : ' ✅'}`
+    : 'Не совсем! 🙈';
+
+  const cl = $('#correctLine');
+  if (!ok) {
+    const right = q.options.find(o => o.ok);
+    cl.innerHTML = `Правильный ответ: <b>${right.p}</b>`;
+    cl.style.display = 'block';
+  } else {
+    cl.style.display = 'none';
+  }
+
+  $('#explain').innerHTML = q.explain;
+  $('#nextBtn').textContent = S.idx === TOTAL - 1 ? 'К РЕЗУЛЬТАТАМ 🏁' : 'ДАЛЬШЕ ➔';
+  $('#scrim').classList.add('show');
+  $('#sheet').classList.add('open');
+  setTimeout(() => { try { $('#nextBtn').focus({ preventScroll: true }); } catch (e) {} }, 360);
+}
+
+function closeSheet(){
+  $('#scrim').classList.remove('show');
+  $('#sheet').classList.remove('open');
+}
+
+function next(){
+  if (transitioning || !S || !S.locked) return;
+  transitioning = true;
+  sfx.pop();
+  hap.light();
+  closeSheet();
+  setTimeout(() => {
+    if (S.idx === TOTAL - 1) { finish(); }
+    else { S.idx++; renderQ(); }
+    transitioning = false;
+  }, 220);
+}
+
+/* ================= ФИНАЛ ================= */
+function tier(acc){
+  if (acc === 100) return ['Повелитель дробей 👑', 'Идеально! Все доли на своих местах — ты видишь целое в любом кусочке.'];
+  if (acc >= 80) return ['Математический ниндзя 🥷', 'Ты видишь дроби насквозь! Ещё чуть-чуть — и будет идеально.'];
+  if (acc >= 60) return ['Мастер кусочков 🍕', 'Отличный результат! Повтори разбор ошибок — и вершина твоя.'];
+  if (acc >= 40) return ['Смелый исследователь 🧭', 'Хороший старт! Загляни в разборы и попробуй ещё раз.'];
+  return ['Новичок-исследователь 🌱', 'Доли коварны, но ты уже знаешь их секреты. Ещё разок?'];
+}
+
+function medalSVG(correct, total){
+  let dots = '';
+  for (let i = 0; i < 8; i++) {
+    const [x, y] = pt(110, 92, 64, i * 45 + 22.5);
+    dots += `<circle cx="${x}" cy="${y}" r="4.5" fill="#E0936B" stroke="#000" stroke-width="2"/>`;
+  }
+  return `<svg viewBox="0 0 220 192" aria-hidden="true" focusable="false">
+    <path d="M 78 118 L 60 178 L 84 167 L 96 186 L 110 132 Z" fill="#E55B5E" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M 142 118 L 160 178 L 136 167 L 124 186 L 110 132 Z" fill="#5AA3CD" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="115" cy="97" r="64" fill="rgba(76,57,46,.18)"/>
+    <circle cx="110" cy="92" r="64" fill="#EECA72" stroke="#000" stroke-width="3"/>
+    ${dots}
+    <circle cx="110" cy="92" r="47" fill="#FFFDF7" stroke="#000" stroke-width="3"/>
+    <text x="110" y="86" text-anchor="middle" font-size="30" font-weight="900" fill="#000" font-family="inherit">${correct}</text>
+    <line x1="86" y1="94" x2="134" y2="94" stroke="#000" stroke-width="3.5" stroke-linecap="round"/>
+    <text x="110" y="124" text-anchor="middle" font-size="26" font-weight="900" fill="#5B575F" font-family="inherit">${total}</text>
+    ${spark(196, 30, 9, '#EECA72')}${spark(24, 44, 7, '#95E2D1')}
+  </svg>`;
+}
+
+function starSVG(filled){
+  return `<svg class="st" viewBox="0 0 34 34" aria-hidden="true"><polygon points="17,3 21,12 31,13 24,20 26,30 17,25 8,30 10,20 3,13 13,12" fill="${filled ? '#EECA72' : '#EAE9DC'}" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+}
+
+function countUp(el, to, dur){
+  if (countRaf) cancelAnimationFrame(countRaf);
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.min((now - t0) / dur, 1);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(to * e);
+    if (p < 1) countRaf = requestAnimationFrame(step);
+  };
+  countRaf = requestAnimationFrame(step);
+}
+
+let lastResult = null;
+
+function finish(){
+  const acc = Math.round(S.correct / TOTAL * 100);
+  const [title, flavor] = tier(acc);
+  lastResult = { score: S.score, correct: S.correct, acc, maxCombo: S.maxStreak };
+
+  $('#medalArt').innerHTML = medalSVG(S.correct, TOTAL);
+  const stars = acc >= 90 ? 3 : acc >= 60 ? 2 : acc >= 30 ? 1 : 0;
+  $('#starsRow').innerHTML = starSVG(stars >= 1) + starSVG(stars >= 2) + starSVG(stars >= 3);
+  $('#finTitle').textContent = title;
+  $('#finFlavor').textContent = flavor;
+  $('#stScoreMax').textContent = '/ ' + MAX_SCORE;
+  $('#stAcc').textContent = acc + '%';
+  $('#stCorrect').textContent = `${S.correct} из ${TOTAL}`;
+  $('#stCombo').textContent = '×' + S.maxStreak + (S.maxStreak >= 2 ? ' 🔥' : '');
+  $('#stScore').textContent = '0';
+
+  showScreen('screen-final');
+  countUp($('#stScore'), S.score, 950);
+  sfx.fanfare();
+  hap.ok();
+  if (acc > 50 && !RM) Confetti.start();
+}
+
+/* ================= КОНФЕТТИ ================= */
+const Confetti = {
+  canvas: $('#confetti'), ctx: null, parts: [], raf: null, running: false,
+  colors: ['#E55B5E', '#EECA72', '#76CBA2', '#5AA3CD', '#E0936B', '#9C335A', '#95E2D1'],
+  resize(){
+    const app = $('#app');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = app.clientWidth * dpr;
+    this.canvas.height = app.clientHeight * dpr;
+    this.canvas.style.width = app.clientWidth + 'px';
+    this.canvas.style.height = app.clientHeight + 'px';
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.w = app.clientWidth; this.h = app.clientHeight;
+  },
+  make(type, i){
+    const c = this.colors[Math.floor(Math.random() * this.colors.length)];
+    const size = 6 + Math.random() * 8;
+    const shape = Math.random() < 0.5 ? 'rect' : 'tri';
+    if (type === 'burst') {
+      const left = i % 2 === 0;
+      return {
+        shape, c, size, type,
+        x: left ? 10 : this.w - 10, y: this.h + 10,
+        vx: (left ? 1 : -1) * (1.5 + Math.random() * 3.5),
+        vy: -(8 + Math.random() * 5),
+        rot: Math.random() * Math.PI * 2, vr: (Math.random() - .5) * .3,
+        respawns: 0
+      };
+    }
+    return {
+      shape, c, size, type,
+      x: Math.random() * this.w, y: -20 - Math.random() * this.h * 0.9,
+      vx: (Math.random() - .5) * 1.2, vy: 1.7 + Math.random() * 1.9,
+      rot: Math.random() * Math.PI * 2, vr: (Math.random() - .5) * .18,
+      sway: Math.random() * Math.PI * 2, respawns: 1
+    };
+  },
+  start(){
+    if (this.running) return;
+    this.running = true;
+    this.resize();
+    this.parts = [];
+    for (let i = 0; i < 56; i++) this.parts.push(this.make('burst', i));
+    for (let i = 0; i < 90; i++) this.parts.push(this.make('rain', i));
+    const loop = () => {
+      if (!this.running) return;
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, this.w, this.h);
+      for (const p of this.parts) {
+        if (p.type === 'burst') { p.vy += 0.16; p.x += p.vx; p.y += p.vy; }
+        else { p.sway += 0.04; p.x += p.vx + Math.sin(p.sway) * 0.6; p.y += p.vy; }
+        p.rot += p.vr;
+        if (p.y > this.h + 30) {
+          if (p.respawns > 0) { p.respawns--; p.y = -20; p.x = Math.random() * this.w; }
+          else { p.dead = true; }
+        }
+        if (p.dead) continue;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.c;
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (p.shape === 'rect') { ctx.rect(-p.size / 2, -p.size / 2, p.size, p.size); }
+        else { ctx.moveTo(0, -p.size / 1.6); ctx.lineTo(p.size / 1.7, p.size / 2); ctx.lineTo(-p.size / 1.7, p.size / 2); ctx.closePath(); }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      this.parts = this.parts.filter(p => !p.dead);
+      if (this.parts.length === 0) { this.stop(); return; }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  },
+  stop(){
+    this.running = false;
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = null;
+    this.parts = [];
+    if (this.ctx) this.ctx.clearRect(0, 0, this.w || 0, this.h || 0);
+  }
+};
+window.addEventListener('resize', () => { if (Confetti.running) Confetti.resize(); });
+
+/* ================= ТОСТ ================= */
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ================= ОТПРАВКА И ШАРИНГ ================= */
+const NAME_KEY = 'doliDrobiName';
+const nameInput = $('#nameInput');
+try { nameInput.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+nameInput.addEventListener('input', () => nameInput.classList.remove('shake'));
+nameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); nameInput.blur(); sendResult(); }
+});
+function studentName(){
+  return nameInput.value.trim().replace(/\s+/g, ' ').slice(0, 40);
+}
+
+function sendResult(){
+  sfx.pop(); hap.light();
+  if (!lastResult) return;
+  const name = studentName();
+  if (!name) {
+    hap.err();
+    toast('Сначала напиши своё имя — учитель должен знать, кто ты! ✏️');
+    nameInput.classList.remove('shake'); void nameInput.offsetWidth; nameInput.classList.add('shake');
+    try { nameInput.focus({ preventScroll: true }); } catch (e) {}
+    return;
+  }
+  try { localStorage.setItem(NAME_KEY, name); } catch (e) {}
+  const payload = {
+    student: name,
+    score: lastResult.score,
+    maxScore: MAX_SCORE,
+    topic: TOPIC,
+    grade: GRADE,
+    category: CATEGORY,
+    correct: lastResult.correct,
+    total: TOTAL,
+    accuracy: lastResult.acc,
+    maxCombo: lastResult.maxCombo
+  };
+  if (tg && typeof tg.sendData === 'function' && tg.initData) {
+    try {
+      tg.sendData(JSON.stringify(payload));
+      toast('Результат отправлен! 📩');
+    } catch (e) {
+      toast('Не удалось отправить 😔 Попробуй ещё раз.');
+    }
+  } else {
+    toast('Открой квиз через бота — и кнопка сработает! 🤖');
+  }
+}
+
+function copyFallback(text){
+  const done = () => toast('Скопировано! Отправь другу 📋');
+  const fail = () => toast('Не получилось скопировать 😔');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => legacyCopy(text) ? done() : fail());
+  } else {
+    legacyCopy(text) ? done() : fail();
+  }
+}
+function legacyCopy(text){
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+
+function shareResult(){
+  sfx.pop(); hap.light();
+  if (!lastResult) return;
+  const text = `🍕 Квиз «${TOPIC}» — мой результат: ${lastResult.correct}/${TOTAL} (${lastResult.acc}%), ${lastResult.score} очков, комбо ×${lastResult.maxCombo}! Сможешь лучше? 😏`;
+  if (navigator.share) {
+    navigator.share({ title: 'Доли и дроби', text }).catch(err => {
+      if (err && err.name !== 'AbortError') copyFallback(text);
+    });
+  } else {
+    copyFallback(text);
+  }
+}
+
+/* ================= ЗВУК-ТУМБЛЕР ================= */
+function paintSound(){
+  const b = $('#sndBtn');
+  b.textContent = sfx.enabled ? '🔊' : '🔇';
+  b.setAttribute('aria-pressed', String(sfx.enabled));
+  b.setAttribute('aria-label', sfx.enabled ? 'Выключить звук' : 'Включить звук');
+}
+$('#sndBtn').addEventListener('click', () => {
+  sfx.enabled = !sfx.enabled;
+  if (sfx.enabled) { sfx.unlock(); sfx.pop(); }
+  hap.light();
+  try { localStorage.setItem('doliDrobiSound', sfx.enabled ? 'on' : 'off'); } catch (e) {}
+  paintSound();
+});
+paintSound();
+
+/* ================= СОБЫТИЯ ================= */
+$('#startBtn').addEventListener('click', () => {
+  sfx.unlock();
+  sfx.pop();
+  hap.light();
+  newGame();
+});
+$('#nextBtn').addEventListener('click', next);
+$('#replayBtn').addEventListener('click', () => {
+  sfx.unlock(); sfx.pop(); hap.light();
+  Confetti.stop();
+  if (countRaf) cancelAnimationFrame(countRaf);
+  newGame();
+});
+$('#sendBtn').addEventListener('click', sendResult);
+$('#shareBtn').addEventListener('click', shareResult);
+document.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+</script>
+</body>
+</html>
