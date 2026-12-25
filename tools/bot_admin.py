@@ -5,7 +5,7 @@
   python tools/bot_admin.py check              — проверить токен (getMe)
   python tools/bot_admin.py setmenu URL [текст] — кнопка меню «Открыть» (WebApp)
   python tools/bot_admin.py send CHAT_ID URL [текст] — сообщение с WebApp-кнопкой
-  python tools/bot_admin.py post CHAT [текст|--file F] [--photo IMG] — пост в канал (HTML, фото опционально)
+  python tools/bot_admin.py post CHAT [текст|--file F] [--photo IMG] [--button ТЕКСТ|URL ...] — пост в канал
   python tools/bot_admin.py edit CHAT MSG_ID [текст|--file F] — правка поста
   python tools/bot_admin.py pin CHAT MSG_ID    — закрепить сообщение
   python tools/bot_admin.py collect [--wait N] — забрать результаты квизов и голоса
@@ -114,6 +114,31 @@ def require_token(cli_token: str | None) -> str:
     return token
 
 
+def parse_buttons(args) -> dict | None:
+    """inline_keyboard из повторяемого флага --button "Текст|URL".
+
+    Кнопки раскладываются по 2 в ряд — так пост-каталог превращается
+    в компактную сетку: каждая кнопка открывает свой интерактив.
+    """
+    specs = getattr(args, "buttons", None)
+    if not specs:
+        return None
+    rows: list[list[dict]] = []
+    row: list[dict] = []
+    for spec in specs:
+        if "|" not in spec:
+            print(f"[!] В кнопке нет разделителя «|» — жду формат «Текст|URL»: {spec}")
+            sys.exit(1)
+        text, url = spec.split("|", 1)
+        row.append({"text": text.strip(), "url": url.strip()})
+        if len(row) == 2:
+            rows.append(row)
+            row = []
+    if row:
+        rows.append(row)
+    return {"inline_keyboard": rows}
+
+
 def preview_options(args) -> dict | None:
     """link_preview_options из флагов --preview-url / --no-preview.
 
@@ -184,6 +209,7 @@ def cmd_post(args) -> None:
     else:
         text = args.text
     lpo = preview_options(args)
+    markup = parse_buttons(args)
     if args.photo:
         photo = Path(args.photo)
         if not photo.exists():
@@ -192,6 +218,8 @@ def cmd_post(args) -> None:
         fields = {"chat_id": str(args.chat_id), "caption": text, "parse_mode": "HTML"}
         if lpo:
             fields["link_preview_options"] = json.dumps(lpo)
+        if markup:
+            fields["reply_markup"] = json.dumps(markup)
         result = call_multipart(token, "sendPhoto", fields, "photo", photo).get("result", {})
         print(f"[ok] Пост с фото опубликован в {args.chat_id} (message_id {result.get('message_id')})")
         return
@@ -202,6 +230,8 @@ def cmd_post(args) -> None:
     }
     if lpo:
         payload["link_preview_options"] = lpo
+    if markup:
+        payload["reply_markup"] = markup
     result = call(token, "sendMessage", payload).get("result", {})
     print(f"[ok] Пост опубликован в {args.chat_id} (message_id {result.get('message_id')})")
 
@@ -348,6 +378,9 @@ def cmd_edit(args) -> None:
     lpo = preview_options(args)
     if lpo:
         payload["link_preview_options"] = lpo
+    markup = parse_buttons(args)
+    if markup:
+        payload["reply_markup"] = markup
     call(token, "editMessageText", payload)
     print(f"[ok] Пост {args.message_id} в {args.chat_id} отредактирован")
 
@@ -409,6 +442,8 @@ def main() -> int:
     pp.add_argument("text", nargs="?", default="", help="HTML-текст поста")
     pp.add_argument("--file", help="взять текст из файла (UTF-8)")
     pp.add_argument("--photo", help="прикрепить фото (PNG/JPG из локального файла) — пост уйдёт через sendPhoto, текст станет подписью")
+    pp.add_argument("--button", dest="buttons", action="append", metavar="ТЕКСТ|URL",
+                    help="inline-кнопка, можно несколько: «▶️ Открыть|https://t.me/bot?startapp=...» (по 2 в ряд)")
     pp.add_argument("--preview-url", help="показать карточку превью с этого URL (можно без ссылок в тексте)")
     pp.add_argument("--no-preview", action="store_true", help="отключить превью ссылок")
     pp.set_defaults(func=cmd_post)
@@ -430,6 +465,8 @@ def main() -> int:
     pe.add_argument("message_id", type=int, help="id сообщения")
     pe.add_argument("text", nargs="?", default="", help="новый HTML-текст")
     pe.add_argument("--file", help="взять текст из файла (UTF-8)")
+    pe.add_argument("--button", dest="buttons", action="append", metavar="ТЕКСТ|URL",
+                    help="inline-кнопка, можно несколько: «▶️ Открыть|https://t.me/bot?startapp=...» (по 2 в ряд)")
     pe.add_argument("--preview-url", help="показать карточку превью с этого URL (можно без ссылок в тексте)")
     pe.add_argument("--no-preview", action="store_true", help="отключить превью ссылок")
     pe.set_defaults(func=cmd_edit)

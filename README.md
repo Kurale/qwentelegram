@@ -39,12 +39,29 @@ python tools\bot_admin.py updates                  :: узнать chat_id (на
 python tools\bot_admin.py setmenu https://...html  :: кнопка меню = WebApp
 python tools\bot_admin.py getmenu                  :: что сейчас на кнопке меню
 python tools\bot_admin.py send CHAT_ID https://...html "Текст"
-python tools\bot_admin.py post @RuchkaReshaet --file config\posts\файл.txt  :: анонс в канал
+python tools\bot_admin.py post @RuchkaReshaet --file config\posts\файл.txt --photo assets\screens\скрин.png --button "▶️ Открыть|https://t.me/RuchkaReshaet_bot?startapp=ИмяФайла.html"
 python tools\bot_admin.py collect                  :: забрать результаты квизов
 python tools\bot_admin.py results                  :: показать таблицу результатов
 ```
 
 Тексты анонсов лежат в `config/posts/` (HTML-формат, ссылка `<a href="...">текст</a>`).
+
+## Схема анонсов
+
+Анонс самодостаточен: **скрин + 2 строки описания + своя кнопка «▶️ Открыть»** —
+никаких «ищи в закрепе». Кнопка ведёт на deep-link
+`https://t.me/RuchkaReshaet_bot?startapp=<ИмяФайла>.html` — Mini App открывается
+сразу на нужном интерактиве (каталог читает `start_param` и делает редирект).
+
+1. Опубликовать интерактив в `drop/` и дождаться деплоя (1–2 мин).
+2. `python tools\make_screens.py --only ИмяФайла` — скрин стартового экрана
+   в `assets/screens/ИмяФайла.png` (все страницы сразу — без `--only`).
+3. Написать текст в `config/posts/имя_темы.txt` (коротко: что внутри, для кого).
+4. `python tools\bot_admin.py post @RuchkaReshaet --file config\posts\имя_темы.txt --photo assets\screens\ИмяФайла.png --button "▶️ Открыть|https://t.me/RuchkaReshaet_bot?startapp=ИмяФайла.html"`
+
+Пост-каталог со всеми интерактивами (`config/posts/pinned_catalog.txt`) —
+одна кнопка на интерактив, по 2 в ряд, секции идут по порядку: 4 класс →
+5 класс → игры. Его же закрепляем в канале (`pin`).
 
 ## Результаты квизов
 
