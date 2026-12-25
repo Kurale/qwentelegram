@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Деление в столбик: охота за нулями</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#F8F0DE; --paper:#FFFDF7; --paper2:#EAE9DC; --ink:#4C392E; --gray:#5B575F; --mut:#A4AAA1;
+  --coral:#E55B5E; --rasp:#9C335A; --gold:#EECA72; --orange:#E0936B; --sky:#5AA3CD; --mint:#76CBA2;
+  --sage:#A8C6A6; --turq:#95E2D1; --ok:#4ADE80; --bad:#F87171; --lav:#DDD6FE;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  background:#C8DAB0; color:var(--ink); overflow:hidden; user-select:none;-webkit-user-select:none; touch-action:manipulation;
+}
+#app{
+  position:relative; width:100%; max-width:480px; height:100dvh; margin:0 auto;
+  display:flex; flex-direction:column; overflow:hidden;
+  background:var(--bg);
+  background-image:radial-gradient(rgba(164,170,161,.32) 1.2px, transparent 1.4px);
+  background-size:22px 22px;
+}
+@media(min-width:500px){ #app{border-left:3px solid #000;border-right:3px solid #000} }
+#hdr{
+  display:flex; align-items:center; gap:8px;
+  padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+  border-bottom:3px solid #000; background:var(--paper);
+}
+.hbtn{
+  width:42px;height:42px;flex:0 0 42px; font-size:19px; cursor:pointer;
+  background:var(--gold); border:3px solid #000; border-radius:12px; box-shadow:3px 3px 0 #000;
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+.hbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+#prog{display:flex;gap:3px;flex:1;min-width:0}
+.seg{flex:1;height:14px;border:2.5px solid #000;border-radius:7px;background:#fff;overflow:hidden}
+.seg>i{display:block;height:100%;width:0;background:var(--mint);transition:width .4s ease}
+.seg.done>i{width:100%}
+.seg.cur>i{width:55%;background:var(--gold);animation:segPulse 1.2s ease-in-out infinite}
+#scoreBox{
+  position:relative; display:flex;align-items:center;gap:4px;
+  background:#fff;border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;
+  padding:5px 9px;font-weight:900;font-size:15px;white-space:nowrap;
+}
+#scoreBox.bump{animation:bump .35s ease}
+.plus{
+  position:absolute; right:2px; top:-6px; font-size:12px; font-weight:900; color:var(--rasp);
+  animation:floatUp .9s ease forwards; pointer-events:none;
+}
+#comboBadge{
+  display:none;align-items:center;gap:3px;
+  background:var(--coral);color:#fff;border:3px solid #000;border-radius:999px;
+  padding:4px 8px;font-weight:900;font-size:11px;white-space:nowrap;
+  animation:pulse .9s ease-in-out infinite;
+}
+#comboBadge.on{display:inline-flex}
+#app.splash #prog,#app.splash #scoreBox,#app.splash #comboBadge{display:none}
+#main{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 14px 28px;-webkit-overflow-scrolling:touch}
+.stage{animation:slideIn .32s ease both;max-width:452px;margin:0 auto}
+.tag{
+  display:inline-flex;align-items:center;gap:6px;border:2.5px solid #000;border-radius:999px;
+  padding:4px 11px;font-size:11px;font-weight:900;letter-spacing:.6px;background:var(--turq);
+  box-shadow:2px 2px 0 #000;
+}
+.tag.t-gold{background:var(--gold)} .tag.t-lav{background:var(--lav)} .tag.t-mint{background:var(--mint)} .tag.t-coral{background:var(--coral);color:#fff}
+h2.stitle{font-size:21px;font-weight:900;line-height:1.2;margin:10px 0 4px;letter-spacing:.2px}
+.sub{font-size:13.5px;color:var(--gray);font-weight:600;line-height:1.45;margin-bottom:10px}
+.card{
+  background:var(--paper);border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;
+  padding:13px;margin:12px 0;
+}
+.card.gold{background:var(--gold)} .card.mint{background:var(--mint)} .card.lav{background:var(--lav)} .card.turq{background:var(--turq)} .card.paper2{background:var(--paper2)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  background:var(--paper);color:var(--ink);border:3px solid #000;border-radius:14px;
+  box-shadow:4px 4px 0 #000;padding:12px 16px;font-weight:900;font-size:15px;font-family:inherit;
+  transition:transform .08s ease, box-shadow .08s ease, opacity .2s;
+}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn-xl{width:100%;font-size:19px;padding:16px;border-radius:16px;box-shadow:5px 5px 0 #000}
+.b-gold{background:var(--gold)} .b-mint{background:var(--mint)} .b-coral{background:var(--coral);color:#fff}
+.b-sky{background:var(--sky);color:#fff} .b-rasp{background:var(--rasp);color:#fff} .b-turq{background:var(--turq)}
+.pulseBtn{animation:bigPulse 1.6s ease-in-out infinite}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.grid1{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+.ans{
+  min-height:58px;font-size:21px;font-weight:900;cursor:pointer;font-family:inherit;color:var(--ink);
+  background:#fff;border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:10px;
+  transition:transform .08s ease, box-shadow .08s ease, background .15s;
+}
+.ans:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.ans.text{font-size:15px;text-align:left;line-height:1.3;padding:12px 14px}
+.ans.good{background:var(--ok)}
+.ans.bad{background:var(--bad);animation:shake .4s ease}
+.ans.dim{opacity:.55;pointer-events:none}
+.ans.lock{pointer-events:none}
+.qtext{font-size:18px;font-weight:800;line-height:1.4}
+.counter{display:inline-block;margin-left:8px;font-size:11px;font-weight:900;background:#fff;border:2.5px solid #000;border-radius:999px;padding:3px 9px}
+.svgBox{margin:4px 0 8px}
+.svgBox svg{width:100%;height:auto;display:block}
+#sheetWrap{position:absolute;inset:0;z-index:40;pointer-events:none}
+#sheetWrap.open{pointer-events:auto}
+#sheetDim{position:absolute;inset:0;background:rgba(76,57,46,.5);opacity:0;transition:opacity .25s ease}
+#sheetWrap.open #sheetDim{opacity:1}
+#sheet{
+  position:absolute;left:0;right:0;bottom:0;background:var(--paper);
+  border-top:3px solid #000;border-radius:20px 20px 0 0;box-shadow:0 -5px 0 #000;
+  padding:14px 16px calc(16px + env(safe-area-inset-bottom));
+  transform:translateY(112%);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+#sheetWrap.open #sheet{transform:none}
+.vb{
+  display:inline-flex;align-items:center;gap:6px;border:3px solid #000;border-radius:999px;
+  padding:5px 13px;font-weight:900;font-size:14px;box-shadow:2px 2px 0 #000;margin-bottom:8px;
+}
+.vb.ok{background:var(--ok)} .vb.bad{background:var(--bad)} .vb.info{background:var(--sky);color:#fff}
+#sheetText{font-size:14.5px;line-height:1.5;font-weight:600;margin-bottom:12px}
+.boardWrap{overflow-x:auto;padding:4px 0}
+.board{position:relative;margin:4px auto}
+.bc{
+  position:absolute;display:flex;align-items:center;justify-content:center;
+  font-family:'Courier New',ui-monospace,monospace;font-weight:700;color:var(--ink);
+  border-radius:8px;transition:opacity .28s ease, transform .28s ease, background .2s;
+}
+.bc.hid{opacity:0;transform:scale(.35)}
+.bc.u{color:var(--mut)}
+.bc.prodc{background:#E3EFF7}
+.bc.remc{color:var(--coral)}
+.bc.ghost{color:var(--mut)}
+.bc.brought{background:var(--orange);color:#fff;border:2.5px solid #000}
+.bc.brought.drop{animation:dropIn .4s ease}
+.bc.qd{font-weight:900}
+.bc.qd.zero{background:var(--rasp);color:#fff;border:2.5px solid #000;animation:pingZero .6s ease}
+.bc.fin0{background:var(--mint);border:2.5px solid #000}
+.bc.hl{background:var(--gold);border:2.5px solid #000}
+.dotcell .dot{width:32%;height:32%;border-radius:50%;background:var(--rasp);border:2px solid #000}
+.corner{position:absolute;background:#000;border-radius:2px}
+.bline{position:absolute;height:0;border-top:3px solid #000;border-radius:2px;transition:opacity .28s ease, transform .28s ease}
+.bline.hid{opacity:0;transform:scaleX(.4)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:var(--gray)}
+.lg>i{width:12px;height:12px;border-radius:4px;border:2px solid #000;display:inline-block}
+.narr{
+  background:var(--paper2);border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;
+  padding:11px 12px;font-size:14px;line-height:1.45;font-weight:600;min-height:58px;margin:10px 0;
+}
+.narr b{color:var(--rasp)}
+.doneRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.doneRow .btn{flex:1;min-width:140px}
+.stepsList{margin:10px 0}
+.stepRow{display:flex;gap:10px;align-items:flex-start;background:var(--paper);border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:9px 11px;margin-bottom:9px}
+.stepRow .num{
+  flex:0 0 30px;width:30px;height:30px;border:3px solid #000;border-radius:10px;background:var(--gold);
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;
+}
+.stepRow p{font-size:13px;font-weight:600;line-height:1.4}
+.stepRow p b{color:var(--rasp)}
+.triRow{display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap}
+.tri{
+  border:3px solid #000;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:900;
+  background:#fff;opacity:.5;transition:opacity .2s, background .2s;
+}
+.tri.on{opacity:1}
+.tri.a0.on{background:var(--gold)} .tri.a1.on{background:var(--sky);color:#fff} .tri.a2.on{background:var(--coral);color:#fff}
+.prompt{font-size:19px;font-weight:900;margin:6px 0 2px;font-family:'Courier New',ui-monospace,monospace}
+.promptSub{font-size:12.5px;font-weight:700;color:var(--gray);margin-bottom:6px}
+.inp{
+  font-family:'Courier New',ui-monospace,monospace;font-size:30px;font-weight:900;letter-spacing:6px;
+  border:3px solid #000;border-radius:12px;background:#fff;box-shadow:3px 3px 0 #000;
+  min-height:54px;display:flex;align-items:center;justify-content:center;margin:8px 0;color:var(--ink);
+}
+.inp.err{animation:shake .4s ease;background:#FEE2E2;border-color:#000}
+.inp.okflash{background:var(--ok)}
+.shakeAnim{animation:shake .4s ease}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.key{
+  min-height:50px;font-size:22px;font-weight:900;cursor:pointer;font-family:inherit;color:var(--ink);
+  background:#fff;border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+.key:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.key.k-ok{background:var(--mint)} .key.k-del{background:var(--gold)}
+.bringBtn{width:100%;margin-top:8px;animation:bigPulse 1.4s ease-in-out infinite}
+.hint{font-size:12.5px;font-weight:700;color:var(--rasp);min-height:18px;margin-top:8px;line-height:1.35}
+.termGrid{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;margin-top:10px}
+.termCol{display:flex;flex-direction:column;gap:9px}
+.tbtn{
+  border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;background:#fff;cursor:pointer;
+  font-family:inherit;font-weight:800;font-size:13px;color:var(--ink);padding:10px 8px;min-height:58px;
+  line-height:1.25;transition:transform .08s ease, box-shadow .08s ease, background .15s;
+}
+.tbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.tbtn.sel{background:var(--gold)}
+.tbtn.err{animation:shake .4s ease;background:var(--bad)}
+.tbtn.lock{pointer-events:none;opacity:.92}
+.tbtn.p0{background:var(--coral);color:#fff} .tbtn.p1{background:var(--sky);color:#fff}
+.tbtn.p2{background:var(--mint)} .tbtn.p3{background:var(--gold)}
+.exChip{font-family:'Courier New',ui-monospace,monospace;font-size:22px;font-weight:900;text-align:center;margin:4px 0}
+.exChip .c0{color:var(--coral)} .exChip .c1{color:var(--sky)} .exChip .c2{color:#2E9E63}
+.triadBanner{display:none;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.triadBanner.on{display:flex}
+.tb{border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;padding:8px 12px;font-weight:900;font-size:14px;background:#fff}
+.tb.g{background:var(--gold)} .tb.s{background:var(--sky);color:#fff} .tb.c{background:var(--coral);color:#fff}
+.tbArr{font-weight:900;font-size:17px}
+.triadBanner .tb{animation:tbCycle 2.4s ease-in-out infinite}
+.triadBanner .tb.s{animation-delay:.8s} .triadBanner .tb.c{animation-delay:1.6s}
+.cmp{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap}
+.cmpBad,.cmpOk{flex:1;min-width:130px;border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;padding:9px 10px;font-weight:800;font-size:13px;line-height:1.35}
+.cmpBad{background:var(--bad)} .cmpOk{background:var(--ok)}
+.cmpBad b,.cmpOk b{font-family:'Courier New',ui-monospace,monospace;font-size:17px}
+.timerWrap{display:flex;align-items:center;gap:10px;margin:8px 0}
+.timerTrack{flex:1;height:18px;border:3px solid #000;border-radius:9px;background:#fff;overflow:hidden}
+.timerBar{height:100%;width:100%;background:var(--mint);transition:width .2s linear}
+.timerBar.low{background:var(--coral)}
+.timerNum{font-weight:900;font-size:17px;font-family:'Courier New',ui-monospace,monospace;min-width:44px;text-align:center;border:3px solid #000;border-radius:10px;background:#fff;padding:3px 4px;box-shadow:2px 2px 0 #000}
+.timerNum.low{background:var(--bad);animation:pulse .8s infinite}
+.expCol{font-family:'Courier New',ui-monospace,monospace;font-weight:900;font-size:28px;text-align:center;line-height:1.3}
+.expLine{border-top:3px solid #000;width:130px;margin:4px auto}
+.expBoxes{display:flex;gap:7px;justify-content:center;margin-top:6px}
+.ebox{width:44px;height:50px;border:3px solid #000;border-radius:10px;background:#fff;box-shadow:3px 3px 0 #000;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;font-family:'Courier New',ui-monospace,monospace}
+.ebox.good{background:var(--ok)} .ebox.bad{background:var(--bad)}
+.lights{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.lamp{
+  display:flex;align-items:center;gap:12px;border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;
+  background:#fff;cursor:pointer;padding:10px 12px;font-family:inherit;text-align:left;
+  transition:transform .08s ease, box-shadow .08s ease, background .2s;
+}
+.lamp:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.lamp svg{flex:0 0 44px}
+.lamp p{font-size:13px;font-weight:700;line-height:1.35;color:var(--ink)}
+.lamp.sel.g{background:#D9F7E3} .lamp.sel.y{background:#FBF0CE} .lamp.sel.r{background:#FADCDC}
+.lamp.sel{outline:3px solid #000;outline-offset:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:12px 0}
+.stat{border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;background:#fff;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:21px;font-weight:900}
+.stat span{font-size:10.5px;font-weight:800;color:var(--gray);letter-spacing:.4px}
+.titleBadge{
+  border:3px solid #000;border-radius:16px;box-shadow:5px 5px 0 #000;background:var(--gold);
+  padding:12px;text-align:center;font-size:19px;font-weight:900;margin:12px 0;
+}
+.reflChip{display:inline-flex;align-items:center;gap:7px;border:2.5px solid #000;border-radius:999px;background:#fff;padding:5px 12px;font-size:12px;font-weight:800;margin:4px 0}
+.reflChip>i{width:13px;height:13px;border-radius:50%;border:2px solid #000}
+.agenda{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.agItem{display:flex;align-items:center;gap:10px;border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;background:#fff;padding:8px 11px;font-size:13px;font-weight:800}
+.agItem .agI{flex:0 0 30px;width:30px;height:30px;border:3px solid #000;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--turq)}
+.mascot{display:flex;justify-content:center;margin:6px 0}
+.mascot svg{width:172px;height:auto;animation:floaty 3.2s ease-in-out infinite}
+.splashTitle{font-size:27px;font-weight:900;line-height:1.15;text-align:center;letter-spacing:.3px;margin:8px 0 4px}
+.splashSub{text-align:center;font-size:14px;font-weight:700;color:var(--gray);margin-bottom:8px}
+.badgeRow{display:flex;justify-content:center;gap:8px;margin:6px 0}
+#confetti{position:absolute;inset:0;z-index:60;pointer-events:none}
+#toast{
+  position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(80px);
+  background:var(--ink);color:#fff;border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;
+  padding:9px 14px;font-size:13px;font-weight:800;z-index:70;opacity:0;transition:all .3s ease;max-width:88%;text-align:center;
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.center{text-align:center}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes bigPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pingZero{0%{transform:scale(.4)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes dropIn{from{transform:translateY(-16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-22px)}}
+@keyframes segPulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes tbCycle{0%,100%{transform:scale(1)}12%{transform:scale(1.1)}24%{transform:scale(1)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+<div id="app" class="splash">
+  <header id="hdr">
+    <button class="hbtn" id="sndBtn" aria-label="Звук вкл/выкл">🔊</button>
+    <div id="prog" aria-label="Прогресс урока"></div>
+    <div id="scoreBox">⭐ <b id="scoreVal">0</b></div>
+    <div id="comboBadge">🔥 ОГОНЬ! x<span id="comboVal">2</span></div>
+  </header>
+  <main id="main"></main>
+  <div id="sheetWrap">
+    <div id="sheetDim"></div>
+    <div id="sheet">
+      <div class="vb ok" id="sheetVerdict">ВЕРНО! ✔</div>
+      <div id="sheetText"></div>
+      <button class="btn btn-xl b-mint" id="sheetBtn">ДАЛЬШЕ ➔</button>
+    </div>
+  </div>
+  <canvas id="confetti"></canvas>
+  <div id="toast"></div>
+</div>
+<script>
+'use strict';
+const GRADE = 4;
+const CATEGORY = 'lesson';
+const TOPIC = 'Письменное деление многозначных на однозначное: нули в частном';
+const MAX_SCORE = 255;
+const EVENTS = 36;
+const tg = window.Telegram && window.Telegram.WebApp;
+try{
+  if(tg){ tg.ready(); tg.expand(); if(tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+    if(tg.setHeaderColor) tg.setHeaderColor('#F8F0DE');
+    if(tg.setBackgroundColor) tg.setBackgroundColor('#F8F0DE'); }
+}catch(e){}
+function haptic(kind){
+  try{
+    if(kind==='light') tg?.HapticFeedback?.impactOccurred('light');
+    else if(kind==='success') tg?.HapticFeedback?.notificationOccurred('success');
+    else if(kind==='error') tg?.HapticFeedback?.notificationOccurred('error');
+  }catch(e){}
+}
+class SoundFX{
+  constructor(){ this.ctx=null; this.on=true; }
+  unlock(){
+    if(!this.ctx){ const AC=window.AudioContext||window.webkitAudioContext; if(AC){ try{ this.ctx=new AC(); }catch(e){} } }
+    if(this.ctx && this.ctx.state==='suspended'){ this.ctx.resume(); }
+  }
+  tone(f,t0,dur,type,vol,slideTo){
+    if(!this.on||!this.ctx) return;
+    try{
+      const c=this.ctx, o=c.createOscillator(), g=c.createGain();
+      o.type=type||'sine'; o.frequency.setValueAtTime(f,t0);
+      if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(vol||0.18,t0+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0+dur+0.03);
+    }catch(e){}
+  }
+  pop(){ this.unlock(); if(!this.ctx) return; this.tone(520,this.ctx.currentTime,0.09,'sine',0.14,880); }
+  tick(){ if(!this.ctx||!this.on) return; this.tone(1050,this.ctx.currentTime,0.045,'square',0.05); }
+  correct(){ this.unlock(); if(!this.ctx) return; const t=this.ctx.currentTime;
+    const fs=[523.25,659.25,783.99,1046.5];
+    for(let i=0;i<fs.length;i++) this.tone(fs[i],t+i*0.09,0.22,'triangle',0.17); }
+  wrong(){ this.unlock(); if(!this.ctx) return; const t=this.ctx.currentTime;
+    this.tone(220,t,0.3,'sawtooth',0.1,70); this.tone(160,t+0.02,0.32,'triangle',0.13,60); }
+  fanfare(){ this.unlock(); if(!this.ctx) return; const t=this.ctx.currentTime;
+    const seq=[[523.25,0],[659.25,0.12],[783.99,0.24],[1046.5,0.36],[783.99,0.54],[1046.5,0.66],[1318.5,0.82]];
+    for(let i=0;i<seq.length;i++) this.tone(seq[i][0],t+seq[i][1],0.3,'triangle',0.15);
+    const ch=[523.25,659.25,783.99,1046.5];
+    for(let i=0;i<ch.length;i++) this.tone(ch[i],t+1.05,0.75,'sine',0.08); }
+}
+const sound=new SoundFX();
+const $=function(s){ return document.querySelector(s); };
+const main=$('#main'), app=$('#app');
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function plural(n,f){
+  const m10=n%10, m100=n%100;
+  if(m10===1 && m100!==11) return f[0];
+  if(m10>=2 && m10<=4 && (m100<12 || m100>14)) return f[1];
+  return f[2];
+}
+const PLACES=[['единица','единицы','единиц'],['десяток','десятка','десятков'],['сотня','сотни','сотен'],['тысяча','тысячи','тысяч']];
+let score=0, streak=0, mult=1, maxCombo=1, firstTryCorrect=0, stageIdx=-1, reflection='';
+let expTimer=null;
+function comboCalc(){ return streak>=6?3:(streak>=3?2:1); }
+function updateHeader(){
+  $('#scoreVal').textContent=score;
+  const cb=$('#comboBadge');
+  if(mult>=2){ $('#comboVal').textContent=mult; cb.classList.add('on'); } else cb.classList.remove('on');
+}
+function scorePlus(n){
+  const box=$('#scoreBox'); box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  const s=document.createElement('span'); s.className='plus'; s.textContent='+'+n;
+  box.appendChild(s); setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },900);
+}
+function registerAnswer(base,firstTry){
+  let pts=base;
+  if(firstTry){
+    streak++; mult=comboCalc(); if(mult>maxCombo) maxCombo=mult;
+    firstTryCorrect++; pts=base*mult;
+  }
+  score+=pts; updateHeader(); scorePlus(pts);
+  sound.correct(); haptic('success');
+}
+function registerMiss(){
+  streak=0; mult=1; updateHeader();
+  sound.wrong(); haptic('error');
+}
+function buildProg(){
+  const p=$('#prog'); p.innerHTML='';
+  for(let i=0;i<8;i++){ const s=document.createElement('div'); s.className='seg'; s.appendChild(document.createElement('i')); p.appendChild(s); }
+}
+function setProg(idx){
+  const segs=document.querySelectorAll('#prog .seg');
+  for(let i=0;i<segs.length;i++){
+    segs[i].classList.remove('done','cur');
+    if(i<idx) segs[i].classList.add('done');
+    else if(i===idx && idx<8) segs[i].classList.add('cur');
+  }
+  if(idx>=8){ for(let i=0;i<segs.length;i++) segs[i].classList.add('done'); }
+}
+let sheetCb=null;
+function openSheet(kind,title,text,btnLabel,cb){
+  const v=$('#sheetVerdict');
+  v.className='vb '+(kind==='ok'?'ok':(kind==='bad'?'bad':'info'));
+  v.textContent=title;
+  $('#sheetText').innerHTML=text;
+  $('#sheetBtn').textContent=btnLabel||'ДАЛЬШЕ ➔';
+  sheetCb=cb;
+  $('#sheetWrap').classList.add('open');
+}
+function closeSheet(){ $('#sheetWrap').classList.remove('open'); }
+$('#sheetBtn').addEventListener('click',function(){
+  sound.pop(); haptic('light'); closeSheet();
+  const cb=sheetCb; sheetCb=null;
+  setTimeout(function(){ if(cb) cb(); },230);
+});
+let toastT=null;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('on');
+  if(toastT) clearTimeout(toastT);
+  toastT=setTimeout(function(){ t.classList.remove('on'); },2100);
+}
+function divModel(a,k){
+  const ds=String(a), n=ds.length;
+  let cur=0, fl=0;
+  for(let i=0;i<n;i++){ cur=cur*10+(+ds[i]); fl++; if(cur>=k) break; }
+  const steps=[]; let partial=cur, end=fl-1, q='';
+  for(;;){
+    const digit=Math.floor(partial/k), prod=digit*k, rem=partial-prod;
+    q+=String(digit);
+    steps.push({partial:partial,digit:digit,prod:prod,rem:rem,end:end});
+    if(end===n-1) break;
+    const nx=+ds[end+1]; partial=rem*10+nx; end++;
+  }
+  return {a:a,k:k,ds:ds,n:n,fl:fl,steps:steps,q:q};
+}
+function Board(wrap,a,k){
+  const m=divModel(a,k); this.m=m; this.c={}; this.hl=[];
+  const qn=m.steps.length, dv=String(m.k).length;
+  const cols=m.n+2+Math.max(dv,qn);
+  const cell=Math.max(22,Math.min(34,Math.floor((Math.min(window.innerWidth,480)-70)/cols)));
+  this.cell=cell;
+  const lineH=12, rows=3*qn+1, tops=[0];
+  for(let r=0;r<rows;r++){ tops.push(tops[r]+((r%3===2 && r>=2)?lineH:cell)); }
+  const b=document.createElement('div'); b.className='board';
+  b.style.width=(cols*cell)+'px'; b.style.height=tops[rows]+'px';
+  this.el=b;
+  const fs=Math.round(cell*0.62);
+  const put=function(key,r,col,txt,cls,hidden){
+    const d=document.createElement('div');
+    d.className='bc'+(cls?' '+cls:'')+(hidden?' hid':'');
+    d.style.left=(col*cell)+'px'; d.style.top=tops[r]+'px';
+    d.style.width=cell+'px'; d.style.height=cell+'px'; d.style.fontSize=fs+'px';
+    d.textContent=txt; b.appendChild(d);
+    if(key) this.c[key]=d;
+    return d;
+  }.bind(this);
+  put(null,0,0,'_','u',false);
+  this.digs=[];
+  for(let i=0;i<m.n;i++){ this.digs.push(put('d'+i,0,i+1,m.ds[i],'',false)); }
+  const ks=String(m.k);
+  for(let j=0;j<dv;j++) put(null,0,m.n+2+j,ks[j],'',false);
+  const vl=document.createElement('div'); vl.className='corner';
+  vl.style.left=((m.n+2)*cell-5)+'px'; vl.style.top='2px'; vl.style.width='3px'; vl.style.height=(tops[2]-4)+'px';
+  b.appendChild(vl);
+  const hln=document.createElement('div'); hln.className='corner';
+  hln.style.left=((m.n+2)*cell-5)+'px'; hln.style.top=(tops[1]-3)+'px'; hln.style.width=(dv*cell+8)+'px'; hln.style.height='3px';
+  b.appendChild(hln);
+  for(let j=0;j<qn;j++){
+    const dc=put('dot'+j,1,m.n+2+j,'','dotcell',true);
+    const dot=document.createElement('i'); dot.className='dot'; dc.appendChild(dot);
+    put('q'+j,1,m.n+2+j,String(m.steps[j].digit),'qd',true);
+  }
+  for(let i=0;i<qn;i++){
+    const st=m.steps[i], endc=st.end+1, ps=String(st.partial), pr=String(st.prod);
+    const w=Math.max(ps.length,pr.length);
+    for(let j=0;j<pr.length;j++) put('p'+i+'_'+j,3*i+1,endc-pr.length+1+j,pr[j],'prodc',true);
+    const ln=document.createElement('div'); ln.className='bline hid';
+    ln.style.left=((endc-w+1)*cell+2)+'px'; ln.style.width=(w*cell-4)+'px'; ln.style.top=(tops[3*i+2]+3)+'px';
+    b.appendChild(ln); this.c['l'+i]=ln;
+    if(i>0){
+      const pref=ps.slice(0,-1);
+      for(let j=0;j<pref.length;j++) put('r'+(i-1)+'_'+j,3*i,endc-ps.length+1+j,pref[j],'remc',true);
+      put('b'+(i-1),3*i,endc,ps.slice(-1),'brought',true);
+      put('u'+i,3*i,endc-ps.length,'_','u',true);
+      if(m.steps[i-1].rem===0) put('g'+(i-1),3*i,endc-1,'0','ghost',true);
+    }
+  }
+  const fr=String(m.steps[qn-1].rem);
+  for(let j=0;j<fr.length;j++) put('f'+j,3*qn,m.n-fr.length+1+j,fr[j],'fin0',true);
+  wrap.innerHTML=''; wrap.appendChild(b);
+}
+Board.prototype.show=function(key){ const e=this.c[key]; if(e) e.classList.remove('hid'); };
+Board.prototype.hide=function(key){ const e=this.c[key]; if(e) e.classList.add('hid'); };
+Board.prototype.showDots=function(){
+  const self=this;
+  for(let j=0;j<this.m.steps.length;j++){
+    (function(jj){ setTimeout(function(){ self.show('dot'+jj); },jj*110); })(j);
+  }
+};
+Board.prototype.clearHl=function(){
+  for(let i=0;i<this.hl.length;i++) this.hl[i].classList.remove('hl');
+  this.hl=[];
+};
+Board.prototype.hlPartial=function(i){
+  this.clearHl();
+  const m=this.m;
+  if(i===0){ this.hl=this.digs.slice(0,m.fl); }
+  else{
+    const ps=String(m.steps[i].partial), pref=ps.slice(0,-1);
+    for(let j=0;j<pref.length;j++){ const e=this.c['r'+(i-1)+'_'+j]; if(e) this.hl.push(e); }
+    const be=this.c['b'+(i-1)]; if(be) this.hl.push(be);
+  }
+  for(let j=0;j<this.hl.length;j++) this.hl[j].classList.add('hl');
+};
+Board.prototype.setQuotientDigit=function(i){
+  this.hide('dot'+i); this.show('q'+i);
+  if(this.m.steps[i].digit===0){ const e=this.c['q'+i]; if(e) e.classList.add('zero'); }
+};
+Board.prototype.showProduct=function(i){
+  const pr=String(this.m.steps[i].prod);
+  for(let j=0;j<pr.length;j++) this.show('p'+i+'_'+j);
+};
+Board.prototype.showLineRem=function(i){
+  this.show('l'+i);
+  const m=this.m;
+  if(i<m.steps.length-1){
+    const rem=m.steps[i].rem;
+    if(rem>0){ const rs=String(rem); for(let j=0;j<rs.length;j++) this.show('r'+i+'_'+j); }
+    else this.show('g'+i);
+  }
+};
+Board.prototype.revealBring=function(i){
+  this.hide('g'+i);
+  this.show('b'+i); this.show('u'+(i+1));
+  const be=this.c['b'+i];
+  if(be){ be.classList.remove('drop'); void be.offsetWidth; be.classList.add('drop'); }
+};
+Board.prototype.showFinal=function(){
+  const fr=String(this.m.steps[this.m.steps.length-1].rem);
+  for(let j=0;j<fr.length;j++) this.show('f'+j);
+};
+function makeBeats(m,mode){
+  const B=[], S=m.steps;
+  B.push({say:'<b>Шаг 1.</b> Первое неполное делимое — <b>'+m.ds.slice(0,m.fl)+'</b>: оно ≥ '+m.k+'. Делим слева направо!',
+    act:function(b){ b.hlPartial(0); }});
+  const left=m.n-m.fl;
+  B.push({say:'<b>Шаг 2.</b> После него осталось '+left+' '+plural(left,['цифра','цифры','цифр'])+' → в частном <b>'+S.length+' '+plural(S.length,['цифра','цифры','цифр'])+'</b>. Ставлю точки-страховки!',
+    act:function(b){ b.showDots(); }});
+  for(let i=0;i<S.length;i++){
+    const st=S[i];
+    if(i>0){
+      const prev=S[i-1];
+      let say;
+      if(prev.rem===0){ say='<b>Сношу '+m.ds[st.end]+'</b> → новое неполное делимое <b>'+st.partial+'</b>.'; }
+      else{
+        const pHi=PLACES[m.n-1-prev.end], pLo=PLACES[m.n-st.end];
+        say='<b>Сношу '+m.ds[st.end]+'</b>. Остаток '+prev.rem+' '+plural(prev.rem,pHi)+' = '+(prev.rem*10)+' '+plural(prev.rem*10,pLo)+', плюс '+m.ds[st.end]+' → <b>'+st.partial+'</b>.';
+      }
+      if(mode==='trap' && st.partial<m.k){ say='⚠️ <b>Сношу '+m.ds[st.end]+'.</b> Внимание: <b>'+st.partial+' < '+m.k+'</b> — это ловушка!'; }
+      B.push({say:'<b>Шаг 4.</b> '+say,
+        act:(function(idx){ return function(b){ b.revealBring(idx-1); b.hlPartial(idx); }; })(i)});
+    }
+    let tri;
+    if(st.digit===0){
+      tri='🕳 <b>ЛОВУШКА!</b> '+st.partial+' < '+m.k+' — делить нечего. <b>Пишу 0 в частное!</b> Умножаю: 0×'+m.k+'=0. Вычитаю: '+st.partial+'−0='+st.rem+'. Точка спасена!';
+    }else{
+      tri='<b>Делю:</b> '+st.partial+':'+m.k+'='+st.digit+'. <b>Умножаю:</b> '+st.digit+'×'+m.k+'='+st.prod+'. <b>Вычитаю:</b> '+st.partial+'−'+st.prod+'='+st.rem+'.';
+      if(st.rem>0) tri+=' Остаток '+st.rem+' < '+m.k+' ✔';
+    }
+    B.push({say:'<b>Шаг 3.</b> '+tri,
+      act:(function(idx,last){ return function(b){ b.setQuotientDigit(idx); b.showProduct(idx); b.showLineRem(idx); if(last) b.showFinal(); }; })(i,i===S.length-1)});
+  }
+  B.push({say:'<b>Шаг 5. Проверка:</b> '+m.q+' × '+m.k+' = '+m.a+' ✔ Все точки заполнены. Ответ: <b>'+m.q+'</b>.',
+    act:function(b){}});
+  return B;
+}
+function DemoPlayer(board,beats,narr,nextBtn,skipBtn,onDone){
+  let idx=-1;
+  const finish=function(){
+    nextBtn.style.display='none';
+    if(skipBtn) skipBtn.style.display='none';
+    onDone();
+  };
+  nextBtn.addEventListener('click',function(){
+    idx++;
+    if(idx>=beats.length) return;
+    beats[idx].act(board);
+    narr.innerHTML=beats[idx].say;
+    sound.pop(); haptic('light');
+    if(idx===beats.length-1) finish();
+  });
+  if(skipBtn) skipBtn.addEventListener('click',function(){
+    sound.pop(); haptic('light');
+    while(idx<beats.length-1){ idx++; beats[idx].act(board); }
+    narr.innerHTML=beats[beats.length-1].say;
+    finish();
+  });
+}
+function cornerSVG(a,k){
+  const ds=String(a), ks=String(k), n=ds.length, dv=ks.length;
+  const vx=28+n*27+4;
+  let s='<svg viewBox="0 0 320 116" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Схема деления в столбик">';
+  s+='<rect x="13" y="15" width="300" height="96" rx="14" fill="#A4AAA1" opacity="0.45"/>';
+  s+='<rect x="7" y="8" width="300" height="96" rx="14" fill="#FFFDF7" stroke="#000" stroke-width="3"/>';
+  for(let i=0;i<n;i++){ s+='<text x="'+(28+i*27)+'" y="52" font-family="Courier New,monospace" font-size="30" font-weight="bold" fill="#4C392E">'+ds[i]+'</text>'; }
+  s+='<path d="M '+vx+' 18 L '+vx+' 90 M '+vx+' 58 L '+(vx+16+dv*27)+' 58" stroke="#000" stroke-width="3" stroke-linecap="round" fill="none"/>';
+  for(let j=0;j<dv;j++){ s+='<text x="'+(vx+16+j*27)+'" y="48" font-family="Courier New,monospace" font-size="30" font-weight="bold" fill="#5AA3CD">'+ks[j]+'</text>'; }
+  s+='<rect x="'+(vx+10)+'" y="64" width="'+(dv*27+16)+'" height="28" rx="8" fill="none" stroke="#9C335A" stroke-width="2.5" stroke-dasharray="5 4"/>';
+  s+='<text x="'+(vx+10+(dv*27+16)/2)+'" y="85" text-anchor="middle" font-family="Courier New,monospace" font-size="20" font-weight="bold" fill="#9C335A">?</text>';
+  s+='<path d="M 34 14 L 46 14 L 40 24 Z" fill="#E55B5E" stroke="#000" stroke-width="2"/>';
+  s+='<text x="52" y="24" font-size="10" font-weight="bold" fill="#E55B5E">старт слева</text>';
+  s+='<text x="28" y="100" font-size="10" font-weight="bold" fill="#A4AAA1">делимое</text>';
+  s+='<text x="'+(vx+12)+'" y="104" font-size="10" font-weight="bold" fill="#A4AAA1">делитель</text>';
+  s+='</svg>';
+  return s;
+}
+function huntSVG(a,k,wrong){
+  const left=String(a)+' : '+String(k)+' = ';
+  const wx=30+left.length*15.2;
+  const ww=String(wrong).length*15.2;
+  let s='<svg viewBox="0 0 320 122" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Карточка с ошибкой">';
+  s+='<rect x="15" y="19" width="292" height="86" rx="14" fill="#A4AAA1" opacity="0.45"/>';
+  s+='<g transform="rotate(-1.5 155 55)">';
+  s+='<rect x="9" y="12" width="292" height="86" rx="14" fill="#FFFDF7" stroke="#000" stroke-width="3"/>';
+  s+='<text x="30" y="64" font-family="Courier New,monospace" font-size="25" font-weight="bold" fill="#4C392E">'+left+'</text>';
+  s+='<text x="'+wx+'" y="64" font-family="Courier New,monospace" font-size="25" font-weight="bold" fill="#5B575F">'+wrong+'</text>';
+  s+='<path d="M '+(wx-5)+' 44 L '+(wx+ww+5)+' 66 M '+(wx-5)+' 66 L '+(wx+ww+5)+' 44" stroke="#E55B5E" stroke-width="4" stroke-linecap="round"/>';
+  s+='<g transform="rotate(4 253 29)"><rect x="210" y="18" width="86" height="22" rx="8" fill="#E55B5E" stroke="#000" stroke-width="2.5"/>';
+  s+='<text x="253" y="34" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">ОШИБКА</text></g>';
+  s+='</g>';
+  s+='<circle cx="262" cy="88" r="20" fill="#5AA3CD" fill-opacity="0.25" stroke="#000" stroke-width="3"/>';
+  s+='<path d="M 276 102 L 296 117" stroke="#000" stroke-width="6" stroke-linecap="round"/>';
+  s+='<path d="M 252 82 Q 256 76 263 76" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  s+='</svg>';
+  return s;
+}
+function clockSVG(){
+  return '<svg viewBox="0 0 64 64" width="42" height="42" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+  +'<circle cx="32" cy="34" r="27" fill="#A4AAA1" opacity="0.45"/>'
+  +'<circle cx="30" cy="31" r="27" fill="#FFFDF7" stroke="#000" stroke-width="3"/>'
+  +'<path d="M 30 10 L 30 16 M 30 46 L 30 52 M 9 31 L 15 31 M 45 31 L 51 31" stroke="#A4AAA1" stroke-width="3" stroke-linecap="round"/>'
+  +'<path d="M 30 31 L 30 16" stroke="#E55B5E" stroke-width="4" stroke-linecap="round"/>'
+  +'<path d="M 30 31 L 41 35" stroke="#4C392E" stroke-width="4" stroke-linecap="round"/>'
+  +'<circle cx="30" cy="31" r="3" fill="#4C392E"/></svg>';
+}
+function mascotSVG(){
+  return '<svg viewBox="0 0 200 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Карандаш-детектив">'
+  +'<ellipse cx="100" cy="176" rx="60" ry="9" fill="#A4AAA1" opacity="0.4"/>'
+  +'<circle cx="38" cy="60" r="15" fill="#DDD6FE" stroke="#000" stroke-width="3"/>'
+  +'<text x="38" y="67" text-anchor="middle" font-family="Courier New,monospace" font-size="19" font-weight="bold" fill="#9C335A">0</text>'
+  +'<path d="M 74 40 L 134 40 L 134 148 L 74 148 Z" fill="#A4AAA1" opacity="0.4" transform="translate(5 5)"/>'
+  +'<rect x="70" y="22" width="60" height="24" rx="10" fill="#9C335A" stroke="#000" stroke-width="3"/>'
+  +'<rect x="70" y="40" width="60" height="108" rx="12" fill="#EECA72" stroke="#000" stroke-width="3"/>'
+  +'<path d="M 90 46 L 90 142 M 110 46 L 110 142" stroke="#E0936B" stroke-width="3" opacity="0.55"/>'
+  +'<polygon points="70,148 130,148 100,184" fill="#EAE9DC" stroke="#000" stroke-width="3" stroke-linejoin="round"/>'
+  +'<polygon points="91,166 109,166 100,181" fill="#4C392E" stroke="#000" stroke-width="2" stroke-linejoin="round"/>'
+  +'<circle cx="88" cy="86" r="5" fill="#4C392E"/><circle cx="112" cy="86" r="5" fill="#4C392E"/>'
+  +'<circle cx="90" cy="84" r="1.6" fill="#fff"/><circle cx="114" cy="84" r="1.6" fill="#fff"/>'
+  +'<circle cx="80" cy="98" r="4" fill="#E55B5E" opacity="0.5"/><circle cx="120" cy="98" r="4" fill="#E55B5E" opacity="0.5"/>'
+  +'<path d="M 88 104 Q 100 114 112 104" stroke="#4C392E" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  +'<path d="M 130 96 L 152 84" stroke="#4C392E" stroke-width="3" stroke-linecap="round"/>'
+  +'<circle cx="163" cy="73" r="20" fill="#5AA3CD" fill-opacity="0.3" stroke="#000" stroke-width="3"/>'
+  +'<path d="M 152 66 Q 156 59 164 59" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  +'<path d="M 177 87 L 191 101" stroke="#000" stroke-width="6" stroke-linecap="round"/>'
+  +'</svg>';
+}
+function trophySVG(){
+  return '<svg viewBox="0 0 200 170" width="170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Кубок">'
+  +'<ellipse cx="100" cy="158" rx="58" ry="9" fill="#A4AAA1" opacity="0.4"/>'
+  +'<path d="M 60 48 Q 36 50 40 70 Q 44 88 62 86" fill="none" stroke="#000" stroke-width="3"/>'
+  +'<path d="M 140 48 Q 164 50 160 70 Q 156 88 138 86" fill="none" stroke="#000" stroke-width="3"/>'
+  +'<rect x="92" y="110" width="16" height="24" fill="#EECA72" stroke="#000" stroke-width="3"/>'
+  +'<rect x="68" y="132" width="64" height="16" rx="6" fill="#4C392E" stroke="#000" stroke-width="3"/>'
+  +'<path d="M 60 40 L 140 40 L 140 78 Q 140 112 100 112 Q 60 112 60 78 Z" fill="#EECA72" stroke="#000" stroke-width="3" stroke-linejoin="round"/>'
+  +'<rect x="54" y="30" width="92" height="15" rx="7" fill="#E0936B" stroke="#000" stroke-width="3"/>'
+  +'<polygon points="100,58 104.7,68.6 116.2,69.4 107.4,76.9 110.2,88.1 100,82 89.8,88.1 92.6,76.9 83.8,69.4 95.3,68.6" fill="#FFFDF7" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>'
+  +'<path d="M 70 50 Q 70 70 76 82" stroke="#FFFDF7" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7"/>'
+  +'</svg>';
+}
+function starsSVG(n){
+  let s='<svg viewBox="0 0 150 46" width="150" xmlns="http://www.w3.org/2000/svg" aria-label="Звёзды: '+n+' из 3">';
+  const pts='0,-16 4.7,-5 15.2,-5 6.8,2.6 9.9,13 0,6.6 -9.9,13 -6.8,2.6 -15.2,-5 -4.7,-5';
+  for(let i=0;i<3;i++){
+    const fill=i<n?'#EECA72':'#EAE9DC';
+    s+='<polygon points="'+pts+'" transform="translate('+(25+i*50)+' 24)" fill="'+fill+'" stroke="#000" stroke-width="3" stroke-linejoin="round"/>';
+  }
+  s+='</svg>';
+  return s;
+}
+function lampSVG(color){
+  return '<svg viewBox="0 0 44 44" width="44" height="44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+  +'<circle cx="24" cy="24" r="17" fill="#A4AAA1" opacity="0.45"/>'
+  +'<circle cx="21" cy="21" r="17" fill="'+color+'" stroke="#000" stroke-width="3"/>'
+  +'<circle cx="15" cy="15" r="5" fill="#fff" opacity="0.55"/></svg>';
+}
+let recon=[], hunt=[], trapQ=null;
+function buildQuiz(){
+  const exs=shuffle([
+    {a:615,k:3,fp:'6',dots:3,left:2,fpOpts:['6','61','15','615'],why:'6 ≥ 3 — одной цифры хватает: начинаем с неё.'},
+    {a:2739,k:3,fp:'27',dots:3,left:2,fpOpts:['2','27','273','7'],why:'2 < 3 — одной цифры мало, берём две: 27 ≥ 3.'},
+    {a:4056,k:4,fp:'4',dots:4,left:3,fpOpts:['4','40','405','0'],why:'4 = 4 — уже хватает! Первое неполное делимое — 4.'}
+  ]);
+  recon=[];
+  for(let i=0;i<exs.length;i++){
+    const ex=exs[i];
+    recon.push({
+      visual:cornerSVG(ex.a,ex.k),
+      prompt:'Разведка: '+ex.a+' : '+ex.k+'. Какое число станет первым неполным делимым?',
+      cols:2, base:10,
+      options:shuffle(ex.fpOpts.map(function(t){ return {t:t,ok:t===ex.fp}; })),
+      explain:ex.why+' Делим слева направо: берём столько цифр, чтобы число было не меньше делителя.'
+    });
+    recon.push({
+      visual:cornerSVG(ex.a,ex.k),
+      prompt:'Сколько точек-страховок поставим в частное для '+ex.a+' : '+ex.k+'?',
+      cols:2, base:10,
+      options:shuffle(['2','3','4','5'].map(function(t){ return {t:t,ok:(+t)===ex.dots}; })),
+      explain:'Первое неполное делимое — '+ex.fp+'. После него осталось '+ex.left+' '+plural(ex.left,['цифра','цифры','цифр'])+': '+ex.left+' + 1 = '+ex.dots+' '+plural(ex.dots,['точка','точки','точек'])+' в частном. Точки не дадут потерять разряд!'
+    });
+  }
+  hunt=shuffle([
+    {a:615,k:3,wrong:'25',correct:'205',opts:['205','250','25','215'],
+     why:'После 2 сносим 1: 1 < 3 → в частное пишем 0, потом сносим 5 → 15:3=5. Верный ответ 205: ноль жил в разряде десятков!'},
+    {a:8120,k:40,wrong:'23',correct:'203',opts:['203','230','23','2003'],
+     why:'Зачеркни по нулю: 8120:40 = 812:4. После 2 сносим 1: 1 < 4 → пиши 0, затем 12:4=3. Верно: 203 — ноль стоит на второй точке!'},
+    {a:972,k:9,wrong:'18',correct:'108',opts:['108','180','18','118'],
+     why:'9:9=1, сносим 7: 7 < 9 → в частное 0, затем 72:9=8. Верно: 108, а не 18 — ноль держит разряд десятков.'}
+  ]).map(function(c){
+    return {
+      visual:huntSVG(c.a,c.k,c.wrong),
+      prompt:'Карточка с ошибкой: '+c.a+' : '+c.k+' = '+c.wrong+' ❌ Поймай потерянный ноль — какой ответ верный?',
+      cols:2, base:10,
+      options:shuffle(c.opts.map(function(t){ return {t:t,ok:t===c.correct}; })),
+      explain:c.why
+    };
+  });
+  trapQ={
+    visual:cornerSVG(816,4),
+    prompt:'Снесли 1 — она меньше делителя 4. Что пишем в частное на этом шаге?',
+    cols:1, base:10,
+    options:shuffle([
+      {t:'0 — ноль держит разряд',ok:true},
+      {t:'1 — сколько снесли',ok:false},
+      {t:'Ничего: сразу сносим 6',ok:false},
+      {t:'4 — как делитель',ok:false}
+    ]),
+    explain:'Неполное делимое меньше делителя — в частное пишем 0 и только потом сносим следующую цифру. Пропустишь ноль — получишь 24 вместо 204: ответ уменьшится в 10 раз!'
+  };
+}
+function renderQ(q,meta,onDone){
+  main.scrollTop=0;
+  let h='<div class="stage">';
+  h+='<span class="tag '+(meta.tagCls||'')+'">'+meta.tag+'</span>';
+  if(meta.counter) h+='<span class="counter">'+meta.counter+'</span>';
+  h+='<h2 class="stitle">'+meta.title+'</h2>';
+  if(meta.sub) h+='<div class="sub">'+meta.sub+'</div>';
+  h+='<div class="card"><div class="svgBox">'+q.visual+'</div><div class="qtext">'+q.prompt+'</div>';
+  h+='<div class="'+(q.cols===1?'grid1':'grid2')+'">';
+  for(let i=0;i<q.options.length;i++){
+    h+='<button class="ans'+(q.cols===1?' text':'')+'" data-i="'+i+'">'+q.options[i].t+'</button>';
+  }
+  h+='</div></div></div>';
+  main.innerHTML=h;
+  const btns=main.querySelectorAll('.ans');
+  btns.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      const i=+btn.getAttribute('data-i');
+      const opt=q.options[i];
+      btns.forEach(function(b2){
+        b2.classList.add('lock');
+        if(q.options[+b2.getAttribute('data-i')].ok) b2.classList.add('good');
+        else if(b2!==btn) b2.classList.add('dim');
+      });
+      if(opt.ok){
+        registerAnswer(q.base,true);
+        openSheet('ok','ВЕРНО! ✔',q.explain,'ДАЛЬШЕ ➔',onDone);
+      }else{
+        btn.classList.add('bad');
+        registerMiss();
+        openSheet('bad','УПС! ✖',q.explain,'ДАЛЬШЕ ➔',onDone);
+      }
+    });
+  });
+}
+function legendHTML(){
+  return '<div class="legend">'
+  +'<span class="lg"><i style="background:#EECA72"></i>неполное делимое</span>'
+  +'<span class="lg"><i style="background:#E0936B"></i>снесённая цифра</span>'
+  +'<span class="lg"><i style="background:#fff;border-color:#E55B5E"></i>остаток</span>'
+  +'<span class="lg"><i style="background:#9C335A;border-radius:50%"></i>точки-страховки</span>'
+  +'</div>';
+}
+function keypadHTML(){
+  let h='<div class="keys">';
+  for(let i=1;i<=9;i++) h+='<button class="key" data-k="'+i+'">'+i+'</button>';
+  h+='<button class="key k-del" data-k="del" aria-label="Стереть">⌫</button>';
+  h+='<button class="key" data-k="0">0</button>';
+  h+='<button class="key k-ok" data-k="ok" aria-label="Проверить">✔</button>';
+  return h+'</div>';
+}
+function renderTerms(){
+  const terms=['Делимое','Делитель','Частное','Неполное делимое'];
+  const defs=['Число, которое делят','Число, на которое делят','Результат деления','Часть делимого, с которой работаем на этом шаге'];
+  const order=shuffle([0,1,2,3]);
+  let h='<div class="stage"><span class="tag">БЛОК 1 · РАЗМИНКА</span>';
+  h+='<h2 class="stitle">Кто есть кто в делении?</h2>';
+  h+='<div class="sub">Сначала нажми <b>термин слева</b>, потом его <b>смысл справа</b>. Собери все 4 пары!</div>';
+  h+='<div class="card paper2"><div class="exChip"><span class="c0">12</span> : <span class="c1">4</span> = <span class="c2">3</span></div>';
+  h+='<div class="center" style="font-size:11.5px;font-weight:800"><span style="color:#E55B5E">делимое</span> : <span style="color:#5AA3CD">делитель</span> = <span style="color:#2E9E63">частное</span></div></div>';
+  h+='<div class="termGrid"><div class="termCol">';
+  for(let i=0;i<4;i++) h+='<button class="tbtn" data-t="'+i+'">'+terms[i]+'</button>';
+  h+='</div><div class="termCol">';
+  for(let j=0;j<4;j++) h+='<button class="tbtn" data-d="'+order[j]+'">'+defs[order[j]]+'</button>';
+  h+='</div></div>';
+  h+='<div class="triadBanner" id="triad"><span class="tb g">РАЗДЕЛИ</span><span class="tbArr">➔</span><span class="tb s">УМНОЖЬ</span><span class="tbArr">➔</span><span class="tb c">ВЫЧТИ</span></div>';
+  h+='<div class="card mint" id="termNote" style="display:none"><b>Секрет столбика:</b> сложение и вычитание — одно действие, а деление в столбик — целый цикл из трёх: <b>Раздели ➔ Умножь ➔ Вычти</b>. И так по кругу!</div>';
+  h+='<button class="btn btn-xl b-gold" id="termsGo" style="display:none">К АЛГОРИТМУ ➔</button>';
+  h+='</div>';
+  main.innerHTML=h;
+  const pairFirst=[true,true,true,true];
+  let sel=null, matched=0;
+  const tbtns=main.querySelectorAll('[data-t]'), dbtns=main.querySelectorAll('[data-d]');
+  tbtns.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      if(btn.classList.contains('lock')) return;
+      sound.pop(); haptic('light');
+      tbtns.forEach(function(b){ b.classList.remove('sel'); });
+      btn.classList.add('sel');
+      sel=+btn.getAttribute('data-t');
+    });
+  });
+  dbtns.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      if(btn.classList.contains('lock')) return;
+      if(sel===null){ toast('Сначала выбери термин слева!'); sound.pop(); return; }
+      const d=+btn.getAttribute('data-d');
+      const tbtn=main.querySelector('[data-t="'+sel+'"]');
+      if(d===sel){
+        btn.classList.add('lock','p'+d); tbtn.classList.remove('sel'); tbtn.classList.add('lock','p'+d);
+        registerAnswer(10,pairFirst[d]);
+        matched++; sel=null;
+        if(matched===4){
+          $('#triad').classList.add('on');
+          $('#termNote').style.display='block';
+          const go=$('#termsGo'); go.style.display='flex'; go.style.animation='riseIn .3s ease both';
+          $('#termNote').style.animation='riseIn .3s ease both';
+        }
+      }else{
+        pairFirst[+tbtn.getAttribute('data-t')]=false;
+        registerMiss();
+        btn.classList.add('err'); tbtn.classList.add('err');
+        setTimeout(function(){ btn.classList.remove('err'); tbtn.classList.remove('err'); },450);
+        tbtn.classList.remove('sel'); sel=null;
+      }
+    });
+  });
+  $('#termsGo').addEventListener('click',function(){ sound.pop(); haptic('light'); goStage(1); });
+}
+function renderAlgo(a,k){
+  a=a||4536; k=k||4;
+  let h='<div class="stage"><span class="tag t-gold">БЛОК 2 · АЛГОРИТМ</span>';
+  h+='<h2 class="stitle">5 шагов деления в столбик</h2>';
+  h+='<div class="sub">Единый алгоритм на все случаи жизни. Смотри на пример <b>'+a+' : '+k+'</b>.</div>';
+  h+='<div class="stepsList">';
+  const steps=[
+    '<b>Найди первое неполное делимое:</b> бери слева столько цифр, чтобы число было ≥ делителя.',
+    '<b>Поставь точки:</b> цифр в частном = оставшиеся цифры делимого + 1. Это страховка!',
+    '<b>Триада:</b> Раздели ➔ Умножь ➔ Вычти. Остаток всегда меньше делителя.',
+    '<b>Снеси следующую цифру:</b> 1 единица старшего разряда = 10 единиц младшего.',
+    '<b>Повторяй и проверь:</b> частное × делитель = делимое. Проверка — 15 секунд!'
+  ];
+  for(let i=0;i<5;i++) h+='<div class="stepRow"><span class="num">'+(i+1)+'</span><p>'+steps[i]+'</p></div>';
+  h+='</div>';
+  h+='<div class="card"><div class="exChip">'+a+' : '+k+'</div>'+legendHTML();
+  h+='<div class="boardWrap" id="algoBoard"></div>';
+  h+='<div class="narr" id="algoNarr">Жми «ДАЛЬШЕ ▶» — разберём пример по шагам, как на доске.</div>';
+  h+='<div class="doneRow"><button class="btn b-gold" id="algoNext">ДАЛЬШЕ ▶</button><button class="btn" id="algoSkip">⏭ ВСЁ СРАЗУ</button></div>';
+  h+='<div class="doneRow" id="algoDone" style="display:none"><button class="btn" id="algoSwap">🔁 ДРУГОЙ ПРИМЕР</button><button class="btn b-coral" id="algoGo">К ЛОВУШКЕ ➔</button></div>';
+  h+='</div></div>';
+  main.innerHTML=h;
+  const board=new Board($('#algoBoard'),a,k);
+  DemoPlayer(board,makeBeats(board.m,'algo'),$('#algoNarr'),$('#algoNext'),$('#algoSkip'),function(){
+    $('#algoDone').style.display='flex';
+    $('#algoDone').style.animation='riseIn .3s ease both';
+  });
+  $('#algoSwap').addEventListener('click',function(){
+    sound.pop(); haptic('light');
+    if(a===4536) renderAlgo(7485,3); else renderAlgo(4536,4);
+    main.scrollTop=0;
+  });
+  $('#algoGo').addEventListener('click',function(){ sound.pop(); haptic('light'); goStage(2); });
+}
+function renderTrap(){
+  let h='<div class="stage"><span class="tag t-coral">БЛОК 3 · ЛОВУШКА</span>';
+  h+='<h2 class="stitle">Ох, эти нули!</h2>';
+  h+='<div class="sub">Самый опасный момент: после сноса число <b>меньше делителя</b>. Смотри, что случится, если забыть ноль.</div>';
+  h+='<div class="card"><div class="exChip">816 : 4</div>'+legendHTML();
+  h+='<div class="boardWrap" id="trapBoard"></div>';
+  h+='<div class="narr" id="trapNarr">Жми «ДАЛЬШЕ ▶» и следи за фиолетовыми точками в частном.</div>';
+  h+='<div class="doneRow"><button class="btn b-gold" id="trapNext">ДАЛЬШЕ ▶</button><button class="btn" id="trapSkip">⏭ ВСЁ СРАЗУ</button></div>';
+  h+='<div id="trapDone" style="display:none">';
+  h+='<div class="cmp"><div class="cmpBad">❌ Без нуля: <b>24</b><br>24 × 4 = 96 — это не 816!</div>';
+  h+='<div class="cmpOk">✅ С нулём: <b>204</b><br>204 × 4 = 816 ✔</div></div>';
+  h+='<button class="btn btn-xl b-rasp" id="trapQBtn" style="margin-top:12px">ОТВЕТИТЬ НА ВОПРОС ➔</button>';
+  h+='</div></div></div>';
+  main.innerHTML=h;
+  const board=new Board($('#trapBoard'),816,4);
+  DemoPlayer(board,makeBeats(board.m,'trap'),$('#trapNarr'),$('#trapNext'),$('#trapSkip'),function(){
+    $('#trapDone').style.display='block';
+    $('#trapDone').style.animation='riseIn .3s ease both';
+  });
+  $('#trapQBtn').addEventListener('click',function(){
+    sound.pop(); haptic('light');
+    renderQ(trapQ,{tag:'БЛОК 3 · ВОПРОС',tagCls:'t-coral',title:'Проверь себя',sub:'Вспомни ловушку, которую мы только что разобрали.'},function(){ goStage(3); });
+  });
+}
+let reconIdx=0;
+function renderRecon(){ reconIdx=0; showReconQ(); }
+function showReconQ(){
+  if(reconIdx>=recon.length){ goStage(4); return; }
+  const q=recon[reconIdx];
+  renderQ(q,{tag:'БЛОК 4 · УПР. 1',tagCls:'t-lav',title:'Разведка: поставь точки',
+    sub:'Не выполняй деление! Только разведка: первое неполное делимое и количество точек.',
+    counter:(reconIdx+1)+' / '+recon.length},
+    function(){ reconIdx++; showReconQ(); });
+}
+let simExIdx=0;
+function renderSim(){ simExIdx=0; startSim(); }
+function startSim(){
+  const EX=[{a:5936,k:2,label:'A'},{a:824,k:4,label:'B'}];
+  const ex=EX[simExIdx];
+  let h='<div class="stage"><span class="tag t-lav">БЛОК 4 · УПР. 2</span><span class="counter">пример '+ex.label+' из 2</span>';
+  h+='<h2 class="stitle">Тренажёр: Делю–Умножаю–Вычитаю</h2>';
+  h+='<div class="sub">Проговаривай каждый шаг вслух: «Делю… Умножаю… Вычитаю… Сношу…» Точки уже стоят!</div>';
+  h+='<div class="card"><div class="exChip">'+ex.a+' : '+ex.k+'</div>'+legendHTML();
+  h+='<div class="boardWrap" id="simBoard"></div>';
+  h+='<div class="triRow"><span class="tri a0" id="tri0">🟡 ДЕЛЮ</span><span class="tri a1" id="tri1">🔵 УМНОЖАЮ</span><span class="tri a2" id="tri2">🔴 ВЫЧИТАЮ</span></div>';
+  h+='<div class="prompt" id="simPrompt"></div><div class="promptSub" id="simSub"></div>';
+  h+='<div id="simInput"><div class="inp" id="simInp">▁</div>'+keypadHTML()+'</div>';
+  h+='<button class="btn btn-xl b-turq bringBtn" id="simBring" style="display:none"></button>';
+  h+='<div class="hint" id="simHint"></div>';
+  h+='<div class="card mint" id="simVerify" style="display:none;font-family:Courier New,monospace;font-weight:900;text-align:center;font-size:17px"></div>';
+  h+='</div></div>';
+  main.innerHTML=h;
+  const board=new Board($('#simBoard'),ex.a,ex.k);
+  board.showDots(); board.hlPartial(0);
+  const m=board.m;
+  let si=0, phase='divide', buf='', firstTry=true, mistakes=0, simDone=false;
+  const inp=$('#simInp'), hint=$('#simHint');
+  function maxLen(){ return phase==='multiply'?2:1; }
+  function setHint(t){ hint.innerHTML=t; }
+  function updateUI(){
+    const st=m.steps[si];
+    ['tri0','tri1','tri2'].forEach(function(id){ $('#'+id).classList.remove('on'); });
+    const bringBtn=$('#simBring'), inputBox=$('#simInput');
+    if(phase==='divide'){
+      $('#tri0').classList.add('on');
+      $('#simPrompt').textContent='Делю: '+st.partial+' : '+m.k+' = ?';
+      $('#simSub').textContent='Впиши одну цифру частного'+(st.partial<m.k?' — внимание, ловушка!':'');
+      inputBox.style.display='block'; bringBtn.style.display='none';
+    }else if(phase==='multiply'){
+      $('#tri1').classList.add('on');
+      $('#simPrompt').textContent='Умножаю: '+st.digit+' × '+m.k+' = ?';
+      $('#simSub').textContent='Проверь цифру частного умножением';
+      inputBox.style.display='block'; bringBtn.style.display='none';
+    }else if(phase==='subtract'){
+      $('#tri2').classList.add('on');
+      $('#simPrompt').textContent='Вычитаю: '+st.partial+' − '+st.prod+' = ?';
+      $('#simSub').textContent='Найди остаток: он обязан быть меньше '+m.k;
+      inputBox.style.display='block'; bringBtn.style.display='none';
+    }else{
+      $('#simPrompt').textContent='Сношу цифру ↓';
+      $('#simSub').textContent='Припиши следующую цифру делимого к остатку';
+      inputBox.style.display='none';
+      bringBtn.style.display='flex';
+      bringBtn.textContent='СНЕСТИ '+m.ds[m.steps[si+1].end]+' ↓';
+    }
+    inp.textContent=buf===''?'▁':buf;
+  }
+  function finishExample(){
+    simDone=true;
+    board.showFinal(); board.clearHl();
+    $('#simInput').style.display='none'; $('#simBring').style.display='none';
+    ['tri0','tri1','tri2'].forEach(function(id){ $('#'+id).classList.add('on'); });
+    $('#simPrompt').textContent='Готово!';
+    $('#simSub').textContent='Все точки заполнены — проверяем умножением';
+    const v=$('#simVerify');
+    v.textContent='Проверка: '+m.q+' × '+m.k+' = '+m.a+' ✔';
+    v.style.display='block'; v.style.animation='riseIn .3s ease both';
+    let txt;
+    if(simExIdx===0){
+      txt=mistakes===0
+        ?'Ни одной ошибки — чисто сработано! Проверка умножением сошлась: '+m.q+' × '+m.k+' = '+m.a+'.'
+        :'Проверка сошлась: '+m.q+' × '+m.k+' = '+m.a+' ✔ Ошибок по пути: '+mistakes+'. Точки-страховки удержали все разряды.';
+    }else{
+      txt='Ноль пойман: ответ '+m.q+', а не 26! Проверка: '+m.q+' × '+m.k+' = '+m.a+' ✔ '+(mistakes===0?'Без ошибок — блеск!':'Ошибок: '+mistakes+'. Главное — разряды целы.');
+    }
+    openSheet('ok','ПРИМЕР РАЗОБРАН! ✔',txt,'ДАЛЬШЕ ➔',function(){
+      simExIdx++;
+      if(simExIdx<EX.length) startSim(); else goStage(5);
+    });
+  }
+  function submit(){
+    if(simDone) return;
+    if(buf===''){ inp.classList.remove('err'); void inp.offsetWidth; inp.classList.add('err'); setHint('Сначала введи ответ на клавиатуре!'); return; }
+    const st=m.steps[si];
+    const expected=phase==='divide'?st.digit:(phase==='multiply'?st.prod:st.rem);
+    if((+buf)===expected){
+      registerAnswer(5,firstTry);
+      inp.classList.add('okflash');
+      setTimeout(function(){ inp.classList.remove('okflash'); },350);
+      if(phase==='divide'){
+        board.setQuotientDigit(si);
+        setHint(st.digit===0?'🕳 Ноль пойман! Он держит разряд — точка спасена.':'');
+        phase='multiply';
+      }else if(phase==='multiply'){
+        board.showProduct(si);
+        setHint('');
+        phase='subtract';
+      }else{
+        board.showLineRem(si);
+        if(si===m.steps.length-1){ buf=''; firstTry=true; finishExample(); return; }
+        setHint('Остаток '+st.rem+' < '+m.k+' ✔');
+        phase='bring';
+      }
+      firstTry=true; buf=''; updateUI();
+    }else{
+      registerMiss(); firstTry=false; mistakes++;
+      inp.classList.remove('err'); void inp.offsetWidth; inp.classList.add('err');
+      if(phase==='divide'){
+        setHint(st.partial<m.k
+          ?st.partial+' меньше '+m.k+': делить нечего — в частное идёт 0! Точка обязана заполниться.'
+          :'Подбери цифру: '+m.k+' × ? должно быть ≤ '+st.partial+', а остаток — меньше '+m.k+'.');
+      }else if(phase==='multiply'){
+        setHint('Умножь цифру частного '+st.digit+' на делитель '+m.k+'.');
+      }else{
+        setHint('Вычти из '+st.partial+' произведение '+st.prod+'. Остаток обязан быть меньше '+m.k+'!');
+      }
+      buf=''; updateUI();
+    }
+  }
+  main.querySelectorAll('.key').forEach(function(key){
+    key.addEventListener('click',function(){
+      if(simDone||phase==='bring') return;
+      const kv=key.getAttribute('data-k');
+      if(kv==='del'){ buf=buf.slice(0,-1); sound.pop(); haptic('light'); updateUI(); }
+      else if(kv==='ok'){ submit(); }
+      else{
+        if(buf.length<maxLen()){ buf+=kv; sound.pop(); haptic('light'); updateUI(); }
+      }
+    });
+  });
+  $('#simBring').addEventListener('click',function(){
+    if(simDone||phase!=='bring') return;
+    sound.pop(); haptic('light');
+    const prev=m.steps[si];
+    board.revealBring(si);
+    si++;
+    board.hlPartial(si);
+    const st=m.steps[si];
+    if(prev.rem>0){
+      const pHi=PLACES[m.n-1-prev.end], pLo=PLACES[m.n-st.end];
+      setHint('Остаток '+prev.rem+' '+plural(prev.rem,pHi)+' = '+(prev.rem*10)+' '+plural(prev.rem*10,pLo)+', плюс '+m.ds[st.end]+' → '+st.partial+'.');
+    }else{
+      setHint('Снесли '+m.ds[st.end]+': новое неполное делимое '+st.partial+'.');
+    }
+    phase='divide'; buf=''; updateUI();
+  });
+  updateUI();
+}
+let huntIdx=0;
+function renderHunt(){ huntIdx=0; showHuntQ(); }
+function showHuntQ(){
+  if(huntIdx>=hunt.length){ goStage(6); return; }
+  renderQ(hunt[huntIdx],{tag:'БЛОК 4 · УПР. 3',tagCls:'t-coral',title:'Охота за нулями',
+    sub:'В каждой карточке потерялся ноль. Найди верный ответ и верни ноль на место!',
+    counter:(huntIdx+1)+' / '+hunt.length},
+    function(){ huntIdx++; showHuntQ(); });
+}
+function renderExpress(){
+  let h='<div class="stage"><span class="tag t-gold">БЛОК 4 · УПР. 4</span>';
+  h+='<h2 class="stitle">Экспресс-проверка</h2>';
+  h+='<div class="sub">Деление <b>4056 : 4 = 1014</b> нужно проверить умножением. Посчитай <b>1014 × 4</b> — у тебя 60 секунд!</div>';
+  h+='<div class="card">';
+  h+='<div class="timerWrap">'+clockSVG()+'<div class="timerTrack"><div class="timerBar" id="expBar"></div></div><div class="timerNum" id="expNum">60</div></div>';
+  h+='<div class="expCol"><div>1014</div><div>×&nbsp;&nbsp;&nbsp;4</div><div class="expLine"></div>';
+  h+='<div class="expBoxes" id="expBoxes"><div class="ebox">?</div><div class="ebox">?</div><div class="ebox">?</div><div class="ebox">?</div></div></div>';
+  h+='<div class="hint" id="expHint"></div>';
+  h+=keypadHTML();
+  h+='</div></div>';
+  main.innerHTML=h;
+  let buf='', expFirst=true, expDone=false, expLeft=60, lastWhole=60;
+  const boxes=main.querySelectorAll('.ebox'), bar=$('#expBar'), num=$('#expNum'), hint=$('#expHint');
+  function renderBoxes(){
+    for(let i=0;i<4;i++){ boxes[i].textContent=buf.charAt(i)||'?'; }
+  }
+  function stopTimer(){ if(expTimer){ clearInterval(expTimer); expTimer=null; } }
+  function timeout(){
+    expDone=true; stopTimer();
+    registerMiss();
+    buf='4056'; renderBoxes();
+    boxes.forEach(function(b){ b.classList.add('bad'); });
+    openSheet('bad','ВРЕМЯ ВЫШЛО ⏰','1014 × 4 = 4056. Умножай по разрядам справа налево: 4×4=16 (6 пишу, 1 в уме), 1×4+1=5, 0×4=0, 1×4=4. В следующий раз успеешь!','ДАЛЬШЕ ➔',function(){ goStage(7); });
+  }
+  expTimer=setInterval(function(){
+    if(expDone) return;
+    expLeft-=0.2; if(expLeft<0) expLeft=0;
+    bar.style.width=(expLeft/60*100)+'%';
+    const whole=Math.ceil(expLeft);
+    num.textContent=whole;
+    if(expLeft<=10){ bar.classList.add('low'); num.classList.add('low'); }
+    if(expLeft<=5 && whole!==lastWhole) sound.tick();
+    lastWhole=whole;
+    if(expLeft<=0) timeout();
+  },200);
+  function submit(){
+    if(expDone) return;
+    if(buf.length<4){
+      hint.textContent='Введи все 4 цифры результата, потом жми ✔!';
+      $('#expBoxes').classList.remove('shakeAnim'); void $('#expBoxes').offsetWidth; $('#expBoxes').classList.add('shakeAnim');
+      return;
+    }
+    if(buf==='4056'){
+      expDone=true; stopTimer();
+      boxes.forEach(function(b){ b.classList.add('good'); });
+      registerAnswer(10,expFirst);
+      openSheet('ok','ПРОВЕРКА СОШЛАСЬ! ✔','1014 × 4 = 4056 — получилось делимое! Значит, 4056 : 4 = 1014 верно. Проверка занимает 15 секунд, а спасает от кучи ошибок.','ДАЛЬШЕ ➔',function(){ goStage(7); });
+    }else{
+      registerMiss(); expFirst=false;
+      hint.textContent='Иди справа налево: 4×4=16 — пиши 6, 1 в уме. Не теряй перенос!';
+      $('#expBoxes').classList.remove('shakeAnim'); void $('#expBoxes').offsetWidth; $('#expBoxes').classList.add('shakeAnim');
+      buf=''; renderBoxes();
+    }
+  }
+  main.querySelectorAll('.key').forEach(function(key){
+    key.addEventListener('click',function(){
+      if(expDone) return;
+      const kv=key.getAttribute('data-k');
+      if(kv==='del'){ buf=buf.slice(0,-1); sound.pop(); haptic('light'); renderBoxes(); }
+      else if(kv==='ok'){ submit(); }
+      else if(buf.length<4){ buf+=kv; sound.pop(); haptic('light'); renderBoxes(); }
+    });
+  });
+  renderBoxes();
+}
+function renderReflect(){
+  let h='<div class="stage"><span class="tag t-mint">БЛОК 5 · ИТОГ</span>';
+  h+='<h2 class="stitle">Светофор самооценки</h2>';
+  h+='<div class="sub">Оцени себя честно — это поможет понять, что потренировать ещё.</div>';
+  h+='<div class="card gold"><b>Главное правило урока:</b> перед делением посчитай точки в частном. После сноса число меньше делителя — не забудь про ноль!</div>';
+  h+='<div class="lights">';
+  h+='<button class="lamp g" data-c="g">'+lampSVG('#4ADE80')+'<p><b>Зелёный:</b> понимаю все 5 шагов, точки ставлю, нули не теряю.</p></button>';
+  h+='<button class="lamp y" data-c="y">'+lampSVG('#EECA72')+'<p><b>Жёлтый:</b> иногда забываю проверку или сомневаюсь с первым неполным делимым.</p></button>';
+  h+='<button class="lamp r" data-c="r">'+lampSVG('#F87171')+'<p><b>Красный:</b> нужна дополнительная отработка переноса остатков и нулей.</p></button>';
+  h+='</div>';
+  h+='<div class="card turq" id="reflMsg" style="display:none"></div>';
+  h+='<button class="btn btn-xl b-mint" id="reflGo" style="display:none;margin-top:4px">К РЕЗУЛЬТАТАМ ➔</button>';
+  h+='</div>';
+  main.innerHTML=h;
+  const msgs={
+    g:'Отлично! Ты готов к ещё более длинным числам. Держи темп!',
+    y:'Хорошо! Перед каждым делением ставь точки и всегда проверяй умножением — сомнения уйдут.',
+    r:'Не беда! Пройди урок ещё раз в спокойном темпе — нули станут ручными.'
+  };
+  main.querySelectorAll('.lamp').forEach(function(lamp){
+    lamp.addEventListener('click',function(){
+      sound.pop(); haptic('light');
+      main.querySelectorAll('.lamp').forEach(function(l){ l.classList.remove('sel'); });
+      lamp.classList.add('sel');
+      reflection=lamp.getAttribute('data-c');
+      const msg=$('#reflMsg');
+      msg.textContent=msgs[reflection];
+      msg.style.display='block'; msg.style.animation='riseIn .3s ease both';
+      const go=$('#reflGo'); go.style.display='flex'; go.style.animation='riseIn .3s ease both';
+    });
+  });
+  $('#reflGo').addEventListener('click',function(){ sound.pop(); haptic('light'); goStage(8); });
+}
+function confetti(){
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv=$('#confetti'), w=app.clientWidth, h=app.clientHeight;
+  cv.width=w; cv.height=h;
+  const ctx=cv.getContext('2d'); if(!ctx) return;
+  const colors=['#E55B5E','#EECA72','#5AA3CD','#76CBA2','#9C335A','#95E2D1','#E0936B'];
+  const P=[];
+  for(let i=0;i<130;i++){
+    P.push({x:Math.random()*w, y:-20-Math.random()*h*0.5, vx:(Math.random()-0.5)*1.6, vy:1.4+Math.random()*2.4,
+      s:7+Math.random()*9, r:Math.random()*Math.PI, vr:(Math.random()-0.5)*0.18, c:colors[i%colors.length], tri:Math.random()<0.4});
+  }
+  let frames=0;
+  function step(){
+    ctx.clearRect(0,0,w,h);
+    let alive=false;
+    for(let i=0;i<P.length;i++){
+      const p=P[i];
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.045; p.r+=p.vr;
+      if(p.y<h+30) alive=true; else continue;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.fillStyle=p.c; ctx.strokeStyle='#000'; ctx.lineWidth=2;
+      if(p.tri){
+        ctx.beginPath(); ctx.moveTo(0,-p.s*0.6); ctx.lineTo(p.s*0.55,p.s*0.45); ctx.lineTo(-p.s*0.55,p.s*0.45); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }else{
+        ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s); ctx.strokeRect(-p.s/2,-p.s/2,p.s,p.s);
+      }
+      ctx.restore();
+    }
+    frames++;
+    if(alive && frames<420) requestAnimationFrame(step); else ctx.clearRect(0,0,w,h);
+  }
+  requestAnimationFrame(step);
+}
+function renderFinal(){
+  const acc=Math.round(firstTryCorrect/EVENTS*100);
+  let title, stars;
+  if(acc>=90){ title='ПОВЕЛИТЕЛЬ НУЛЕЙ 👑'; stars=3; }
+  else if(acc>=70){ title='МАТЕМАТИЧЕСКИЙ НИНДЗЯ 🥷'; stars=2; }
+  else if(acc>=50){ title='РАЗВЕДЧИК РАЗРЯДОВ 🔍'; stars=1; }
+  else{ title='НОВИЧОК-ИССЛЕДОВАТЕЛЬ 🧭'; stars=0; }
+  const reflNames={g:['#4ADE80','Зелёный: всё понятно'],y:['#EECA72','Жёлтый: нужна чуть-чуть практики'],r:['#F87171','Красный: потренируем нули ещё']};
+  let h='<div class="stage center">';
+  h+='<span class="tag t-mint">УРОК ЗАВЕРШЁН 🏁</span>';
+  h+='<div class="mascot">'+trophySVG()+'</div>';
+  h+='<div>'+starsSVG(stars)+'</div>';
+  h+='<div class="titleBadge">Твой титул:<br>'+title+'</div>';
+  h+='<div class="stats">';
+  h+='<div class="stat"><b>'+score+'</b><span>ОЧКИ</span></div>';
+  h+='<div class="stat"><b>'+acc+'%</b><span>ТОЧНОСТЬ</span></div>';
+  h+='<div class="stat"><b>x'+maxCombo+'</b><span>МАКС. КОМБО</span></div>';
+  h+='</div>';
+  if(reflection){ h+='<div class="reflChip"><i style="background:'+reflNames[reflection][0]+'"></i>'+reflNames[reflection][1]+'</div>'; }
+  h+='<div class="card gold" style="text-align:left"><b>Забери с собой:</b> перед делением — посчитай точки в частном. После сноса число меньше делителя — пиши 0! И всегда проверяй умножением.</div>';
+  h+='<button class="btn btn-xl b-gold" id="againBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>';
+  h+='<button class="btn btn-xl b-sky" id="sendBtn" style="margin-top:10px">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>';
+  h+='</div>';
+  main.innerHTML=h;
+  sound.fanfare(); haptic('success');
+  if(acc>50) confetti();
+  $('#againBtn').addEventListener('click',function(){
+    sound.pop(); haptic('light');
+    score=0; streak=0; mult=1; maxCombo=1; firstTryCorrect=0; reflection='';
+    updateHeader(); buildQuiz(); goStage(0);
+  });
+  $('#sendBtn').addEventListener('click',function(){
+    sound.pop(); haptic('light');
+    const btn=$('#sendBtn');
+    if(tg && tg.sendData){
+      try{
+        tg.sendData(JSON.stringify({score:score,maxScore:MAX_SCORE,topic:TOPIC,grade:GRADE,category:CATEGORY}));
+        btn.textContent='ОТПРАВЛЕНО ✔'; btn.disabled=true;
+        toast('Результат отправлен боту!');
+      }catch(e){ toast('Не получилось отправить. Попробуй ещё раз!'); }
+    }else{
+      toast('Открой мини-приложение в Telegram — и кнопка сработает!');
+    }
+  });
+}
+function renderSplash(){
+  app.classList.add('splash');
+  let h='<div class="stage center">';
+  h+='<div class="mascot">'+mascotSVG()+'</div>';
+  h+='<div class="splashTitle">ДЕЛЕНИЕ В СТОЛБИК</div>';
+  h+='<div class="splashSub">Охота за потерянными нулями 🕵️</div>';
+  h+='<div class="badgeRow"><span class="tag t-gold">4 КЛАСС</span><span class="tag">УРОК-КВЕСТ</span></div>';
+  h+='<div class="card" style="text-align:left"><b>Челлендж:</b> пройди 5 блоков и 36 испытаний. Научись ставить точки-страховки, ловить нули в частном — и забери звание <b>Повелителя нулей!</b></div>';
+  h+='<div class="agenda">';
+  const ag=[['🧩','Блок 1 · Термины: кто есть кто'],['📐','Блок 2 · Алгоритм: 5 шагов'],['🕳','Блок 3 · Ловушка с нулями'],['🎮','Блок 4 · 4 тренировки'],['🚦','Блок 5 · Светофор и итоги']];
+  for(let i=0;i<ag.length;i++) h+='<div class="agItem"><span class="agI">'+ag[i][0]+'</span>'+ag[i][1]+'</div>';
+  h+='</div>';
+  h+='<button class="btn btn-xl b-coral pulseBtn" id="startBtn">ПОЕХАЛИ! 🚀</button>';
+  h+='</div>';
+  main.innerHTML=h;
+  $('#startBtn').addEventListener('click',function(){
+    sound.unlock(); sound.pop(); haptic('light');
+    goStage(0);
+  });
+}
+const STAGES=[renderTerms,renderAlgo,renderTrap,renderRecon,renderSim,renderHunt,renderExpress,renderReflect,renderFinal];
+function goStage(i){
+  if(expTimer){ clearInterval(expTimer); expTimer=null; }
+  closeSheet();
+  stageIdx=i;
+  app.classList.remove('splash');
+  setProg(i);
+  main.scrollTop=0;
+  STAGES[i]();
+}
+$('#sndBtn').addEventListener('click',function(){
+  sound.on=!sound.on;
+  $('#sndBtn').textContent=sound.on?'🔊':'🔇';
+  $('#sndBtn').setAttribute('aria-pressed',sound.on?'true':'false');
+  if(sound.on){ sound.unlock(); sound.pop(); }
+  haptic('light');
+});
+app.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+buildProg();
+updateHeader();
+buildQuiz();
+renderSplash();
+</script>
+</body>
+</html>
