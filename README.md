@@ -39,7 +39,7 @@ python tools\bot_admin.py updates                  :: узнать chat_id (на
 python tools\bot_admin.py setmenu https://...html  :: кнопка меню = WebApp
 python tools\bot_admin.py getmenu                  :: что сейчас на кнопке меню
 python tools\bot_admin.py send CHAT_ID https://...html "Текст"
-python tools\bot_admin.py post @RuchkaReshaet --file config\posts\файл.txt --photo assets\screens\скрин.png --button "▶️ Открыть|https://t.me/RuchkaReshaet_bot?startapp=ИмяФайла.html"
+python tools\bot_admin.py post @RuchkaReshaet --file config\posts\файл.txt --photo assets\screens\скрин.png --button "▶️ Открыть|https://t.me/RuchkaReshaet_bot?startapp=ИмяФайла"
 python tools\bot_admin.py collect                  :: забрать результаты квизов
 python tools\bot_admin.py results                  :: показать таблицу результатов
 ```
@@ -50,14 +50,16 @@ python tools\bot_admin.py results                  :: показать табл�
 
 Анонс самодостаточен: **скрин + 2 строки описания + своя кнопка «▶️ Открыть»** —
 никаких «ищи в закрепе». Кнопка ведёт на deep-link
-`https://t.me/RuchkaReshaet_bot?startapp=<ИмяФайла>.html` — Mini App открывается
-сразу на нужном интерактиве (каталог читает `start_param` и делает редирект).
+`https://t.me/RuchkaReshaet_bot?startapp=<ИмяФайла>` — Mini App открывается
+сразу на нужном интерактиве (каталог читает `start_param`, дописывает `.html`
+и делает редирект). Внимание: Telegram пропускает в startapp только буквы,
+цифры, `_` и `-` — точку и расширение не пишем.
 
 1. Опубликовать интерактив в `drop/` и дождаться деплоя (1–2 мин).
 2. `python tools\make_screens.py --only ИмяФайла` — скрин стартового экрана
    в `assets/screens/ИмяФайла.png` (все страницы сразу — без `--only`).
 3. Написать текст в `config/posts/имя_темы.txt` (коротко: что внутри, для кого).
-4. `python tools\bot_admin.py post @RuchkaReshaet --file config\posts\имя_темы.txt --photo assets\screens\ИмяФайла.png --button "▶️ Открыть|https://t.me/RuchkaReshaet_bot?startapp=ИмяФайла.html"`
+4. `python tools\bot_admin.py post @RuchkaReshaet --file config\posts\имя_темы.txt --photo assets\screens\ИмяФайла.png --button "▶️ Открыть|https://t.me/RuchkaReshaet_bot?startapp=ИмяФайла"`
 
 Пост-каталог со всеми интерактивами (`config/posts/pinned_catalog.txt`) —
 одна кнопка на интерактив, по 2 в ряд, секции идут по порядку: 4 класс →

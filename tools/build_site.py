@@ -136,10 +136,14 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
     tg.setHeaderColor && tg.setHeaderColor('#DDD6FE');
     tg.setBackgroundColor && tg.setBackgroundColor('#DDD6FE');
     tg.disableVerticalSwipes && tg.disableVerticalSwipes();
-    /* Deep-link из анонсов: t.me/bot?startapp=<имя>.html открывает каталог
-       с параметром — сразу прыгаем на нужный интерактив */
+    /* Deep-link из анонсов: t.me/bot?startapp=<имя> открывает каталог
+       с параметром — сразу прыгаем на нужный интерактив. Telegram пропускает
+       в startapp только буквы/цифры/_/- (точку нельзя), так что «.html»
+       дописываем сами; параметры со старым форматом «<имя>.html» тоже понимаем. */
     const sp = tg.initDataUnsafe && tg.initDataUnsafe.start_param;
-    if (sp && /^[A-Za-z0-9_-]+\\.html$/.test(sp)) {{ location.replace(sp); }}
+    if (sp && /^[A-Za-z0-9_-]+(\\.html)?$/.test(sp)) {{
+      location.replace(sp.endsWith('.html') ? sp : sp + '.html');
+    }}
     tg.BackButton && tg.BackButton.hide(); /* каталог — корень: кнопки «Назад» быть не должно */
   }}
   // Активная карточка — при возврате назад подсветим, откуда ушли

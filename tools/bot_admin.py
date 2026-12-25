@@ -385,6 +385,25 @@ def cmd_edit(args) -> None:
     print(f"[ok] Пост {args.message_id} в {args.chat_id} отредактирован")
 
 
+def cmd_editmarkup(args) -> None:
+    """Заменить inline-кнопки у поста, не трогая текст/фото (editMessageReplyMarkup).
+
+    Удобно, когда нужно поправить ссылки в уже опубликованном анонсе:
+    editMessageText на фотопостах не работает, а эта команда меняет только клавиатуру.
+    """
+    token = require_token(args.token)
+    markup = parse_buttons(args)
+    if not markup:
+        print("[!] Не передано ни одной --button")
+        sys.exit(1)
+    call(token, "editMessageReplyMarkup", {
+        "chat_id": args.chat_id,
+        "message_id": args.message_id,
+        "reply_markup": markup,
+    })
+    print(f"[ok] Кнопки у поста {args.message_id} в {args.chat_id} заменены")
+
+
 def cmd_pin(args) -> None:
     token = require_token(args.token)
     payload = {
@@ -475,6 +494,13 @@ def main() -> int:
     ppn.add_argument("chat_id", help="@юзернейм канала или id")
     ppn.add_argument("message_id", type=int, help="id сообщения")
     ppn.set_defaults(func=cmd_pin)
+
+    pmk = sub.add_parser("editmarkup", help="заменить inline-кнопки у поста (текст/фото не трогает)")
+    pmk.add_argument("chat_id", help="@юзернейм канала или id")
+    pmk.add_argument("message_id", type=int, help="id сообщения")
+    pmk.add_argument("--button", dest="buttons", action="append", metavar="ТЕКСТ|URL",
+                     help="inline-кнопка, можно несколько: «▶️ Открыть|https://t.me/bot?startapp=ИмяФайла» (по 2 в ряд)")
+    pmk.set_defaults(func=cmd_editmarkup)
 
     pu = sub.add_parser("updates", help="показать chat_id из последних апдейтов")
     pu.set_defaults(func=cmd_updates)
