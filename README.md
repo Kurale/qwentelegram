@@ -60,10 +60,18 @@ python tools\bot_admin.py results                  :: показать табл�
    в `assets/screens/ИмяФайла.png` (все страницы сразу — без `--only`).
 3. Написать текст в `config/posts/имя_темы.txt` (коротко: что внутри, для кого).
 4. `python tools\bot_admin.py post @RuchkaReshaet --file config\posts\имя_темы.txt --photo assets\screens\ИмяФайла.png --button "▶️ Открыть|https://t.me/RuchkaReshaet_bot?startapp=ИмяФайла"`
+5. Добавить строку кнопки в `config/posts/catalog_buttons.txt` (в нужную секцию
+   по порядку) и обновить закреп-каталог одной командой:
+   `python tools\bot_admin.py editmarkup @RuchkaReshaet 28 --buttons-file config\posts\catalog_buttons.txt`
+   (`28` — message_id поста-каталога; «message is not modified» в ответе значит,
+   что кнопки уже совпадают — это не ошибка.)
 
 Пост-каталог со всеми интерактивами (`config/posts/pinned_catalog.txt`) —
 одна кнопка на интерактив, по 2 в ряд, секции идут по порядку: 4 класс →
-5 класс → игры. Его же закрепляем в канале (`pin`).
+5 класс → игры → голосовалка. Его же закрепляем в канале (`pin`). Канонический
+список кнопок — `config/posts/catalog_buttons.txt`: после выхода нового
+интерактива дописываем туда строку и перезаливаем кнопки закрепа через
+`editmarkup --buttons-file`.
 
 ## Результаты квизов
 

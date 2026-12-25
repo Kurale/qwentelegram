@@ -1,0 +1,25 @@
+# Канонический список кнопок поста-каталога (закреп в канале).
+# Одна кнопка на строку: Текст|URL. Пустые строки и # — игнорируются.
+# Порядок строк = порядок кнопок: 4 класс → 5 класс → игры → голосовалка.
+# Обновление закрепа после добавления интерактива:
+#   python tools/bot_admin.py editmarkup @RuchkaReshaet 28 --buttons-file config/posts/catalog_buttons.txt
+# (28 — message_id закреплённого поста-каталога)
+# ВАЖНО: в startapp только буквы/цифры/_/- (точку Telegram не пропускает, .html не пишем).
+
+➗ Деление в столбик|https://t.me/RuchkaReshaet_bot?startapp=Delenie_V_Stolbik
+🧩 Ар и гектар|https://t.me/RuchkaReshaet_bot?startapp=ZadachaAR
+🧩 Гектар|https://t.me/RuchkaReshaet_bot?startapp=ZadachaDEKTAR
+🟰 Уравнения|https://t.me/RuchkaReshaet_bot?startapp=Uravnenie_1
+🍕 Деление и дроби|https://t.me/RuchkaReshaet_bot?startapp=Delenie_I_drobi
+🎯 Доли и дроби|https://t.me/RuchkaReshaet_bot?startapp=DoliQWIZ
+⏰ Время в дробях|https://t.me/RuchkaReshaet_bot?startapp=vremia_v_drobiah
+⚖️ Масса в дробях|https://t.me/RuchkaReshaet_bot?startapp=Drobi_i_meri_vesa
+🧮 Число по его части|https://t.me/RuchkaReshaet_bot?startapp=ZadachaDrobi_1_v2
+➕ Сложение дробей|https://t.me/RuchkaReshaet_bot?startapp=slojenieDrobei_Teoria_Praktika
+🔢 Смешанные числа|https://t.me/RuchkaReshaet_bot?startapp=SmeshanieChisla
+🍕 Сравнение дробей · квиз|https://t.me/RuchkaReshaet_bot?startapp=Sravnenie_drobei
+📚 Сравнение дробей · урок|https://t.me/RuchkaReshaet_bot?startapp=sravnenieDrobei_Teoria_Praktika
+📐 Угломер|https://t.me/RuchkaReshaet_bot?startapp=UGLI_chertim
+🫐 Ягодные дроби|https://t.me/RuchkaReshaet_bot?startapp=JagodnieDrobi
+🍕 Сравни дроби · игра|https://t.me/RuchkaReshaet_bot?startapp=JagodnieDrobiSravnenie
+🗳 Голосовалка|https://t.me/RuchkaReshaet_bot?startapp=Golosovalka

@@ -115,12 +115,20 @@ def require_token(cli_token: str | None) -> str:
 
 
 def parse_buttons(args) -> dict | None:
-    """inline_keyboard из повторяемого флага --button "Текст|URL".
+    """inline_keyboard из --button "Текст|URL" и/или --buttons-file.
 
-    Кнопки раскладываются по 2 в ряд — так пост-каталог превращается
-    в компактную сетку: каждая кнопка открывает свой интерактив.
+    В файле — одна кнопка на строку (пустые строки и # игнорируются):
+    канонический список кнопок закрепа живёт в config/posts/catalog_buttons.txt.
+    Кнопки раскладываются по 2 в ряд — пост-каталог превращается в компактную
+    сетку: каждая кнопка открывает свой интерактив.
     """
-    specs = getattr(args, "buttons", None)
+    specs = list(getattr(args, "buttons", None) or [])
+    buttons_file = getattr(args, "buttons_file", None)
+    if buttons_file:
+        for line in Path(buttons_file).read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                specs.append(line)
     if not specs:
         return None
     rows: list[list[dict]] = []
@@ -463,6 +471,7 @@ def main() -> int:
     pp.add_argument("--photo", help="прикрепить фото (PNG/JPG из локального файла) — пост уйдёт через sendPhoto, текст станет подписью")
     pp.add_argument("--button", dest="buttons", action="append", metavar="ТЕКСТ|URL",
                     help="inline-кнопка, можно несколько: «▶️ Открыть|https://t.me/bot?startapp=...» (по 2 в ряд)")
+    pp.add_argument("--buttons-file", help="кнопки из файла: одна на строку «Текст|URL» (# и пустые — мимо)")
     pp.add_argument("--preview-url", help="показать карточку превью с этого URL (можно без ссылок в тексте)")
     pp.add_argument("--no-preview", action="store_true", help="отключить превью ссылок")
     pp.set_defaults(func=cmd_post)
@@ -486,6 +495,7 @@ def main() -> int:
     pe.add_argument("--file", help="взять текст из файла (UTF-8)")
     pe.add_argument("--button", dest="buttons", action="append", metavar="ТЕКСТ|URL",
                     help="inline-кнопка, можно несколько: «▶️ Открыть|https://t.me/bot?startapp=...» (по 2 в ряд)")
+    pe.add_argument("--buttons-file", help="кнопки из файла: одна на строку «Текст|URL» (# и пустые — мимо)")
     pe.add_argument("--preview-url", help="показать карточку превью с этого URL (можно без ссылок в тексте)")
     pe.add_argument("--no-preview", action="store_true", help="отключить превью ссылок")
     pe.set_defaults(func=cmd_edit)
@@ -500,6 +510,7 @@ def main() -> int:
     pmk.add_argument("message_id", type=int, help="id сообщения")
     pmk.add_argument("--button", dest="buttons", action="append", metavar="ТЕКСТ|URL",
                      help="inline-кнопка, можно несколько: «▶️ Открыть|https://t.me/bot?startapp=ИмяФайла» (по 2 в ряд)")
+    pmk.add_argument("--buttons-file", help="кнопки из файла: одна на строку «Текст|URL» (# и пустые — мимо)")
     pmk.set_defaults(func=cmd_editmarkup)
 
     pu = sub.add_parser("updates", help="показать chat_id из последних апдейтов")
