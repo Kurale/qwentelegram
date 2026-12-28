@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F8F0DE">
+<title>Встречное движение · 4 класс</title>
+<style>
+:root{
+  --cream:#F8F0DE; --warm:#EAE9DC; --sage:#A8C6A6; --palegreen:#C8DAB0;
+  --turq:#95E2D1; --coral:#E55B5E; --rasp:#9C335A; --gold:#EECA72;
+  --orange:#E0936B; --sky:#5AA3CD; --mint:#76CBA2; --gray:#5B575F;
+  --brown:#4C392E; --ok:#4ADE80; --bad:#F87171; --sh:rgba(76,57,46,.22);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;background:#E7DCC3;display:flex;justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:#141210;
+}
+#app{
+  position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;
+  display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;
+  background:var(--cream);
+  background-image:radial-gradient(rgba(168,198,166,.38) 1.3px,transparent 1.4px);
+  background-size:24px 24px;
+}
+@media(min-width:520px){#app{border-left:3px solid #000;border-right:3px solid #000}}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:inherit}
+button{font-family:inherit;touch-action:manipulation}
+
+#topbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;
+  padding:10px 12px;background:var(--warm);border-bottom:3px solid #000;
+  position:relative;z-index:5;
+}
+.icon-btn{
+  width:46px;height:46px;flex:0 0 auto;font-size:20px;line-height:1;
+  background:#fff;border:3px solid #000;border-radius:12px;
+  box-shadow:3px 3px 0 #000;cursor:pointer;
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.icon-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+#midZone{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+#modeLabel{
+  font-size:11px;font-weight:900;letter-spacing:.08em;color:var(--brown);
+  text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#progressRow{display:flex;gap:4px;height:14px}
+.seg{flex:1;border:3px solid #000;border-radius:7px;background:#fff;transition:background .25s}
+.seg.cur{background:var(--gold)}
+.seg.good{background:var(--mint)}
+.seg.bad{background:var(--coral)}
+#rightZone{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#scoreChip{
+  border:3px solid #000;border-radius:10px;background:#fff;padding:3px 9px;
+  font-size:14px;font-weight:900;box-shadow:3px 3px 0 #000;white-space:nowrap;
+}
+#comboChip{
+  display:none;border:3px solid #000;border-radius:9px;background:var(--orange);
+  padding:1px 7px;font-size:10px;font-weight:900;box-shadow:2px 2px 0 #000;white-space:nowrap;
+}
+#comboChip.show{display:inline-flex;animation:pulse 1s ease-in-out infinite}
+.bump{animation:bump .35s ease}
+
+main{flex:1;position:relative;min-height:0}
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:14px 14px 18px;overflow-y:auto;scrollbar-width:none;
+  opacity:0;visibility:hidden;transform:translateX(26px);
+  transition:opacity .3s ease,transform .3s ease,visibility .3s;
+}
+.screen::-webkit-scrollbar{width:0;height:0}
+.screen.active{opacity:1;visibility:visible;transform:none}
+
+.card{
+  background:#fff;border:3px solid #000;border-radius:16px;
+  box-shadow:6px 6px 0 var(--sh);padding:16px;
+}
+.card.enter{animation:slideIn .35s cubic-bezier(.2,.8,.3,1)}
+.btn{
+  border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;
+  font-weight:900;color:#000;cursor:pointer;background:#fff;
+  transition:transform .08s ease,box-shadow .08s ease,background .2s,opacity .2s;
+}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.btn:disabled{cursor:default}
+.btn:disabled:active{transform:none;box-shadow:4px 4px 0 #000}
+.btn-coral{background:var(--coral)}
+.btn-sky{background:var(--sky)}
+.btn-gold{background:var(--gold)}
+.link-btn{
+  background:none;border:none;box-shadow:none;font-weight:800;font-size:13px;
+  color:var(--brown);text-decoration:underline;cursor:pointer;padding:8px;
+}
+.link-btn:active{transform:none;box-shadow:none}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;border:3px solid #000;border-radius:10px;
+  padding:3px 9px;font-size:11px;font-weight:900;letter-spacing:.05em;
+  box-shadow:3px 3px 0 var(--sh);background:var(--turq);
+}
+.chip.warm{background:var(--warm)}
+.chip.gold{background:var(--gold)}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qtext{font-size:19px;font-weight:800;line-height:1.4;margin:12px 0 4px}
+.svgbox{margin-top:10px}
+#answers.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+#answers.list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.answer{min-height:60px;font-size:19px;padding:10px;background:#fff}
+#answers.list .answer{font-size:16px;text-align:left;padding:12px 14px;min-height:54px}
+.answer.correct{background:var(--ok)}
+.answer.wrong{background:var(--bad);animation:shake .45s}
+.answer.dim{opacity:.55}
+
+#screen-splash{justify-content:center;gap:14px;text-align:center}
+.grade-chip{align-self:center;transform:rotate(-2deg);font-size:13px;padding:5px 14px}
+h1.title{font-size:30px;line-height:1.12;margin:2px 0;font-weight:900}
+.title .hl{
+  background:var(--turq);border:3px solid #000;border-radius:10px;
+  padding:0 8px;display:inline-block;box-shadow:4px 4px 0 var(--sh);
+}
+.splash-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.challenge{font-size:14.5px;font-weight:700;line-height:1.45;margin:0}
+#startBtn{font-size:21px;padding:17px;width:100%;animation:bigpulse 1.6s ease-in-out infinite}
+
+.theory-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#theoryBody h2{font-size:21px;margin:0 0 8px;font-weight:900}
+#theoryBody p{font-size:15px;line-height:1.5;font-weight:600;margin:8px 0;color:#2a2622}
+.formula{
+  background:var(--turq);border:3px solid #000;border-radius:12px;padding:10px;
+  text-align:center;font-size:18px;font-weight:900;box-shadow:4px 4px 0 var(--sh);margin:10px 0;
+}
+.formula small{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;margin-bottom:3px;color:var(--brown)}
+.example{
+  background:var(--gold);border:3px solid #000;border-radius:12px;padding:10px;
+  font-size:14px;font-weight:700;line-height:1.45;box-shadow:4px 4px 0 var(--sh);margin:10px 0 0;
+}
+.theory-nav{margin-top:12px}
+#theoryNext{width:100%;font-size:17px;padding:14px}
+
+#screen-final{justify-content:center;gap:12px;text-align:center}
+#finalTitle{font-size:23px;font-weight:900;margin:0}
+#finalMsg{font-size:14px;font-weight:700;color:var(--gray);margin:0;line-height:1.45}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fff;border:3px solid #000;border-radius:12px;padding:9px 4px;box-shadow:3px 3px 0 var(--sh)}
+.stat b{display:block;font-size:19px}
+.stat span{font-size:9.5px;font-weight:900;letter-spacing:.06em;color:var(--brown)}
+.final-btns{display:flex;flex-direction:column;gap:10px}
+.final-btns .btn{font-size:16px;padding:14px;width:100%}
+#sendBtn.sent{opacity:.7}
+
+#overlay{
+  position:absolute;inset:0;background:rgba(76,57,46,.45);
+  opacity:0;visibility:hidden;transition:.28s;z-index:20;
+}
+#overlay.open{opacity:1;visibility:visible}
+#sheet{
+  position:absolute;left:12px;right:12px;bottom:12px;background:#fff;
+  border:3px solid #000;border-radius:18px;box-shadow:6px 6px 0 #000;
+  padding:16px;z-index:21;transform:translateY(calc(100% + 30px));
+  transition:transform .34s cubic-bezier(.2,.85,.25,1);
+}
+#sheet.open{transform:none}
+#sheetTitle{font-size:19px;font-weight:900;margin:0 0 6px}
+#sheetAnswer{
+  display:none;margin:0 0 8px;font-size:13px;font-weight:900;
+  background:var(--warm);border:3px solid #000;border-radius:10px;padding:6px 10px;
+}
+#sheetText{font-size:15px;line-height:1.5;font-weight:600;margin:0 0 12px}
+#sheetNext{width:100%;font-size:17px;padding:13px}
+#toast{
+  position:absolute;left:50%;bottom:96px;transform:translate(-50%,16px);
+  background:var(--brown);color:#fff;border:3px solid #000;border-radius:12px;
+  padding:9px 14px;font-size:13px;font-weight:800;opacity:0;visibility:hidden;
+  transition:.25s;z-index:30;box-shadow:4px 4px 0 rgba(0,0,0,.35);
+  max-width:86%;text-align:center;
+}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#confetti{position:absolute;inset:0;z-index:15;pointer-events:none}
+
+@keyframes slideIn{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes bigpulse{0%,100%{transform:scale(1);box-shadow:5px 5px 0 #000}50%{transform:scale(1.02);box-shadow:7px 7px 0 #000}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="confetti"></canvas>
+
+  <header id="topbar">
+    <button id="soundBtn" class="icon-btn" type="button" aria-label="Звук">🔊</button>
+    <div id="midZone">
+      <div id="modeLabel">ТЕМА: ВСТРЕЧНОЕ ДВИЖЕНИЕ</div>
+      <div id="progressRow" style="display:none"></div>
+    </div>
+    <div id="rightZone" style="display:none">
+      <div id="scoreChip">⭐ 0</div>
+      <div id="comboChip">🔥 ОГОНЬ! x2</div>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-splash" class="screen active">
+      <span class="chip gold grade-chip">🎓 4 КЛАСС · МАТЕМАТИКА</span>
+      <h1 class="title">ВСТРЕЧНОЕ<br><span class="hl">ДВИЖЕНИЕ</span></h1>
+      <div id="splashArt"></div>
+      <div class="card">
+        <p class="challenge">Сначала — короткая теория с живой схемой, потом <b>6 задач</b> практики. Набери максимум очков и забери звание <b>Повелителя дорог</b>!</p>
+        <div class="splash-chips" style="margin-top:10px">
+          <span class="chip">📖 3 шага теории</span>
+          <span class="chip warm">🎯 6 задач</span>
+          <span class="chip gold">🔥 комбо x3</span>
+        </div>
+      </div>
+      <button id="startBtn" class="btn btn-coral" type="button">ПОЕХАЛИ! 🚀</button>
+      <button id="splashSkip" class="link-btn" type="button">Я всё знаю — сразу к практике ⏩</button>
+    </section>
+
+    <section id="screen-theory" class="screen">
+      <div class="theory-head">
+        <span class="chip">📖 ТЕОРИЯ</span>
+        <button id="theorySkip" class="link-btn" type="button">пропустить ⏩</button>
+      </div>
+      <div id="theoryBody" class="card"></div>
+      <div class="theory-nav">
+        <button id="theoryNext" class="btn btn-gold" type="button">ПОНЯТНО, ДАЛЬШЕ ➔</button>
+      </div>
+    </section>
+
+    <section id="screen-quiz" class="screen">
+      <div id="qCard" class="card"></div>
+      <div id="answers" class="grid"></div>
+    </section>
+
+    <section id="screen-final" class="screen">
+      <div id="trophyArt" style="max-width:210px;margin:0 auto"></div>
+      <h2 id="finalTitle">РЕЗУЛЬТАТ</h2>
+      <p id="finalMsg"></p>
+      <div class="stats">
+        <div class="stat"><b id="stScore">0</b><span id="stScoreLabel">ОЧКИ</span></div>
+        <div class="stat"><b id="stAcc">0%</b><span>ТОЧНОСТЬ</span></div>
+        <div class="stat"><b id="stCombo">x0</b><span>МАКС. КОМБО</span></div>
+      </div>
+      <div id="qrtSlot"></div>
+      <div class="final-btns">
+        <button id="replayBtn" class="btn btn-coral" type="button">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
+        <button id="sendBtn" class="btn btn-sky" type="button">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
+        <button id="theoryBtn" class="link-btn" type="button">📖 Повторить теорию</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="overlay"></div>
+  <div id="sheet" aria-live="polite">
+    <h3 id="sheetTitle">ВЕРНО!</h3>
+    <div id="sheetAnswer"></div>
+    <p id="sheetText"></p>
+    <button id="sheetNext" class="btn btn-gold" type="button">ДАЛЬШЕ ➔</button>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="tickets.js"></script>
+<script>
+const GRADE = 4;
+const CATEGORY = 'lesson';
+const TOPIC = 'Встречное движение';
+
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+try{ tg && tg.ready(); tg && tg.expand(); tg && tg.setHeaderColor && tg.setHeaderColor('#EAE9DC'); tg && tg.setBackgroundColor && tg.setBackgroundColor('#F8F0DE'); }catch(e){}
+const hLight=()=>{try{tg?.HapticFeedback?.impactOccurred('light')}catch(e){}};
+const hOk=()=>{try{tg?.HapticFeedback?.notificationOccurred('success')}catch(e){}};
+const hErr=()=>{try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const C={coral:'#E55B5E',sky:'#5AA3CD',gold:'#EECA72',mint:'#76CBA2',turq:'#95E2D1',warm:'#EAE9DC',brown:'#4C392E',gray:'#5B575F',rasp:'#9C335A',orange:'#E0936B'};
+const SH='rgba(76,57,46,.22)';
+
+class SoundFX{
+  constructor(){this.ctx=null;this.master=null;this.muted=localStorage.getItem('sfxMuted')==='1';}
+  unlock(){
+    if(!this.ctx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      this.ctx=new AC();
+      this.master=this.ctx.createGain();
+      this.master.gain.value=0.16;
+      this.master.connect(this.ctx.destination);
+    }
+    if(this.ctx.state==='suspended')this.ctx.resume();
+  }
+  tone(f,o={}){
+    if(!this.ctx||this.muted)return;
+    const {t=0,d=0.15,type='sine',v=1,slide=null}=o;
+    const now=this.ctx.currentTime+t;
+    const osc=this.ctx.createOscillator(),g=this.ctx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(f,now);
+    if(slide)osc.frequency.exponentialRampToValueAtTime(slide,now+d);
+    g.gain.setValueAtTime(0.0001,now);
+    g.gain.exponentialRampToValueAtTime(v,now+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,now+d);
+    osc.connect(g);g.connect(this.master);
+    osc.start(now);osc.stop(now+d+0.05);
+  }
+  pop(){this.unlock();this.tone(520,{d:0.09,type:'triangle',v:0.5,slide:760});}
+  ok(){this.unlock();[523.25,659.25,783.99,1046.5].forEach((f,i)=>this.tone(f,{t:i*0.09,d:0.22,type:'triangle',v:0.55}));}
+  bad(){this.unlock();this.tone(300,{d:0.4,type:'sawtooth',v:0.3,slide:90});this.tone(150,{t:0.05,d:0.35,type:'triangle',v:0.4,slide:60});}
+  win(){
+    this.unlock();
+    [[523.25,0],[659.25,0.12],[783.99,0.24],[1046.5,0.36],[783.99,0.52],[1046.5,0.64],[1318.5,0.8]]
+      .forEach(([f,t])=>this.tone(f,{t,d:0.3,type:'triangle',v:0.5}));
+    [[261.63,0],[329.63,0.4],[392,0.8]]
+      .forEach(([f,t])=>this.tone(f,{t,d:0.5,type:'sine',v:0.35}));
+  }
+  toggle(){this.muted=!this.muted;localStorage.setItem('sfxMuted',this.muted?'1':'0');return this.muted;}
+}
+const sfx=new SoundFX();
+
+function paper(x,y,w,h,fill,rx=10){
+  return `<rect x="${x+3}" y="${y+3}" width="${w}" height="${h}" rx="${rx}" fill="${SH}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="#000" stroke-width="3"/>`;
+}
+function label(x,y,w,text,fill=C.gold,fs=13,h=26){
+  return paper(x,y,w,h,fill,9)+`<text x="${x+w/2}" y="${y+h/2+fs*0.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#000">${text}</text>`;
+}
+function arrowR(x,y,len,fill){
+  const t=x+len;
+  return `<polygon points="${x},${y-4} ${t-13},${y-4} ${t-13},${y-10} ${t},${y} ${t-13},${y+10} ${t-13},${y+4} ${x},${y+4}" fill="${fill}" stroke="#000" stroke-width="3" stroke-linejoin="round"/>`;
+}
+function arrowL(x,y,len,fill){
+  const t=x-len;
+  return `<polygon points="${x},${y-4} ${t+13},${y-4} ${t+13},${y-10} ${t},${y} ${t+13},${y+10} ${t+13},${y+4} ${x},${y+4}" fill="${fill}" stroke="#000" stroke-width="3" stroke-linejoin="round"/>`;
+}
+function routeLine(y,x1=28,x2=332){
+  return `<line x1="${x1}" y1="${y+3}" x2="${x2}" y2="${y+3}" stroke="${SH}" stroke-width="5" stroke-linecap="round"/><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#000" stroke-width="4" stroke-linecap="round"/>`;
+}
+function tick(x,y){return `<circle cx="${x}" cy="${y}" r="5.5" fill="#fff" stroke="#000" stroke-width="3"/>`;}
+function endNode(x,y,fill){
+  return `<circle cx="${x+2}" cy="${y+2}" r="8" fill="${SH}"/><circle cx="${x}" cy="${y}" r="8" fill="${fill}" stroke="#000" stroke-width="3"/>`;
+}
+function bracketQ(x1,x2,y,text){
+  const mid=(x1+x2)/2;
+  return `<path d="M${x1} ${y} v5 q0 9 9 9 H${x2-9} q9 0 9 -9 v-5" fill="none" stroke="#000" stroke-width="3"/>`+label(mid-26,y+18,52,text,C.gold,14);
+}
+function drone(x,y,c,flip){
+  return `<g transform="translate(${x},${y})${flip?' scale(-1,1)':''}"><ellipse cx="0" cy="26" rx="16" ry="4" fill="${SH}"/><line x1="-13" y1="-8" x2="-13" y2="-15" stroke="#000" stroke-width="3"/><line x1="13" y1="-8" x2="13" y2="-15" stroke="#000" stroke-width="3"/><ellipse cx="-13" cy="-17" rx="11" ry="3.5" fill="${C.warm}" stroke="#000" stroke-width="3"/><ellipse cx="13" cy="-17" rx="11" ry="3.5" fill="${C.warm}" stroke="#000" stroke-width="3"/><rect x="-20" y="-8" width="40" height="16" rx="8" fill="${c}" stroke="#000" stroke-width="3"/><circle cx="13" cy="-1" r="3" fill="#fff" stroke="#000" stroke-width="2"/><rect x="-7" y="8" width="14" height="11" rx="3" fill="${C.gold}" stroke="#000" stroke-width="3"/><line x1="0" y1="8" x2="0" y2="19" stroke="#000" stroke-width="2"/></g>`;
+}
+function boat(x,y,c,flip){
+  return `<g transform="translate(${x},${y})${flip?' scale(-1,1)':''}"><ellipse cx="0" cy="16" rx="22" ry="4" fill="${SH}"/><path d="M-24 0 H24 L15 12 H-15 Z" fill="${c}" stroke="#000" stroke-width="3" stroke-linejoin="round"/><rect x="-11" y="-13" width="22" height="13" rx="4" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="0" cy="-6.5" r="3" fill="${C.sky}" stroke="#000" stroke-width="2"/><line x1="8" y1="-13" x2="8" y2="-22" stroke="#000" stroke-width="2.5"/><polygon points="8,-22 16,-19 8,-16" fill="${C.coral}" stroke="#000" stroke-width="2"/></g>`;
+}
+function robot(x,y,c,flip){
+  return `<g transform="translate(${x},${y})${flip?' scale(-1,1)':''}"><ellipse cx="0" cy="13" rx="16" ry="3.5" fill="${SH}"/><circle cx="-8" cy="7" r="5" fill="${C.gray}" stroke="#000" stroke-width="3"/><circle cx="8" cy="7" r="5" fill="${C.gray}" stroke="#000" stroke-width="3"/><rect x="-14" y="-19" width="28" height="24" rx="7" fill="${c}" stroke="#000" stroke-width="3"/><circle cx="-5" cy="-9" r="3.5" fill="#fff" stroke="#000" stroke-width="2"/><circle cx="5" cy="-9" r="3.5" fill="#fff" stroke="#000" stroke-width="2"/><circle cx="-3.8" cy="-9" r="1.6" fill="#000"/><circle cx="6.2" cy="-9" r="1.6" fill="#000"/><line x1="-4" y1="-1" x2="4" y2="-1" stroke="#000" stroke-width="2" stroke-linecap="round"/><line x1="0" y1="-19" x2="0" y2="-26" stroke="#000" stroke-width="2.5"/><circle cx="0" cy="-28" r="3" fill="${C.gold}" stroke="#000" stroke-width="2"/></g>`;
+}
+function bus(x,y,c,flip){
+  return `<g transform="translate(${x},${y})${flip?' scale(-1,1)':''}"><ellipse cx="0" cy="17" rx="24" ry="4" fill="${SH}"/><rect x="-24" y="-16" width="48" height="26" rx="8" fill="${c}" stroke="#000" stroke-width="3"/><rect x="-18" y="-11" width="10" height="9" rx="2" fill="#fff" stroke="#000" stroke-width="2"/><rect x="-4" y="-11" width="10" height="9" rx="2" fill="#fff" stroke="#000" stroke-width="2"/><rect x="10" y="-11" width="8" height="9" rx="2" fill="#fff" stroke="#000" stroke-width="2"/><circle cx="-13" cy="11" r="5.5" fill="${C.gray}" stroke="#000" stroke-width="3"/><circle cx="13" cy="11" r="5.5" fill="${C.gray}" stroke="#000" stroke-width="3"/><circle cx="21" cy="3" r="2.5" fill="#fff" stroke="#000" stroke-width="2"/></g>`;
+}
+function bike(x,y,c,flip){
+  return `<g transform="translate(${x},${y})${flip?' scale(-1,1)':''}"><ellipse cx="0" cy="18" rx="18" ry="3.5" fill="${SH}"/><circle cx="-11" cy="9" r="8" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="11" cy="9" r="8" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="-11" cy="9" r="1.8" fill="#000"/><circle cx="11" cy="9" r="1.8" fill="#000"/><path d="M-11 9 L-4 -4 L8 -4 L11 9 M-4 -4 L2 9 M8 -4 L6 -9" stroke="${c}" stroke-width="3" fill="none" stroke-linejoin="round"/><line x1="4" y1="-9" x2="9" y2="-9" stroke="#000" stroke-width="2.5"/><line x1="-6" y1="-5" x2="-2" y2="-5" stroke="#000" stroke-width="2.5"/><circle cx="0" cy="-16" r="4.5" fill="${C.gold}" stroke="#000" stroke-width="3"/><line x1="0" y1="-11.5" x2="-3" y2="-5" stroke="#000" stroke-width="3"/><line x1="-1" y1="-10" x2="6" y2="-9" stroke="#000" stroke-width="2.5"/></g>`;
+}
+function scooter(x,y,c,flip){
+  return `<g transform="translate(${x},${y})${flip?' scale(-1,1)':''}"><ellipse cx="0" cy="17" rx="16" ry="3.5" fill="${SH}"/><circle cx="-10" cy="11" r="5" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="10" cy="11" r="5" fill="#fff" stroke="#000" stroke-width="3"/><rect x="-13" y="5" width="20" height="4" rx="2" fill="${c}" stroke="#000" stroke-width="2.5"/><line x1="7" y1="7" x2="13" y2="-9" stroke="#000" stroke-width="3"/><line x1="9" y1="-9" x2="17" y2="-9" stroke="#000" stroke-width="3"/><circle cx="1" cy="-16" r="4.5" fill="${C.gold}" stroke="#000" stroke-width="3"/><line x1="1" y1="-11.5" x2="-1" y2="5" stroke="#000" stroke-width="3"/><line x1="0" y1="-9" x2="12" y2="-8" stroke="#000" stroke-width="2.5"/></g>`;
+}
+function station(x,y){
+  return `<line x1="${x+2}" y1="${y+2}" x2="${x+2}" y2="${y-22}" stroke="${SH}" stroke-width="3"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y-24}" stroke="#000" stroke-width="3"/>`+paper(x-13,y-46,26,24,C.gold,7)+`<polygon points="${x+3},${y-42} ${x-5},${y-31} ${x-1},${y-31} ${x-3},${y-25} ${x+5},${y-35} ${x+1},${y-35}" fill="#000"/>`;
+}
+function flag(x,y){
+  return `<line x1="${x}" y1="${y}" x2="${x}" y2="${y-30}" stroke="#000" stroke-width="3"/><path d="M${x} ${y-30} q9 -5 18 0 v11 q-9 -5 -18 0 z" fill="${C.coral}" stroke="#000" stroke-width="3" stroke-linejoin="round"/>`;
+}
+function cloud(x,y){
+  return `<ellipse cx="${x+3}" cy="${y+3}" rx="26" ry="12" fill="${SH}"/><ellipse cx="${x}" cy="${y}" rx="26" ry="12" fill="#fff" stroke="#000" stroke-width="3"/><ellipse cx="${x-14}" cy="${y-6}" rx="12" ry="8" fill="#fff" stroke="#000" stroke-width="3"/>`;
+}
+function svgWrap(vbH,inner,aria){
+  return `<svg viewBox="0 0 360 ${vbH}" role="img" aria-label="${aria}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+}
+
+function svgQ1(){
+  return svgWrap(176,
+    label(14,10,92,'18 км/ч',C.coral)+label(254,10,92,'12 км/ч',C.sky)+
+    arrowR(24,52,66,C.coral)+arrowL(336,52,66,C.sky)+
+    label(140,44,80,'за 1 час',C.warm,12)+
+    routeLine(110)+tick(28,110)+tick(332,110)+
+    bike(60,100,C.coral,false)+scooter(300,100,C.sky,true)+
+    bracketQ(60,300,124,'? км'),
+    'Два курьера едут навстречу друг другу');
+}
+function svgQ2(){
+  return svgWrap(176,
+    label(16,10,92,'65 км/ч',C.coral)+label(252,10,92,'55 км/ч',C.sky)+
+    arrowR(24,52,70,C.coral)+arrowL(336,52,70,C.sky)+
+    routeLine(110)+
+    tick(83,110)+tick(138,110)+tick(239,110)+tick(286,110)+
+    station(193,110)+
+    endNode(28,110,C.coral)+endNode(332,110,C.sky)+
+    drone(28,86,C.coral,false)+drone(332,86,C.sky,true)+
+    bracketQ(28,332,124,'? км'),
+    'Два дрона летят навстречу, каждая точка — 1 час пути');
+}
+function svgQ3(){
+  return svgWrap(192,
+    label(136,8,88,'240 км',C.warm,14)+
+    label(12,42,86,'45 км/ч',C.coral,12)+label(262,42,86,'35 км/ч',C.sky,12)+
+    arrowR(20,80,64,C.coral)+arrowL(340,80,64,C.sky)+
+    boat(52,104,C.coral,false)+boat(308,104,C.sky,true)+
+    `<path d="M20 122 q10 -8 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="${C.sky}" stroke-width="4" stroke-linecap="round"/><path d="M40 131 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="${C.sky}" stroke-width="3" stroke-linecap="round" opacity=".5"/>`+
+    bracketQ(20,340,140,'? ч'),
+    'Два катера идут навстречу по воде');
+}
+function svgQ4(){
+  return svgWrap(176,
+    label(136,8,88,'150 м',C.warm,14)+
+    label(12,42,96,'18 м/мин',C.coral,12)+label(252,42,96,'? м/мин',C.gold,12)+
+    paper(20,86,320,40,C.warm,12)+
+    `<line x1="36" y1="106" x2="324" y2="106" stroke="${C.sage}" stroke-width="2" stroke-dasharray="6 6"/>`+
+    arrowR(80,106,50,C.mint)+arrowL(280,106,50,C.orange)+
+    robot(52,112,C.mint,false)+robot(308,112,C.orange,true)+
+    label(120,140,120,'⏱ 5 мин',C.turq,13),
+    'Два робота едут навстречу по коридору');
+}
+function svgQ6(){
+  return svgWrap(176,
+    label(16,10,92,'62 км/ч',C.coral)+label(252,10,92,'58 км/ч',C.sky)+
+    arrowR(24,52,60,C.coral)+arrowL(336,52,60,C.sky)+
+    label(144,40,80,'ещё 40 км',C.orange,12,24)+
+    `<line x1="170" y1="66" x2="162" y2="102" stroke="${C.gray}" stroke-width="2" stroke-dasharray="4 3"/><line x1="198" y1="66" x2="207" y2="102" stroke="${C.gray}" stroke-width="2" stroke-dasharray="4 3"/>`+
+    routeLine(110)+
+    `<line x1="161" y1="110" x2="208" y2="110" stroke="${C.coral}" stroke-width="5" stroke-linecap="round"/>`+
+    tick(94,110)+tick(270,110)+
+    endNode(28,110,C.coral)+endNode(332,110,C.sky)+
+    bus(137,93,C.gold,false)+bus(232,93,C.sky,true)+
+    bracketQ(28,332,124,'? км'),
+    'Автобусы едут навстречу, между ними осталось 40 км');
+}
+function svgTheoryAnim(){
+  return svgWrap(176,
+    label(18,10,88,'70 км/ч',C.coral,12)+
+    paper(134,10,92,26,'#fff',9)+`<text id="animGap" x="180" y="28" text-anchor="middle" font-size="13" font-weight="800" fill="#000">240 км</text>`+
+    label(254,10,88,'50 км/ч',C.sky,12)+
+    paper(146,42,68,22,C.warm,8)+`<text id="animTime" x="180" y="57" text-anchor="middle" font-size="11" font-weight="800" fill="#000">⏱ 0.0 ч</text>`+
+    routeLine(118)+endNode(28,118,C.coral)+endNode(332,118,C.sky)+
+    `<g id="animFlag" opacity="0">${flag(205,118)}</g>`+
+    `<g id="animMovers"><g id="animD1" transform="translate(28,96)">${drone(0,0,C.coral,false)}</g><g id="animD2" transform="translate(332,96)">${drone(0,0,C.sky,true)}</g></g>`+
+    `<text id="animMsg" x="180" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="${C.brown}">Расстояние между дронами уменьшается…</text>`,
+    'Анимация: дроны летят навстречу и встречаются');
+}
+function svgTheoryTiles(){
+  return svgWrap(112,
+    label(10,26,100,'70 км/ч',C.coral,15,34)+
+    `<text x="124" y="52" text-anchor="middle" font-size="24" font-weight="900" fill="#000">+</text>`+
+    label(138,26,100,'50 км/ч',C.sky,15,34)+
+    `<text x="250" y="52" text-anchor="middle" font-size="24" font-weight="900" fill="#000">=</text>`+
+    label(262,26,90,'120 км/ч',C.mint,14,34)+
+    `<text x="180" y="96" text-anchor="middle" font-size="11" font-weight="700" fill="${C.brown}">скорость сближения = сумма скоростей</text>`,
+    'Скорость сближения равна сумме скоростей');
+}
+function svgTheoryRoute(){
+  return svgWrap(176,
+    label(16,10,92,'70 км/ч',C.coral)+label(252,10,92,'50 км/ч',C.sky)+
+    arrowR(24,52,70,C.coral)+arrowL(336,52,70,C.sky)+
+    routeLine(110)+
+    `<text x="72" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="${C.gray}">1 ч</text><text x="161" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="${C.gray}">2 ч</text><text x="237" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="${C.gray}">2 ч</text><text x="300" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="${C.gray}">1 ч</text>`+
+    tick(117,110)+tick(269,110)+flag(205,110)+
+    endNode(28,110,C.coral)+endNode(332,110,C.sky)+
+    drone(28,86,C.coral,false)+drone(332,86,C.sky,true)+
+    bracketQ(28,332,124,'240 км'),
+    'Схема: 2 часа пути, встреча у флажка, всего 240 км');
+}
+function svgSplash(){
+  return svgWrap(150,
+    cloud(70,26)+cloud(292,20)+
+    routeLine(112)+endNode(28,112,C.coral)+endNode(332,112,C.sky)+
+    station(180,112)+
+    arrowR(96,70,52,C.coral)+arrowL(264,70,52,C.sky)+
+    drone(60,88,C.coral,false)+drone(300,88,C.sky,true),
+    'Два дрона летят навстречу к станции зарядки');
+}
+function svgTrophy(){
+  return `<svg viewBox="0 0 200 150" role="img" aria-label="Звезда-трофей" xmlns="http://www.w3.org/2000/svg"><ellipse cx="100" cy="134" rx="42" ry="7" fill="${SH}"/><polygon points="105,32 116.2,61.6 147.8,63.1 123.1,82.9 131.4,113.4 105,96 78.6,113.4 86.9,82.9 62.2,63.1 93.8,61.6" fill="${SH}"/><polygon points="100,27 111.2,56.6 142.8,58.1 118.1,77.9 126.4,108.4 100,91 73.6,108.4 81.9,77.9 57.2,58.1 88.8,56.6" fill="${C.gold}" stroke="#000" stroke-width="3" stroke-linejoin="round"/><circle cx="90" cy="66" r="3" fill="#000"/><circle cx="110" cy="66" r="3" fill="#000"/><path d="M90 76 q10 8 20 0" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/><rect x="70" y="114" width="60" height="18" rx="6" fill="${C.coral}" stroke="#000" stroke-width="3"/><text x="100" y="127" text-anchor="middle" font-size="11" font-weight="900" fill="#000">★ ★ ★</text><circle cx="30" cy="40" r="4" fill="${C.coral}" stroke="#000" stroke-width="2"/><circle cx="170" cy="36" r="4" fill="${C.sky}" stroke="#000" stroke-width="2"/><circle cx="24" cy="110" r="4" fill="${C.mint}" stroke="#000" stroke-width="2"/><circle cx="176" cy="104" r="4" fill="${C.orange}" stroke="#000" stroke-width="2"/></svg>`;
+}
+
+const QUESTIONS=[
+  {
+    chip:'СКОРОСТЬ СБЛИЖЕНИЯ', layout:'grid', svg:svgQ1, correct:0,
+    text:'Два курьера выехали одновременно навстречу друг другу: один на велосипеде со скоростью 18 км/ч, другой на самокате со скоростью 12 км/ч. На сколько километров они сблизятся за 1 час?',
+    options:['30 км','6 км','18 км','15 км'],
+    explain:'При встречном движении скорости складывают: 18 + 12 = 30 (км/ч). Это скорость сближения — за каждый час расстояние между курьерами уменьшается на 30 км.'
+  },
+  {
+    chip:'НАЙДИ РАССТОЯНИЕ', layout:'grid', svg:svgQ2, correct:0,
+    text:'Из двух городов одновременно навстречу друг другу вылетели два дрона-доставщика. Скорость первого — 65 км/ч, второго — 55 км/ч. Через 3 часа они встретились у станции зарядки. Какое расстояние между городами?',
+    options:['360 км','120 км','30 км','195 км'],
+    explain:'Скорость сближения: 65 + 55 = 120 (км/ч). За 3 часа дроны вместе пролетели 120 · 3 = 360 (км) — это и есть расстояние между городами.'
+  },
+  {
+    chip:'НАЙДИ ВРЕМЯ', layout:'grid', svg:svgQ3, correct:0,
+    text:'От двух пристаней одновременно навстречу друг другу отошли два катера. Расстояние между пристанями — 240 км. Скорости катеров — 45 км/ч и 35 км/ч. Через сколько часов они встретятся?',
+    options:['3 ч','24 ч','6 ч','80 ч'],
+    explain:'Катера сближаются со скоростью 45 + 35 = 80 (км/ч). Делим всё расстояние на скорость сближения: 240 : 80 = 3 (часа).'
+  },
+  {
+    chip:'НАЙДИ СКОРОСТЬ', layout:'grid', svg:svgQ4, correct:0,
+    text:'Два робота-уборщика одновременно выехали навстречу друг другу из концов коридора длиной 150 м и встретились через 5 минут. Скорость первого — 18 м/мин. Найди скорость второго робота.',
+    options:['12 м/мин','30 м/мин','48 м/мин','18 м/мин'],
+    explain:'За одну минуту роботы вместе сокращают расстояние на 150 : 5 = 30 (м). Значит, скорость второго: 30 − 18 = 12 (м/мин).'
+  },
+  {
+    chip:'ПОДУМАЙ!', layout:'list', svg:null, correct:0,
+    text:'Курьеры выехали одновременно навстречу друг другу и встретились. Скорость первого была больше. Кто проехал до встречи больший путь?',
+    options:['Первый — он ехал быстрее','Второй — он ехал медленнее','Оба проехали одинаково','Это нельзя узнать'],
+    explain:'Время в пути у обоих одинаковое: они выехали и встретились одновременно. При равном времени больше пути проезжает тот, чья скорость выше.'
+  },
+  {
+    chip:'БОНУС ⭐', layout:'grid', svg:svgQ6, correct:0,
+    text:'Из двух посёлков одновременно навстречу друг другу выехали два автобуса: 62 км/ч и 58 км/ч. Через 2 часа им ещё оставалось 40 км до встречи. Найди расстояние между посёлками.',
+    options:['280 км','240 км','200 км','120 км'],
+    explain:'За 2 часа автобусы проехали (62 + 58) · 2 = 240 (км). До встречи оставалось ещё 40 км, значит всего между посёлками 240 + 40 = 280 (км).'
+  }
+];
+const N=QUESTIONS.length;
+const MAXSCORE=Array.from({length:N},(_,i)=>10*Math.min(i+1,3)).reduce((a,b)=>a+b,0);
+
+const THEORY=[
+  ()=>`<h2>Что такое встречное движение?</h2><p>Два объекта стартуют <b>одновременно</b> из разных мест и движутся <b>навстречу друг другу</b>. Значит, расстояние между ними всё время <b>уменьшается</b> — пока они не встретятся.</p><div class="svgbox">${svgTheoryAnim()}</div><div class="example">👀 Смотри: дроны летят навстречу. Расстояние тает с каждой минутой, а в точке встречи становится нулём!</div>`,
+  ()=>`<h2>Скорость сближения</h2><p>За 1 час первый объект проходит свой путь, второй — свой. Вместе они «съедают» расстояние на <b>сумму скоростей</b>. Это и есть скорость сближения.</p><div class="svgbox">${svgTheoryTiles()}</div><div class="formula"><small>ГЛАВНОЕ ПРАВИЛО</small>v<sub>сбл</sub> = v₁ + v₂</div><p>Пример: 70 + 50 = 120 (км/ч) — на столько дроны сближаются каждый час.</p>`,
+  ()=>`<h2>Формула расстояния</h2><p>Если известны скорости и время до встречи, всё расстояние — это скорость сближения, умноженная на время. Каждая точка на схеме — <b>1 час пути</b>.</p><div class="svgbox">${svgTheoryRoute()}</div><div class="formula"><small>ФОРМУЛА ВСТРЕЧНОГО ДВИЖЕНИЯ</small>S = (v₁ + v₂) · t</div><div class="example">🧮 Пример: (70 + 50) · 2 = 120 · 2 = <b>240 км</b>. А если ищем время: t = S : (v₁ + v₂).</div>`
+];
+
+let phase='splash', ti=0, deck=[], qi=0;
+let score=0, streak=0, maxStreak=0, correctCount=0, locked=false, results=[];
+let theoryRAF=null, toastTimer=null;
+
+function shuffle(a){
+  const r=a.slice();
+  for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}
+  return r;
+}
+function buildDeck(shuffleQ){
+  let base=QUESTIONS.map(q=>{
+    const idx=shuffle(q.options.map((_,i)=>i));
+    return {chip:q.chip,text:q.text,svg:q.svg,layout:q.layout,explain:q.explain,
+      options:idx.map(i=>q.options[i]),correct:idx.indexOf(q.correct)};
+  });
+  if(shuffleQ)base=shuffle(base);
+  return base;
+}
+
+function renderHeader(){
+  const mid=$('modeLabel'),pr=$('progressRow'),rz=$('rightZone');
+  if(phase==='splash'){
+    mid.textContent='ТЕМА: ВСТРЕЧНОЕ ДВИЖЕНИЕ';
+    pr.style.display='none';pr.innerHTML='';rz.style.display='none';
+  }else if(phase==='theory'){
+    mid.textContent='ТЕОРИЯ · ШАГ '+(ti+1)+' ИЗ 3';
+    pr.style.display='flex';
+    pr.innerHTML=[0,1,2].map(i=>`<div class="seg ${i<ti?'good':i===ti?'cur':''}"></div>`).join('');
+    rz.style.display='none';
+  }else if(phase==='quiz'){
+    mid.textContent='ЗАДАЧА '+(qi+1)+' ИЗ '+N;
+    pr.style.display='flex';
+    pr.innerHTML=Array.from({length:N},(_,i)=>{
+      let cls='seg';
+      if(results[i]===true)cls+=' good';
+      else if(results[i]===false)cls+=' bad';
+      else if(i===qi)cls+=' cur';
+      return `<div class="${cls}"></div>`;
+    }).join('');
+    rz.style.display='flex';
+    $('scoreChip').textContent='⭐ '+score;
+    const cc=$('comboChip');
+    if(streak>=2){cc.textContent='🔥 ОГОНЬ! x'+Math.min(streak,3);cc.classList.add('show');}
+    else cc.classList.remove('show');
+  }else{
+    mid.textContent='РЕЗУЛЬТАТ УРОКА';
+    pr.style.display='flex';
+    pr.innerHTML=Array.from({length:N},(_,i)=>`<div class="seg ${results[i]?'good':'bad'}"></div>`).join('');
+    rz.style.display='flex';
+    $('scoreChip').textContent='⭐ '+score;
+    $('comboChip').classList.remove('show');
+  }
+}
+
+function showScreen(name){
+  if(name!=='theory')stopTheoryAnim();
+  if(name!=='final')stopConfetti();
+  phase=name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-'+name));
+  renderHeader();
+}
+
+function stopTheoryAnim(){if(theoryRAF){cancelAnimationFrame(theoryRAF);theoryRAF=null;}}
+function startTheoryAnim(){
+  stopTheoryAnim();
+  const d1=$('animD1'),d2=$('animD2'),gapT=$('animGap'),timeT=$('animTime'),fl=$('animFlag'),msg=$('animMsg'),movers=$('animMovers');
+  if(!d1)return;
+  const px=304/240,x0=28,x1=332;
+  const loop=now=>{
+    if(phase!=='theory'||ti!==0){theoryRAF=null;return;}
+    const ph=now%8000;
+    const t=Math.min(ph/6000,1)*2;
+    d1.setAttribute('transform',`translate(${(x0+70*t*px).toFixed(1)},96)`);
+    d2.setAttribute('transform',`translate(${(x1-50*t*px).toFixed(1)},96)`);
+    gapT.textContent=Math.max(0,Math.round(240-120*t))+' км';
+    timeT.textContent='⏱ '+t.toFixed(1)+' ч';
+    const met=ph>=6000;
+    let op=1;
+    if(ph>7600)op=(8000-ph)/400;
+    else if(ph<250)op=ph/250;
+    movers.setAttribute('opacity',op.toFixed(2));
+    fl.setAttribute('opacity',met?op.toFixed(2):'0');
+    msg.textContent=met?'Встреча! Прошло ровно 2 часа 🎉':'Расстояние между дронами уменьшается…';
+    theoryRAF=requestAnimationFrame(loop);
+  };
+  theoryRAF=requestAnimationFrame(loop);
+}
+
+function renderTheory(){
+  stopTheoryAnim();
+  $('theoryBody').innerHTML=THEORY[ti]();
+  $('theoryNext').textContent=ti<2?'ПОНЯТНО, ДАЛЬШЕ ➔':'К ПРАКТИКЕ 💪';
+  $('screen-theory').scrollTop=0;
+  if(ti===0)startTheoryAnim();
+  renderHeader();
+}
+
+function startQuiz(shuffleQ){
+  score=0;streak=0;maxStreak=0;correctCount=0;results=[];locked=false;
+  deck=buildDeck(shuffleQ);qi=0;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  locked=false;
+  const q=deck[qi];
+  const card=$('qCard');
+  card.innerHTML=`<div class="chiprow"><span class="chip">${q.chip}</span><span class="chip warm">📝 ${qi+1}/${N}</span></div><p class="qtext">${q.text}</p>`+(q.svg?`<div class="svgbox">${q.svg()}</div>`:'');
+  card.classList.remove('enter');void card.offsetWidth;card.classList.add('enter');
+  const ans=$('answers');
+  ans.className=q.layout;
+  ans.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const b=document.createElement('button');
+    b.className='btn answer';b.type='button';b.textContent=opt;
+    b.addEventListener('click',()=>onAnswer(i,b));
+    ans.appendChild(b);
+  });
+  $('screen-quiz').scrollTop=0;
+  renderHeader();
+}
+
+function onAnswer(i,btn){
+  if(locked)return;
+  locked=true;
+  const q=deck[qi];
+  const ok=i===q.correct;
+  const buttons=[...$('answers').children];
+  buttons.forEach(b=>b.disabled=true);
+  buttons[q.correct].classList.add('correct');
+  if(!ok)btn.classList.add('wrong');
+  buttons.forEach((b,j)=>{if(j!==q.correct&&j!==i)b.classList.add('dim');});
+  results[qi]=ok;
+  let pts=0;
+  if(ok){
+    streak++;maxStreak=Math.max(maxStreak,streak);correctCount++;
+    pts=10*Math.min(streak,3);score+=pts;
+    sfx.ok();hOk();
+    const sc=$('scoreChip');sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump');
+  }else{
+    streak=0;sfx.bad();hErr();
+  }
+  renderHeader();
+  setTimeout(()=>openSheet(ok,q,pts),ok?380:560);
+}
+
+function openSheet(ok,q,pts){
+  $('sheetTitle').textContent=ok?`ВЕРНО! +${pts} ⭐`:'РАЗБОР ПОЛЁТОВ 🛠️';
+  const sa=$('sheetAnswer');
+  if(ok){sa.style.display='none';}
+  else{sa.style.display='inline-block';sa.textContent='Правильный ответ: '+q.options[q.correct];}
+  $('sheetText').textContent=q.explain;
+  $('sheetNext').textContent=qi===N-1?'К РЕЗУЛЬТАТАМ 🏁':'ДАЛЬШЕ ➔';
+  $('overlay').classList.add('open');
+  $('sheet').classList.add('open');
+}
+
+function nextFromSheet(){
+  const sheet=$('sheet');
+  if(!sheet.classList.contains('open'))return;
+  sfx.pop();hLight();
+  sheet.classList.remove('open');
+  $('overlay').classList.remove('open');
+  setTimeout(()=>{
+    if(qi===N-1)showFinal();
+    else{qi++;renderQuestion();}
+  },220);
+}
+
+function showFinal(){
+  showScreen('final');
+  const pct=Math.round(correctCount/N*100);
+  let title,msg;
+  if(correctCount===N){title='ПОВЕЛИТЕЛЬ ДОРОГ 👑';msg='Идеально! Все задачи решены без единой ошибки. Встречное движение покорено!';}
+  else if(correctCount>=5){title='МАТЕМАТИЧЕСКИЙ НИНДЗЯ 🥷';msg='Мощно! Ещё чуть-чуть — и будет идеально. Пересдай на 100%!';}
+  else if(correctCount>=4){title='ЛОВКИЙ НАВИГАТОР 🧭';msg='Хороший результат! Формула почти приручена — загляни в разбор ошибок.';}
+  else if(correctCount>=2){title='СМЕЛЫЙ ИССЛЕДОВАТЕЛЬ 🔎';msg='Неплохое начало! Повтори теорию ещё раз — и дело пойдёт веселее.';}
+  else{title='НОВИЧОК-ИССЛЕДОВАТЕЛЬ 🌱';msg='Не сдавайся! Повтори теорию и попробуй снова — у тебя обязательно получится.';}
+  $('finalTitle').textContent=title;
+  $('finalMsg').textContent=msg;
+  $('stScore').textContent=score;
+  $('stScoreLabel').textContent='ОЧКИ / '+MAXSCORE;
+  $('stAcc').textContent=pct+'%';
+  $('stCombo').textContent='x'+maxStreak;
+  /* билеты за прохождение: вес 1.5 — урок с теорией, 6 задач */
+  var _qs=$('qrtSlot');
+  if(_qs&&window.QRT)_qs.innerHTML=QRT.card({earned:QRT.calc(pct/100,1.5),topic:TOPIC,weight:1.5,runKey:'v2sk-'+score+'/'+pct});
+  const sb=$('sendBtn');
+  sb.disabled=false;sb.classList.remove('sent');sb.textContent='ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩';
+  $('screen-final').scrollTop=0;
+  sfx.win();
+  if(pct>50)launchConfetti();
+}
+
+const cv=$('confetti'),cx=cv.getContext('2d');
+let confRAF=null;
+function launchConfetti(){
+  const app=$('app');
+  cv.width=app.clientWidth;cv.height=app.clientHeight;
+  const W=cv.width,H=cv.height;
+  const colors=[C.coral,C.gold,C.sky,C.mint,C.rasp,C.orange,C.turq];
+  const pieces=[];
+  for(let i=0;i<130;i++){
+    const side=i%2;
+    pieces.push({
+      x:side?W-14:14,y:H+10,
+      vx:(side?-1:1)*(60+Math.random()*240),
+      vy:-(520+Math.random()*420),
+      rot:Math.random()*Math.PI*2,vr:(Math.random()-0.5)*9,
+      s:7+Math.random()*8,c:colors[i%colors.length],sh:Math.random()<0.5?0:1
+    });
+  }
+  const end=performance.now()+5200;
+  let last=performance.now();
+  if(confRAF)cancelAnimationFrame(confRAF);
+  const step=now=>{
+    const dt=Math.min((now-last)/1000,0.033);last=now;
+    cx.clearRect(0,0,W,H);
+    let alive=0;
+    for(const p of pieces){
+      p.vy+=980*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;p.vx*=0.995;
+      if(p.y<H+30){
+        alive++;
+        cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);
+        cx.fillStyle=p.c;cx.strokeStyle='#000';cx.lineWidth=2.5;
+        cx.beginPath();
+        if(p.sh){cx.moveTo(0,-p.s);cx.lineTo(p.s,p.s);cx.lineTo(-p.s,p.s);cx.closePath();}
+        else{cx.rect(-p.s/1.6,-p.s/1.6,p.s*1.25,p.s*1.25);}
+        cx.fill();cx.stroke();cx.restore();
+      }
+    }
+    if(alive>0&&now<end){confRAF=requestAnimationFrame(step);}
+    else{cx.clearRect(0,0,W,H);confRAF=null;}
+  };
+  confRAF=requestAnimationFrame(step);
+}
+function stopConfetti(){
+  if(confRAF)cancelAnimationFrame(confRAF);
+  confRAF=null;cx.clearRect(0,0,cv.width,cv.height);
+}
+
+function toast(text){
+  const t=$('toast');
+  t.textContent=text;t.classList.add('show');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+function sendResult(){
+  sfx.pop();hLight();
+  const payload={score,maxScore:MAXSCORE,topic:TOPIC,grade:GRADE,category:CATEGORY};
+  if(tg&&typeof tg.sendData==='function'){
+    try{
+      tg.sendData(JSON.stringify(payload));
+      const sb=$('sendBtn');
+      sb.disabled=true;sb.classList.add('sent');sb.textContent='ОТПРАВЛЕНО ✅';
+      toast('Результат отправлен боту ✅');
+    }catch(e){toast('Не получилось отправить 😔');}
+  }else{
+    toast('Открой квиз через бота, чтобы отправить результат 😉');
+  }
+}
+
+$('soundBtn').textContent=sfx.muted?'🔇':'🔊';
+$('soundBtn').addEventListener('click',()=>{
+  const m=sfx.toggle();
+  $('soundBtn').textContent=m?'🔇':'🔊';
+  if(!m)sfx.pop();
+  hLight();
+});
+$('startBtn').addEventListener('click',()=>{
+  sfx.unlock();sfx.pop();hLight();
+  ti=0;showScreen('theory');renderTheory();
+});
+$('splashSkip').addEventListener('click',()=>{
+  sfx.unlock();sfx.pop();hLight();
+  startQuiz(false);
+});
+$('theorySkip').addEventListener('click',()=>{
+  sfx.pop();hLight();startQuiz(false);
+});
+$('theoryNext').addEventListener('click',()=>{
+  sfx.pop();hLight();
+  if(ti<2){ti++;renderTheory();}
+  else startQuiz(false);
+});
+$('sheetNext').addEventListener('click',nextFromSheet);
+$('replayBtn').addEventListener('click',()=>{
+  sfx.pop();hLight();stopConfetti();startQuiz(true);
+});
+$('sendBtn').addEventListener('click',sendResult);
+$('theoryBtn').addEventListener('click',()=>{
+  sfx.pop();hLight();stopConfetti();
+  ti=0;showScreen('theory');renderTheory();
+});
+$('app').addEventListener('contextmenu',e=>e.preventDefault());
+
+$('splashArt').innerHTML=svgSplash();
+$('trophyArt').innerHTML=svgTrophy();
+renderHeader();
+</script>
+</body>
+</html>

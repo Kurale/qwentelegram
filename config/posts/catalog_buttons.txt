@@ -10,6 +10,7 @@
 🧩 Ар и гектар|https://t.me/RuchkaReshaet_bot?startapp=ZadachaAR
 🧩 Гектар|https://t.me/RuchkaReshaet_bot?startapp=ZadachaDEKTAR
 🟰 Уравнения|https://t.me/RuchkaReshaet_bot?startapp=Uravnenie_1
+🚗 Встречное движение|https://t.me/RuchkaReshaet_bot?startapp=ZadachaSKOROSTsblijenia_V2_4klass
 🍕 Деление и дроби|https://t.me/RuchkaReshaet_bot?startapp=Delenie_I_drobi
 🎯 Доли и дроби|https://t.me/RuchkaReshaet_bot?startapp=DoliQWIZ
 ⏰ Время в дробях|https://t.me/RuchkaReshaet_bot?startapp=vremia_v_drobiah
@@ -20,6 +21,7 @@
 🍕 Сравнение дробей · квиз|https://t.me/RuchkaReshaet_bot?startapp=Sravnenie_drobei
 📚 Сравнение дробей · урок|https://t.me/RuchkaReshaet_bot?startapp=sravnenieDrobei_Teoria_Praktika
 📐 Угломер|https://t.me/RuchkaReshaet_bot?startapp=UGLI_chertim
+🔢 Числовые выражения|https://t.me/RuchkaReshaet_bot?startapp=ChislovieVirajenia
 🫐 Ягодные дроби|https://t.me/RuchkaReshaet_bot?startapp=JagodnieDrobi
 🍕 Сравни дроби · игра|https://t.me/RuchkaReshaet_bot?startapp=JagodnieDrobiSravnenie
 🗳 Голосовалка|https://t.me/RuchkaReshaet_bot?startapp=Golosovalka
