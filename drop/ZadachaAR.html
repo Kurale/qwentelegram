@@ -601,6 +601,7 @@
         <div class="stat s-lav"><b id="fCombo">x1</b><span>МАКС. КОМБО</span></div>
         <div class="stat s-cyan"><b id="fCorrect">0/6</b><span>ВЕРНЫХ ОТВЕТОВ</span></div>
       </div>
+      <div id="qrtSlot"></div>
       <button id="btnReplay" class="btn btn-yellow w100" type="button">ИГРАТЬ ЕЩЁ РАЗ 🔄</button>
       <button id="btnSend" class="btn btn-mint w100" type="button">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
       <button class="btn btn-share w100" id="shareBtn" type="button">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ 📢</button>
@@ -624,6 +625,7 @@
 
 </div>
 
+<script src="tickets.js"></script>
 <script>
 'use strict';
 
@@ -1181,6 +1183,8 @@ function finish(){
   $('fAcc').textContent = acc + '%';
   $('fCombo').textContent = 'x' + state.maxMult;
   $('fCorrect').textContent = state.correct + '/' + TOTAL;
+  var _qs = document.getElementById('qrtSlot');
+  if(_qs && window.QRT) _qs.innerHTML = QRT.card({earned: QRT.calc(acc/100, 1), topic: TOPIC, weight: 1, runKey: state.score + '/' + acc});
   showScreen('screen-final');
   haptic('success');
   setTimeout(() => sound.fanfare(), 150);

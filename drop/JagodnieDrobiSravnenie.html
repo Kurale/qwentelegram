@@ -439,6 +439,7 @@ svg{display:block}
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><div style="position:fixed;inset:0;background:#FFFDF7;display:grid;place-items:center;font-family:sans-serif;font-weight:700;padding:24px;text-align:center">Включи JavaScript, чтобы играть 🍕</div></noscript>
 
+<script src="tickets.js"></script>
 <script>
 'use strict';
 /* ================= КОНСТАНТЫ ================= */
@@ -985,6 +986,9 @@ function doVictory() {
   S.best = Math.max(prev, S.score);
   SFX.victory(); haptic('notify', 'success');
   if (acc > 50) Confetti.rain(3200);
+  /* билеты: вес по сложности — лёгкий ×1, средний ×1.5, сложный ×2 */
+  const qrW = S.diff === 'hard' ? 2 : (S.diff === 'normal' ? 1.5 : 1);
+  const qr = (window.QRT ? QRT.card({earned: QRT.calc(acc/100, qrW), topic: GAME_TITLE + ' («' + DIFFS[S.diff].label + '»)', weight: qrW, runKey: 'cf2-' + S.diff + '-' + S.score + '-' + S.stars}) : '');
   openOverlay('<div class="ov-art">' + basketSVG('#A7F3D0', 4) + '</div>'
     + '<div class="ov-title">' + rankFor(acc) + '</div>'
     + '<div class="ov-sub">Все 5 уровней на сложности «' + DIFFS[S.diff].label + '» пройдены!</div>'
@@ -992,6 +996,7 @@ function doVictory() {
     + '<div class="stat-grid"><div class="stat mint"><b>' + acc + '%</b><span>ТОЧНОСТЬ</span></div>'
     + '<div class="stat lav"><b>x' + Math.max(1, S.maxCombo) + '</b><span>МАКС. КОМБО</span></div>'
     + '<div class="stat coral"><b>' + S.stars + '/15</b><span>ЗВЁЗДЫ</span></div></div>'
+    + qr
     + (isRecord ? '<div class="record-sticker">НОВЫЙ РЕКОРД!</div>' : '<div class="ov-sub">🏅 Твой рекорд: <b>' + S.best + '</b></div>')
     + '<div class="ov-btns"><button class="btn btn-green" data-action="again">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>'
     + '<button class="btn btn-cyan" data-action="share">ПОДЕЛИТЬСЯ 🔗</button>'

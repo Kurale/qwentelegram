@@ -392,6 +392,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 <div id="modal" hidden></div>
 <noscript><p style="padding:20px;font-weight:800">Для работы лаборатории включи JavaScript.</p></noscript>
 
+<script src="tickets.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1360,7 +1361,11 @@ function finishTask(){
   clearDynamic();
   const t=S.task.meta,m=S.task.mistakes;
   const earned=m===0?3:m<=2?2:1;
-  S.stars[t.id]=Math.max(S.stars[t.id]||0,earned);save();updateHUD();
+  const prevStars=S.stars[t.id]||0;
+  S.stars[t.id]=Math.max(prevStars,earned);save();updateHUD();
+  /* билеты: за каждую новую звезду — по билету (вес 2: лаборатория с теорией) */
+  const newStars=S.stars[t.id]-prevStars;
+  if(newStars>0&&window.QRT)QRT.earn(QRT.calc(newStars/21,2),TOPIC+" · "+t.title,2);
   const cap=earned===3?"Идеально! Без единой ошибки.":earned===2?"Отлично! Ещё чуть-чуть до идеала.":"Задание пройдено! Повтори теорию и попробуй ещё раз — три звезды ждут.";
   $("#taskBody").innerHTML=`<div class="card result">
     <span class="kick k-amber">Задание выполнено</span>
@@ -1401,6 +1406,7 @@ function renderResults(){
       <div class="cscore">★ ${tot} / 21 · теория ${theoryCount()}/7</div>
       <div class="cdate">${date}</div>
     </div>
+    <div id="qrtSlot"></div>
     <div class="btnrow" style="margin-top:16px">
       <button type="button" class="btn ghost grow" id="resBack">${ICO("back")}К заданиям</button>
       <button type="button" class="btn amber grow" id="resAgain">${ICO("refresh")}Пройти заново</button>
@@ -1409,6 +1415,8 @@ function renderResults(){
     <button type="button" class="btn ghost wide" id="resTheory" style="margin-top:10px">${ICO("book")}Вернуться к теории</button>
     <button type="button" class="btn share wide" id="resShare" style="margin-top:10px">${ICO("share")}ПОДЕЛИТЬСЯ</button>`);
   later(()=>{SFX.win();confetti(90);hap("ok");},350);
+  const _qs=$("#qrtSlot");
+  if(_qs&&window.QRT)_qs.innerHTML=QRT.card({topic:TOPIC,weight:2,noEarn:true});
   $("#resBack").onclick=()=>go("practice");
   $("#resTheory").onclick=()=>go("theory");
   $("#resShare").onclick=()=>doShare("📐 Я прошёл лабораторию «Угломер» и собрал ★ "+totalStars()+"/21 в тренажёре «Углы и транспортир» (5 класс)! Сможешь больше? 🚀");

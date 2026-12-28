@@ -287,6 +287,7 @@
         <div class="fstat c-lav"><b id="fright">0/6</b><span>верных</span></div>
       </div>
     </div>
+    <div id="qrtSlot"></div>
     <button type="button" id="replayBtn" class="btn btn-replay">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
     <button type="button" id="shareBtn" class="btn btn-share">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ 📤</button>
     <button type="button" id="sendBtn" class="btn btn-send">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
@@ -310,6 +311,7 @@
   <div id="toast"></div>
 </div>
 
+<script src="tickets.js"></script>
 <script>
 "use strict";
 
@@ -863,6 +865,8 @@ function finish(){
   $('facc').textContent = pct + '%';
   $('fcombo').textContent = 'x' + state.maxMult;
   $('fright').textContent = state.right + '/' + total;
+  var _qs = document.getElementById('qrtSlot');
+  if(_qs && window.QRT) _qs.innerHTML = QRT.card({earned: QRT.calc(pct/100, 1), topic: TOPIC, weight: 1, runKey: state.score + '/' + pct});
   show('final');
   sfx.fanfare();
   if(pct > 50){

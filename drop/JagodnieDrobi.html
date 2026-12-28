@@ -491,6 +491,7 @@ svg{display:block}
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><div style="position:fixed;inset:0;background:#FFF4DC;display:grid;place-items:center;font-family:sans-serif;font-weight:700;padding:20px;text-align:center">Для игры нужен включённый JavaScript 🫐</div></noscript>
 
+<script src="tickets.js"></script>
 <script>
 'use strict';
 /* ================= ХЕЛПЕРЫ ================= */
@@ -945,12 +946,16 @@ function doVictory(){
   S.best=Math.max(prev,S.score);
   AudioSys.play('victory');haptic('notify','success');rainStart();
   const canSend=!!(TG&&TG.initData);
+  /* билеты: вес по сложности — лёгкий ×1, средний ×1.5, сложный ×2 */
+  const qrW=S.diff==='hard'?2:(S.diff==='normal'?1.5:1);
+  const qr=(window.QRT?QRT.card({earned:QRT.calc(S.starsTotal/(LEVELS*3),qrW),topic:TOPIC+' («'+DIFFS[S.diff].label+'»)',weight:qrW,runKey:'berry-'+S.diff+'-'+S.score+'-'+S.starsTotal}):'');
   openOverlay(
     '<div class="ov-art">'+basketSVG('#3ECF6A',4)+'</div>'
     +'<div class="ov-title">УРОЖАЙ СОБРАН! 🏆</div>'
     +'<div class="ov-sub">Все 5 уровней пройдены на сложности «'+DIFFS[S.diff].label+'». Ты настоящий мастер равных дробей!</div>'
     +'<div class="score-big">'+starSVG()+' '+S.score+'</div>'
     +'<div class="ov-sub">⭐ Звёзды: <b>'+S.starsTotal+' из '+(LEVELS*3)+'</b> · 🏅 Рекорд: <b>'+S.best+'</b></div>'
+    +qr
     +(isRecord?'<div class="record-sticker">НОВЫЙ РЕКОРД!</div>':'')
     +'<div class="ov-btns">'
     +'<button class="btn btn-primary" data-action="again">СЫГРАТЬ СНОВА ↻</button>'

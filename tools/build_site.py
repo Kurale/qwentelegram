@@ -47,6 +47,7 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="tickets.js"></script>
 <style>
   :root{{--cream:#FFFDF7;--ink:#000000;--white:#FFFFFF;
     --yellow:#FEF08A;--mint:#A7F3D0;--lav:#DDD6FE;
@@ -113,6 +114,14 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
     padding:16px;font-weight:800;opacity:.65;text-align:center;
   }}
   .hint{{margin-top:8px;font-size:11.5px;font-weight:700;opacity:.5;line-height:1.5;text-align:center}}
+  .qrt-cat{{
+    width:max-content;max-width:100%;margin:0 0 16px;display:block;
+    background:var(--yellow);border:3px solid #000;border-radius:12px;box-shadow:3px 3px 0 #000;
+    padding:7px 12px;font-size:12.5px;font-weight:900;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:all .07s ease;
+  }}
+  .qrt-cat:active{{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}}
+  .qrt-cat[hidden]{{display:none}}
   .grade-note{{
     width:max-content;max-width:100%;margin:6px auto 0;text-align:center;
     font-size:11px;font-weight:800;color:#166534;
@@ -126,6 +135,7 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
 <div id="app">
   <h1><span class="mark">Интерактивы</span></h1>
   <div class="sub">Математика · выбирай тему и играй 🧩</div>
+  <div class="qrt-cat" id="qrtCatBadge" hidden></div>
   {sections}
   <p class="hint">Всего интерактивов: {count}. Новые появляются здесь автоматически.</p>
 </div>
@@ -152,6 +162,17 @@ CATALOG_TEMPLATE = """<!DOCTYPE html>
       try{{ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); }}catch(e){{}}
     }});
   }});
+  // Кошелёк билетов: показываем баланс, тап — модалка обмена у папы
+  try {{
+    if (window.QRT && QRT.balance() > 0) {{
+      const b = document.getElementById('qrtCatBadge');
+      if (b) {{
+        b.hidden = false;
+        b.textContent = '🎟 ' + QRT.balance() + ' в кошельке — обменяй у папы!';
+        b.addEventListener('click', () => {{ try {{ QRT.open(); }} catch(e) {{}} }});
+      }}
+    }}
+  }} catch(e) {{}}
 </script>
 </body>
 </html>
@@ -329,6 +350,11 @@ def main() -> int:
             "icon": pick_icon(topic, src.stem, title),
         })
         print(f"  + {src.name} (тема: {topic}, класс: {grade}, категория: {category})")
+
+    # Общие скрипты (tickets.js — кошелёк билетов) лежат рядом с интерактивами
+    for js in sorted(DROP.glob("*.js")):
+        shutil.copy2(js, SITE / js.name)
+        print(f"  + {js.name} (общий скрипт)")
 
     if pages:
         by_grade: dict[int | str, list[dict]] = {}

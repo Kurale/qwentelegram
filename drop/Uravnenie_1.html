@@ -159,6 +159,7 @@
   </footer>
 </div>
 
+<script src="tickets.js"></script>
 <script>
 /* ================= МЕТАДАННЫЕ (для каталога) ================= */
 const TOPIC = 'Уравнения с двумя действиями';
@@ -468,6 +469,7 @@ function renderResult(){
       '<div class="score-big">'+S.score+' / '+QUIZ.length+'</div>'+
       '<p class="res-msg">'+msgs[S.score]+'</p>'+
     '</div>'+
+    '<div id="qrtSlot"></div>'+
     '<div class="card pop">'+
       '<h2 class="card-title">Твои ответы</h2>'+
       S.picks.map((ok,i)=>'<div class="rev"><span>Вопрос '+(i+1)+'</span><span class="rev-chip '+(ok?'rev-ok':'rev-no')+'">'+(ok?'✓ верно':'✗ ошибка')+'</span></div>').join('')+
@@ -481,6 +483,8 @@ function renderResult(){
         '<li><span class="step-num sn-g">4</span><span>Простое уравнение + проверка.</span></li>'+
       '</ol>'+
     '</div>';
+  var _qs=document.getElementById('qrtSlot');
+  if(_qs&&window.QRT)_qs.innerHTML=QRT.card({earned:QRT.calc(S.score/QUIZ.length,1),topic:TOPIC,weight:1,runKey:'u1-'+S.score+'/'+S.picks.join('')});
   if(S.score===QUIZ.length){ confetti(); haptic('success'); }
 }
 function confetti(){

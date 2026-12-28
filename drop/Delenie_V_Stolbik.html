@@ -296,6 +296,7 @@ h2.stitle{font-size:21px;font-weight:900;line-height:1.2;margin:10px 0 4px;lette
   <canvas id="confetti"></canvas>
   <div id="toast"></div>
 </div>
+<script src="tickets.js"></script>
 <script>
 'use strict';
 const GRADE = 4;
@@ -1233,6 +1234,8 @@ function renderFinal(){
   h+='<div class="stat"><b>'+acc+'%</b><span>ТОЧНОСТЬ</span></div>';
   h+='<div class="stat"><b>x'+maxCombo+'</b><span>МАКС. КОМБО</span></div>';
   h+='</div>';
+  /* Билеты за прохождение: вес 2 — урок-квест на сложную тему */
+  if(window.QRT) h+=QRT.card({earned:QRT.calc(acc/100, 2), topic:TOPIC, weight:2, runKey:score+'/'+acc});
   if(reflection){ h+='<div class="reflChip"><i style="background:'+reflNames[reflection][0]+'"></i>'+reflNames[reflection][1]+'</div>'; }
   h+='<div class="card gold" style="text-align:left"><b>Забери с собой:</b> перед делением — посчитай точки в частном. После сноса число меньше делителя — пиши 0! И всегда проверяй умножением.</div>';
   h+='<button class="btn btn-xl b-gold" id="againBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>';

@@ -354,6 +354,7 @@
         <div class="stat s2"><div class="v" id="statCombo">x1</div><div class="l">МАКС. КОМБО</div></div>
         <div class="stat s3"><div class="v" id="statCorrect">0/8</div><div class="l">ВЕРНЫХ</div></div>
       </div>
+      <div id="qrtSlot"></div>
       <div class="final-btns">
         <button class="btn btn-replay" id="replayBtn">ИГРАТЬ ЕЩЕ РАЗ 🔄</button>
         <button class="btn btn-send" id="sendBtn">ОТПРАВИТЬ РЕЗУЛЬТАТ БОТУ 📩</button>
@@ -377,6 +378,7 @@
   </div>
 </div>
 
+<script src="tickets.js"></script>
 <script>
 'use strict';
 /* ===================== TELEGRAM ===================== */
@@ -997,6 +999,8 @@ function showFinal(){
   finalQuip.textContent = quip;
   finalMax.textContent = '/ ' + MAX_SCORE;
   statAcc.textContent = acc + '%';
+  var _qs = document.getElementById('qrtSlot');
+  if(_qs && window.QRT) _qs.innerHTML = QRT.card({earned: QRT.calc(acc/100, 1.5), topic: TOPIC, weight: 1.5, runKey: score + '/' + acc});
   statCombo.textContent = 'x' + Math.max(1, Math.min(maxStreak, 3)) + (maxStreak>=2 ? ' 🔥' : '');
   statCorrect.textContent = correctCount + '/' + N;
   countUp(finalScore, score, 900);

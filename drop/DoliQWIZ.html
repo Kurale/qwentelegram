@@ -311,6 +311,7 @@
       <div class="stat s2"><div class="lb">ТОЧНОСТЬ</div><div class="vl" id="stAcc">0%</div><div class="sb" id="stCorrect">0 из 10</div></div>
       <div class="stat s3"><div class="lb">КОМБО</div><div class="vl" id="stCombo">×0</div><div class="sb">макс. серия</div></div>
     </div>
+    <div id="qrtSlot"></div>
     <div class="fin-btns">
       <button id="replayBtn" type="button" class="btn">ИГРАТЬ ЕЩЁ РАЗ 🔄</button>
       <input id="nameInput" type="text" maxlength="40" placeholder="Твоё имя — для учителя ✏️" autocomplete="name" enterkeyhint="done">
@@ -334,6 +335,7 @@
   <div id="toast" role="status"></div>
 </div>
 
+<script src="tickets.js"></script>
 <script>
 'use strict';
 /* ================= КОНСТАНТЫ ================= */
@@ -918,6 +920,8 @@ function finish(){
   $('#stCombo').textContent = '×' + S.maxStreak + (S.maxStreak >= 2 ? ' 🔥' : '');
   $('#stScore').textContent = '0';
 
+  const _qs = document.getElementById('qrtSlot');
+  if (_qs && window.QRT) _qs.innerHTML = QRT.card({earned: QRT.calc(acc/100, 2), topic: TOPIC, weight: 2, runKey: lastResult.score + '/' + acc});
   showScreen('screen-final');
   countUp($('#stScore'), S.score, 950);
   sfx.fanfare();
