@@ -24,6 +24,17 @@ ASSETS = ROOT / "assets"
 BASE_URL = "https://kurale.github.io/qwentelegram"
 OG_IMAGE = f"{BASE_URL}/og-cover.png"  # 1200x630, рендерится из assets/og_cover.html (headless Edge)
 
+# Счётчик посещений: положи ID счётчика (только цифры) в config/metrica_id.txt —
+# и сборка добавит Метрику на все страницы. Файла нет — инъекции не будет.
+METRICA_FILE = ROOT / "config" / "metrica_id.txt"
+
+METRICA_SNIPPET = """<script type="text/javascript">
+  (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+  m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+  (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+  ym({mid}, "init", { clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false });
+</script>"""
+
 FAVICON = (
     "data:image/svg+xml,"
     "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E"
@@ -302,12 +313,28 @@ def inject_back(page: str) -> str:
     return page[:idx] + BACK_SNIPPET + page[idx:]
 
 
+def metrica_id() -> str:
+    if METRICA_FILE.exists():
+        mid = "".join(ch for ch in METRICA_FILE.read_text(encoding="utf-8") if ch.isdigit())
+        return mid
+    return ""
+
+
+def inject_metrica(page: str, mid: str) -> str:
+    """Счётчик посещений во все страницы (до </body>), если задан ID."""
+    if not mid or "mc.yandex.ru" in page or "</body>" not in page.lower():
+        return page
+    idx = page.lower().index("</body>")
+    return page[:idx] + METRICA_SNIPPET.replace("{mid}", mid) + page[idx:]
+
+
 def main() -> int:
     if not DROP.exists():
         print(f"[!] Папка {DROP} не найдена")
         return 1
 
     SITE.mkdir(exist_ok=True)
+    mid = metrica_id()
 
     # Чистим старую сборку
     for item in SITE.iterdir():
@@ -338,7 +365,7 @@ def main() -> int:
                 "Уроки и практика с разбором ошибок — открывай прямо в Telegram."
             )
         dest.write_text(
-            inject_back(inject_og(text, og_metas(title, descr, src.name))),
+            inject_metrica(inject_back(inject_og(text, og_metas(title, descr, src.name))), mid),
             encoding="utf-8",
         )
         pages.append({
@@ -423,7 +450,7 @@ def main() -> int:
         favicon=FAVICON, sections=sections_html, count=len(pages),
         base_url=BASE_URL, og_image=OG_IMAGE,
     )
-    (SITE / "index.html").write_text(catalog, encoding="utf-8")
+    (SITE / "index.html").write_text(inject_metrica(catalog, mid), encoding="utf-8")
     print(f"  + index.html (каталог, {len(pages)} шт.)")
 
     # Обложка для link preview
