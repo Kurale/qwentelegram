@@ -24,4 +24,5 @@
 🔢 Числовые выражения|https://t.me/RuchkaReshaet_bot?startapp=ChislovieVirajenia
 🫐 Ягодные дроби|https://t.me/RuchkaReshaet_bot?startapp=JagodnieDrobi
 🍕 Сравни дроби · игра|https://t.me/RuchkaReshaet_bot?startapp=JagodnieDrobiSravnenie
+🧊 Кубоскоп|https://t.me/RuchkaReshaet_bot?startapp=KubiGame
 🗳 Голосовалка|https://t.me/RuchkaReshaet_bot?startapp=Golosovalka
